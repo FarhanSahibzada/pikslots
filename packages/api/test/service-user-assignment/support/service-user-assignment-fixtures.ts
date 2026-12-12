@@ -176,6 +176,15 @@ export async function registerService(
     .where('business_id', '=', businessId)
     .executeTakeFirstOrThrow();
 
+  // Registering enqueues a SyncServiceToUsers job that HARD-deletes any
+  // assignment whose user isn't in `associatedUsers`. Wait for it to land so
+  // it can't later wipe an assignment the test creates directly.
+  await waitForActiveAssignmentCountByService(
+    ctx,
+    row.id,
+    associatedUsers.length,
+  );
+
   return {
     id: row.id,
     title,

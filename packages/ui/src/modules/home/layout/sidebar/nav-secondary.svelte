@@ -7,6 +7,8 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { page } from '$app/stores';
 	import { browser } from '$app/environment';
+	import { fly } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 
 	let {
 		items,
@@ -20,6 +22,8 @@
 			onclick?: () => void;
 			shortcut?: boolean;
 			badge?: () => number;
+			trailingIcon?: Icon;
+			showTrailingIcon?: () => boolean;
 		}[];
 		// Extra rows rendered after the items, inside the same menu
 		children?: Snippet;
@@ -56,6 +60,15 @@
 											>{isMac ? '⌘K' : 'Ctrl K'}</span
 										>
 									{/if}
+									{#if item.trailingIcon && (item.showTrailingIcon?.() ?? true)}
+										<span
+											class="ml-auto flex text-muted-foreground"
+											aria-hidden="true"
+											transition:fly={{ x: -6, duration: 200, easing: cubicOut }}
+										>
+											<item.trailingIcon class="size-4" />
+										</span>
+									{/if}
 								</a>
 							{:else}
 								<button type="button" {...props} onclick={item.onclick}>
@@ -73,6 +86,15 @@
 										<span class="ml-auto text-xs text-muted-foreground"
 											>{isMac ? '⌘K' : 'Ctrl K'}</span
 										>
+									{/if}
+									{#if item.trailingIcon && (item.showTrailingIcon?.() ?? true)}
+										<span
+											class="ml-auto flex text-muted-foreground"
+											aria-hidden="true"
+											transition:fly={{ x: -6, duration: 200, easing: cubicOut }}
+										>
+											<item.trailingIcon class="size-4" />
+										</span>
 									{/if}
 								</button>
 							{/if}

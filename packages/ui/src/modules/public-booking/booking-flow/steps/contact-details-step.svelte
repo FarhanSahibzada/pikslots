@@ -10,6 +10,10 @@
 	import { Label } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import CalendarCheck from '@tabler/icons-svelte/icons/calendar-check';
+	import ArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import Loader from '@tabler/icons-svelte/icons/loader-2';
+	import BookingSummaryCard from '../booking-summary-card.svelte';
 	import { registerPublicBookingMutationOptions } from '../../../api/public-booking-page/register.public.booking.mutation';
 
 	type StandardFieldKey = 'firstName' | 'lastName' | 'email' | 'phone' | 'address';
@@ -180,6 +184,13 @@
 	const termsRequired = $derived(businessTermsAndCondition.requireTermsAcceptance);
 	const canSubmit = $derived(isValid && !termsRequired ? true : isValid && isChecked);
 	const isPending = $derived(registerMutation.isPending);
+	const buttonRadius = $derived(
+		buttonShape.trim() === 'pill'
+			? 'rounded-full'
+			: buttonShape.trim() === 'rounded'
+				? 'rounded-xl'
+				: 'rounded-none'
+	);
 
 	async function handleSubmit() {
 		if (!canSubmit || isPending) return;
@@ -215,75 +226,96 @@
 	}
 </script>
 
-<div class="flex flex-col gap-4">
-	<h2 class="text-lg font-semibold">Your details</h2>
+<div class="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
+	<div class="flex flex-col gap-4">
+		<h2 class="text-lg font-semibold">Your details</h2>
 
-	<FieldGroup class="max-w-sm">
-		{#each standardFields as field (field.key)}
-			{#if field.enabled}
+		<FieldGroup class="max-w-sm">
+			{#each standardFields as field (field.key)}
+				{#if field.enabled}
+					<Field>
+						<FieldLabel>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						<Input
+							type={field.type}
+							bind:value={contact[field.key]}
+							placeholder={field.placeholder}
+							onblur={() => (touched[field.key] = true)}
+						/>
+						{#if touched[field.key] && Object.hasOwn(validation.errors, field.key)}
+							<FieldError>{validation.errors[field.key]}</FieldError>
+						{/if}
+					</Field>
+				{/if}
+			{/each}
+
+			{#each customFields as field, i (i)}
 				<Field>
 					<FieldLabel>{field.label}{field.required ? ' *' : ''}</FieldLabel>
 					<Input
-						type={field.type}
-						bind:value={contact[field.key]}
-						placeholder={field.placeholder}
-						onblur={() => (touched[field.key] = true)}
+						bind:value={contact.customFields[field.label]}
+						placeholder={field.label}
+						onblur={() => (touched[field.label] = true)}
 					/>
-					{#if touched[field.key] && Object.hasOwn(validation.errors, field.key)}
-						<FieldError>{validation.errors[field.key]}</FieldError>
+					{#if touched[field.label] && Object.hasOwn(validation.errors, field.label)}
+						<FieldError>{validation.errors[field.label]}</FieldError>
 					{/if}
 				</Field>
-			{/if}
-		{/each}
-
-		{#each customFields as field, i (i)}
-			<Field>
-				<FieldLabel>{field.label}{field.required ? ' *' : ''}</FieldLabel>
-				<Input
-					bind:value={contact.customFields[field.label]}
-					placeholder={field.label}
-					onblur={() => (touched[field.label] = true)}
+			{/each}
+		</FieldGroup>
+		{#if businessTermsAndCondition.label.length > 0}
+			<div class="items- flex justify-start gap-2 p-2">
+				<Checkbox
+					bind:checked={isChecked}
+					id="terms"
+					aria-labelledby="terms-label"
+					class="data-[state=unchecked]:border-border-input data-[state=unchecked]:hover:border-dark-40 peer inline-flex size-5.25 items-center justify-center rounded-xl border border-muted bg-foreground transition-all  duration-150 ease-in-out active:scale-[0.98] data-[state=unchecked]:bg-background"
 				/>
-				{#if touched[field.label] && Object.hasOwn(validation.errors, field.label)}
-					<FieldError>{validation.errors[field.label]}</FieldError>
-				{/if}
-			</Field>
-		{/each}
-	</FieldGroup>
-	{#if businessTermsAndCondition.label.length > 0}
-		<div class="items- flex justify-start gap-2 p-2">
-			<Checkbox
-				bind:checked={isChecked}
-				id="terms"
-				aria-labelledby="terms-label"
-				class="data-[state=unchecked]:border-border-input data-[state=unchecked]:hover:border-dark-40 peer inline-flex size-5.25 items-center justify-center rounded-xl border border-muted bg-foreground transition-all  duration-150 ease-in-out active:scale-[0.98] data-[state=unchecked]:bg-background"
-			/>
-			<div class="flex flex-col justify-start gap-2">
-				<Label.Root
-					id="terms-label"
-					for="terms"
-					class="text-sm  leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-				>
-					I agree to the <a
-						href={businessTermsAndCondition.link}
-						class="text-sm underline decoration-2 underline-offset-4"
-						style={`color: ${brandColor}`}
+				<div class="flex flex-col justify-start gap-2">
+					<Label.Root
+						id="terms-label"
+						for="terms"
+						class="text-sm  leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 					>
-						{businessTermsAndCondition.label}
-					</a>
-				</Label.Root>
+						I agree to the <a
+							href={businessTermsAndCondition.link}
+							class="text-sm underline decoration-2 underline-offset-4"
+							style={`color: ${brandColor}`}
+						>
+							{businessTermsAndCondition.label}
+						</a>
+					</Label.Root>
+				</div>
 			</div>
-		</div>
-	{/if}
+		{/if}
 
-	<Button
-		class="{buttonShape === 'pill'
-			? 'rounded-full'
-			: buttonShape === 'rounded '
-				? 'rounded-xl'
-				: 'rounded-none'} w-fit text-white"
-		style="background-color:{brandColor}"
-		disabled={!canSubmit || isPending}
-		onclick={handleSubmit}>{isPending ? 'Confirming…' : 'Confirm booking'}</Button
-	>
+		<div class="flex max-w-sm flex-col gap-2 pt-2">
+			<Button
+				size="lg"
+				class="group h-11 w-full gap-2 text-sm font-semibold text-white shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 active:translate-y-0 active:scale-[0.99] disabled:translate-y-0 disabled:shadow-none {buttonRadius}"
+				style="background-color: {brandColor}; --tw-shadow-color: color-mix(in srgb, {brandColor} 35%, transparent)"
+				disabled={!canSubmit || isPending}
+				onclick={handleSubmit}
+			>
+				{#if isPending}
+					<Loader class="size-4 animate-spin" />
+					Confirming…
+				{:else}
+					<CalendarCheck class="size-4" />
+					Confirm booking
+					<ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-1" />
+				{/if}
+			</Button>
+			{#if !canSubmit && !isPending}
+				<p class="text-center text-xs text-muted-foreground">
+					{isValid
+						? 'Please accept the terms to continue'
+						: 'Fill in the required fields to continue'}
+				</p>
+			{/if}
+		</div>
+	</div>
+
+	<aside class="order-first md:sticky md:top-6 md:order-last">
+		<BookingSummaryCard {business} {service} {slot} {teamMember} />
+	</aside>
 </div>

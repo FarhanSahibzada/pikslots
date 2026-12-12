@@ -5,7 +5,7 @@ import Briefcase from '@tabler/icons-svelte/icons/briefcase';
 import UserHeart from '@tabler/icons-svelte/icons/user-heart';
 import Cash from '@tabler/icons-svelte/icons/cash';
 import Puzzle from '@tabler/icons-svelte/icons/puzzle';
-import { IconCalendarCheck, IconHome } from '@tabler/icons-svelte';
+import { IconCalendarCheck, IconChevronRight, IconHome } from '@tabler/icons-svelte';
 import type { Icon } from '@tabler/icons-svelte';
 import { settingsStore } from '$stores/settings.svelte.js';
 import { searchStore } from '$stores/search.svelte.js';
@@ -36,12 +36,18 @@ export const navSecondary: {
 	onclick?: () => void;
 	shortcut?: boolean;
 	badge?: () => number;
+	// Shown at the end of the row, e.g. to hint that the item opens a side panel
+	trailingIcon?: Icon;
+	// When set, the trailing icon only shows while this returns true
+	showTrailingIcon?: () => boolean;
 }[] = [
 	{
 		title: 'Settings',
 		url: resolve('/home/settings/brand/brand-details'),
 		icon: SettingsIcon,
-		onclick: () => settingsStore.toggle()
+		onclick: () => settingsStore.toggle(),
+		trailingIcon: IconChevronRight,
+		showTrailingIcon: () => settingsStore.open
 	},
 	{
 		title: 'Notifications',
