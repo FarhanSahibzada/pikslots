@@ -153,6 +153,11 @@ in the header, which saves their choice. Components use semantic colour names (`
 redefines them, so new components work in both modes without extra code. Use `night` for
 surfaces that stay dark in both modes, and the `dark:` variant for the rare one-off.
 
+**Analytics.** The site reports to Umami. The script address and website id are in
+`analytics` in `src/config/site.ts` (empty `websiteId` switches it off), and the script is only
+added to production builds. The events it records are listed at the top of
+`src/scripts/analytics.ts`.
+
 **Show a "Sign in" link.** Set `links.app` in `src/config/site.ts` to the dashboard URL.
 
 Icons are [Lucide](https://lucide.dev/icons) names, used as `<Icon name="calendar-check" />` or as

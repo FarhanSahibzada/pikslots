@@ -22,6 +22,14 @@ export const site = {
      */
     app: '',
   },
+  /**
+   * Umami analytics. The script is only added to production builds. The events it records are
+   * listed in src/scripts/analytics.ts. Leave `websiteId` empty to switch analytics off.
+   */
+  analytics: {
+    src: 'https://analytics.afaqjaved.com/script.js',
+    websiteId: '50038c6f-3d7d-4cfd-abdd-4c7139f00ab3',
+  },
 } as const;
 
 export interface NavItem {

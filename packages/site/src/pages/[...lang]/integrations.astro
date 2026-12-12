@@ -103,7 +103,7 @@ const crumbs = [
         </h2>
         <p class="text-muted mt-3 max-w-2xl leading-7">{t('integrations.requestText')}</p>
       </div>
-      <Button href={site.links.issues}>
+      <Button href={site.links.issues} data-umami-event="integration_request">
         <Icon name="message-square-plus" size={18} />
         {t('integrations.request')}
       </Button>
