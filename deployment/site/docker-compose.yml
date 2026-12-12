@@ -1,0 +1,45 @@
+# Marketing site (packages/site): a static build served by a single small container.
+#
+# Usage (from this directory):
+#   docker compose up -d --build
+#
+# To build for another origin (canonical URLs, sitemap and robots.txt are derived from it):
+#   SITE_URL=https://staging.pikslots.com docker compose up -d --build
+
+services:
+  pikslots_site:
+    build:
+      context: ../..
+      dockerfile: packages/site/Dockerfile
+      args:
+        # baked into the pages at build time - not read at container start
+        SITE_URL: ${SITE_URL:-https://pikslots.com}
+    image: pikslots-site:latest
+    container_name: pikslots_site
+    restart: unless-stopped
+    networks:
+      - nginx
+    # The reverse proxy reaches the site at http://pikslots_site:80 on the nginx network.
+    # Uncomment to open it on the host directly:
+    # ports:
+    #   - '8081:80'
+
+    # The container only reads files and answers requests, so it gets nothing else.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  nginx:
+    external: true

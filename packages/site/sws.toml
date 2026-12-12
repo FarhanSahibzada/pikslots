@@ -1,0 +1,46 @@
+# static-web-server settings for the site's Docker image (see Dockerfile).
+# Reference: https://static-web-server.net/configuration/config-file/
+
+[general]
+host = "::"
+port = 80
+root = "/public"
+log-level = "warn"
+
+# The build already holds Brotli copies of every text file; serve those. Browsers that do not
+# accept Brotli get the file compressed on the fly.
+compression-static = true
+compression = true
+
+page404 = "/public/404.html"
+redirect-trailing-slash = true
+directory-listing = false
+
+# Caching is set per path below, not by file type.
+cache-control-headers = false
+# Off on purpose: it adds an HSTS header that covers every subdomain. Set HSTS in the reverse
+# proxy instead, where TLS ends.
+security-headers = false
+
+# GET /health answers 200, for uptime checks.
+health = true
+
+[advanced]
+
+# Rules are applied in order, and a later one replaces an earlier header of the same name.
+
+# Pages, sitemap, llms.txt: always checked with the server, so a new deploy is visible at once.
+# Unchanged files are answered with a tiny "304 Not Modified".
+[[advanced.headers]]
+source = "**"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=0, must-revalidate"
+X-Content-Type-Options = "nosniff"
+X-Frame-Options = "SAMEORIGIN"
+Referrer-Policy = "strict-origin-when-cross-origin"
+
+# File names in /_astro/ contain a hash of their content, so they can be cached forever.
+[[advanced.headers]]
+source = "/_astro/**"
+[advanced.headers.headers]
+Cache-Control = "public, max-age=31536000, immutable"

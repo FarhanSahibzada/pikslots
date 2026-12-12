@@ -22,3 +22,6 @@ node_modules
 deployment
 notes
 docs
+
+# astro generated types and caches
+**/.astro

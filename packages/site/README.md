@@ -95,6 +95,23 @@ switcher, their choice is saved and always wins. Search engine crawlers are not 
 Search engines are told about the two versions through `hreflang` links on every page and in
 the sitemap. `llms.txt` and `llms-full.txt` are in English.
 
+## Deploying with Docker
+
+`Dockerfile` builds the site and packs it into an image of about 15 MB: the built pages and one
+small static web server ([static-web-server](https://static-web-server.net)), with no shell,
+Node or Bun inside. Text files are Brotli-compressed at build time, hashed assets in `/_astro/`
+are cached for a year, and pages are always revalidated so a deploy shows at once. The server
+settings are in `sws.toml`.
+
+```bash
+cd deployment/site
+docker compose up -d --build                                  # builds for https://pikslots.com
+SITE_URL=https://staging.pikslots.com docker compose up -d --build
+```
+
+The container joins the external `nginx` network and listens on port 80 as `pikslots_site`;
+point the reverse proxy at `http://pikslots_site:80`. `GET /health` answers 200 for uptime checks.
+
 ## Common changes
 
 **Add a feature page.** Create `src/content/features/en/my-feature.md` with the same frontmatter
