@@ -44,6 +44,7 @@ ${industries
 
 ## Project
 
+- [Integrations](${absoluteUrl('/integrations/')}): Planned integrations with calendars, payment providers, 1C, analytics and messaging. None are available yet.
 - [Open source and self-hosting](${absoluteUrl('/open-source/')}): Architecture, tech stack and the quick start for running Pikslots yourself.
 - [Contributors](${absoluteUrl('/contributors/')}): The founder, Afaq Javed, and the open-source contributors who build Pikslots.
 - [Frequently asked questions](${absoluteUrl('/faq/')}): Short answers about the product, licensing, self-hosting and the code.

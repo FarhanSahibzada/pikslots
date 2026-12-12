@@ -45,6 +45,7 @@ src/
     industries/ru/*.md  Its Russian version    -> /ru/for/<file-name>/
   data/product.ts       Structured lists: capability grid, steps, tech stack, quick start.
   data/faqs.ts          Which questions exist. Their texts are in the locale files.
+  data/integrations.ts  Which integrations exist. Their texts are in the locale files.
   data/contributors.ts  The founder and contributors shown on /contributors/.
   assets/screenshots/   Product screenshots (optimized to responsive WebP at build time).
     raw/                Full-window captures from scripts/capture-screenshots.mjs.
@@ -107,6 +108,10 @@ The `features` list holds feature file names.
 **Add or edit a question.** Add an entry to `src/data/faqs.ts`, then its `question` and `answer`
 under `faq.items` in each locale file. Set `featured: true` to show it on the home page. FAQ
 structured data updates automatically.
+
+**Add or edit an integration.** Put its logo in `src/assets/integrations/` as an SVG, add an entry
+to `src/data/integrations.ts`, then its `name` and `text` under `integrations.items` in each
+locale file. Set `available: true` once it ships to remove the "Coming soon" badge.
 
 **Retake the screenshots.** Feature images exist in a light and a dark version, and both are
 generated, not hand-made:

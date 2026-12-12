@@ -34,6 +34,7 @@ export interface NavItem {
 export const mainNav: NavItem[] = [
   { key: 'nav.features', href: '/features/' },
   { key: 'nav.solutions', href: '/for/' },
+  { key: 'nav.integrations', href: '/integrations/' },
   { key: 'nav.openSource', href: '/open-source/' },
   { key: 'nav.contributors', href: '/contributors/' },
   { key: 'nav.faq', href: '/faq/' },

@@ -2,6 +2,7 @@
   "nav": {
     "features": "Features",
     "solutions": "Solutions",
+    "integrations": "Integrations",
     "openSource": "Open source",
     "contributors": "Contributors",
     "faq": "FAQ"
@@ -294,6 +295,129 @@
       "contribute": {
         "question": "Can I contribute to Pikslots?",
         "answer": "Yes. Pikslots is developed in the open on GitHub. Bug reports, feature requests and pull requests are welcome, and the repository includes development and architecture guides to help you get started."
+      }
+    }
+  },
+  "integrations": {
+    "metaTitle": "Integrations",
+    "description": "Integrations planned for Pikslots: Google, Microsoft and Yandex calendars, Stripe, PayPal, YooKassa, T-Bank and SBP payments, 1C, Google Analytics, Umami and more.",
+    "title": "Connect Pikslots to the tools you already use",
+    "lead": "Calendars, payments, accounting, analytics and messaging. These integrations are on the roadmap and are being built in the open.",
+    "comingSoon": "Coming soon",
+    "statusNote": "Every integration on this page is planned and not available yet. Follow the repository to see each one land.",
+    "requestTitle": "Missing the one you need?",
+    "requestText": "Tell us which service you want Pikslots to connect to. Pikslots is open source, so you can also build the integration yourself and send a pull request.",
+    "request": "Request an integration",
+    "categories": {
+      "calendars": {
+        "title": "Calendars",
+        "lead": "Two-way sync, so bookings show up in the calendar your team already uses and personal events block booking slots."
+      },
+      "payments": {
+        "title": "Payments",
+        "lead": "Take deposits and full payment at the moment of booking, with providers for international and Russian customers."
+      },
+      "accounting": {
+        "title": "Accounting",
+        "lead": "Send paid bookings and customers to your books without retyping them."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "lead": "See where booking page visitors come from and how many of them book."
+      },
+      "communication": {
+        "title": "Messaging and video",
+        "lead": "Reminders where customers read them, and a meeting link for every online appointment."
+      },
+      "automation": {
+        "title": "Automation",
+        "lead": "Pass booking events to any other system."
+      }
+    },
+    "items": {
+      "googleCalendar": {
+        "name": "Google Calendar",
+        "text": "Sync bookings to Google Calendar and keep busy times off your booking page."
+      },
+      "outlookCalendar": {
+        "name": "Microsoft Outlook Calendar",
+        "text": "Two-way sync with Outlook and Microsoft 365 calendars."
+      },
+      "yandexCalendar": {
+        "name": "Yandex Calendar",
+        "text": "Two-way sync with Yandex Calendar for teams on Yandex 360."
+      },
+      "appleCalendar": {
+        "name": "Apple Calendar",
+        "text": "Sync with iCloud calendars on iPhone, iPad and Mac."
+      },
+      "stripe": {
+        "name": "Stripe",
+        "text": "Card payments, Apple Pay and Google Pay on your booking page."
+      },
+      "paypal": {
+        "name": "PayPal",
+        "text": "Let customers pay from their PayPal balance or a linked card."
+      },
+      "yookassa": {
+        "name": "YooKassa",
+        "text": "Bank cards, SBP and e-wallets for customers in Russia."
+      },
+      "tbank": {
+        "name": "T-Bank",
+        "text": "Online acquiring from T-Bank, including T-Pay."
+      },
+      "sbp": {
+        "name": "SBP (Faster Payments System)",
+        "text": "Payment by QR code from any Russian banking app."
+      },
+      "sberpay": {
+        "name": "SberPay",
+        "text": "One-tap payment for Sber customers."
+      },
+      "onec": {
+        "name": "1C:Enterprise",
+        "text": "Export payments, services and customers to 1C for accounting."
+      },
+      "googleAnalytics": {
+        "name": "Google Analytics",
+        "text": "Track booking page visits and completed bookings in GA4."
+      },
+      "yandexMetrica": {
+        "name": "Yandex Metrica",
+        "text": "Goals and visit statistics for your booking page in Yandex Metrica."
+      },
+      "umami": {
+        "name": "Umami",
+        "text": "Privacy-friendly, self-hosted analytics with no cookies."
+      },
+      "plausible": {
+        "name": "Plausible",
+        "text": "Lightweight, open-source analytics for your booking page."
+      },
+      "telegram": {
+        "name": "Telegram",
+        "text": "Booking confirmations and reminders sent by a Telegram bot."
+      },
+      "whatsapp": {
+        "name": "WhatsApp",
+        "text": "Appointment reminders delivered as WhatsApp messages."
+      },
+      "zoom": {
+        "name": "Zoom",
+        "text": "A Zoom meeting link created for every online appointment."
+      },
+      "googleMeet": {
+        "name": "Google Meet",
+        "text": "A Google Meet link added to every online appointment."
+      },
+      "zapier": {
+        "name": "Zapier",
+        "text": "Connect bookings to thousands of other apps without code."
+      },
+      "webhooks": {
+        "name": "Webhooks",
+        "text": "Receive an HTTP request whenever a booking is created, changed or cancelled."
       }
     }
   },
