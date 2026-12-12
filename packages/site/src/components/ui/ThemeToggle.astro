@@ -1,0 +1,57 @@
+---
+/**
+ * Switches between light and dark mode. The choice is saved in localStorage under "theme";
+ * until a visitor chooses, the site follows their system setting. The class itself is first
+ * applied by the inline script in BaseLayout.astro, before the page paints.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={[
+    'border-line text-ink hover:border-ink inline-flex size-10 shrink-0 items-center justify-center border transition-colors',
+    className,
+  ]}
+  aria-label={t('common.themeToggle')}
+  title={t('common.themeToggle')}
+  data-theme-toggle
+>
+  <Icon name="moon" size={18} class="dark:hidden" />
+  <Icon name="sun" size={18} class="hidden dark:block" />
+</button>
+
+<script>
+  const root = document.documentElement;
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+
+  const apply = (dark: boolean) => {
+    root.classList.toggle('dark', dark);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? '#161216' : '#432dd7');
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dark = !root.classList.contains('dark');
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+      apply(dark);
+    });
+  });
+
+  // Follow the system setting live, as long as the visitor has not chosen for themselves.
+  system.addEventListener('change', (event) => {
+    if (!localStorage.getItem('theme')) apply(event.matches);
+  });
+</script>

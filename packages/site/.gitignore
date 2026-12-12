@@ -1,0 +1,8 @@
+# build output
+dist/
+
+# generated types and caches
+.astro/
+
+# dependencies
+node_modules/

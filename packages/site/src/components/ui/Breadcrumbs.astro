@@ -1,0 +1,35 @@
+---
+import type { Crumb } from '@/lib/schema';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+interface Props {
+  crumbs: Crumb[];
+  inverted?: boolean;
+}
+
+const { crumbs, inverted = false } = Astro.props;
+---
+
+<nav aria-label={t('aria.breadcrumb')} class="font-mono text-xs">
+  <ol
+    class:list={['flex flex-wrap items-center gap-2', inverted ? 'text-brand-200' : 'text-muted']}
+  >
+    {crumbs.map((crumb, index) => (
+      <li class="flex items-center gap-2">
+        {index > 0 && <span aria-hidden="true">/</span>}
+        {index === crumbs.length - 1 ? (
+          <span aria-current="page" class={inverted ? 'text-white' : 'text-ink'}>
+            {crumb.label}
+          </span>
+        ) : (
+          <a href={crumb.href} class="underline-offset-4 hover:underline">
+            {crumb.label}
+          </a>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>

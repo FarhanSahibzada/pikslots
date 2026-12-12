@@ -1,0 +1,190 @@
+---
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Terminal from '@/components/ui/Terminal.astro';
+import { site } from '@/config/site';
+import { getPackages, getPrinciples, getQuickStart, stack } from '@/data/product';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+/** An external text link, as an HTML string, for sentences that have links inside them. */
+const link = (href: string, text: string) =>
+  `<a href="${href}" target="_blank" rel="noopener" class="text-primary font-medium underline underline-offset-4">${text}</a>`;
+
+const title = t('openSource.metaTitle');
+const description = t('openSource.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.openSource'), href: l('/open-source/') },
+];
+
+const services = [
+  { name: t('openSource.services.dashboard'), url: 'http://localhost:5173' },
+  { name: 'API', url: 'http://localhost:3000' },
+  { name: t('openSource.services.apiDocs'), url: 'http://localhost:3000/api' },
+  { name: t('openSource.services.mailpit'), url: 'http://localhost:8025' },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  schema={[
+    webPageSchema({ title, description, path: l('/open-source/'), locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={t('nav.openSource')}
+    icon="code-xml"
+    title={t('openSource.title')}
+    lead={t('openSource.lead')}
+    crumbs={crumbs}
+  >
+    <div class="mt-9 flex flex-wrap gap-3">
+      <Button href="#quick-start" variant="accent" size="lg">
+        {t('common.quickStart')}
+        <Icon name="arrow-down" size={18} />
+      </Button>
+      <Button href={site.links.github} variant="onDark" size="lg">
+        <GithubIcon />
+        {t('common.viewOnGithub')}
+      </Button>
+    </div>
+  </PageHero>
+
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <section
+      id="quick-start"
+      aria-labelledby="quick-start-heading"
+      class="grid grid-cols-1 gap-12 py-16 lg:grid-cols-2 lg:gap-20 lg:py-24"
+    >
+      <div>
+        <h2 id="quick-start-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {t('common.quickStart')}
+        </h2>
+        <p class="text-muted mt-5 text-lg leading-8">
+          <Fragment
+            set:html={t('openSource.quickStartLead', {
+              bun: link('https://bun.sh', 'Bun'),
+              docker: link('https://www.docker.com/', 'Docker'),
+            })}
+          />
+        </p>
+        <h3 class="text-ink mt-10 font-sans text-base font-semibold tracking-normal">
+          {t('openSource.thenOpen')}
+        </h3>
+        <dl class="border-line divide-line mt-4 divide-y border">
+          {services.map((service) => (
+            <div class="flex items-center justify-between gap-4 px-4 py-3">
+              <dt class="text-ink text-sm font-medium">{service.name}</dt>
+              <dd class="text-muted font-mono text-xs">{service.url}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="text-muted mt-6 text-sm leading-6">
+          <Fragment
+            set:html={t('openSource.seedNote', {
+              docs: link(site.links.docs, t('openSource.docsLink')),
+            })}
+          />
+        </p>
+      </div>
+      <div class="relative min-w-0 self-start" data-reveal>
+        <div
+          class="bg-accent absolute inset-0 -z-10 translate-x-4 translate-y-4"
+          aria-hidden="true"
+        ></div>
+        <Terminal title={t('terminal.quickStart')} blocks={getQuickStart(t)} />
+      </div>
+    </section>
+
+    <section aria-labelledby="architecture-heading" class="border-line border-t py-16 lg:py-24">
+      <div class="max-w-3xl">
+        <h2 id="architecture-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {t('openSource.architecture')}
+        </h2>
+        <p class="text-muted mt-5 text-lg leading-8">{t('openSource.architectureText')}</p>
+      </div>
+      <ul
+        class="border-line bg-line mt-10 grid gap-px border sm:grid-cols-2 lg:grid-cols-4"
+        data-reveal
+      >
+        {getPrinciples(t).map((principle) => (
+          <li class="bg-surface p-6 sm:p-7">
+            <span class="bg-primary-soft text-primary inline-flex size-10 items-center justify-center">
+              <Icon name={principle.icon} />
+            </span>
+            <h3 class="text-ink mt-4 font-sans text-base font-semibold tracking-normal">
+              {principle.title}
+            </h3>
+            <p class="text-muted mt-1.5 text-sm leading-6">{principle.text}</p>
+          </li>
+        ))}
+      </ul>
+
+      <h3 class="text-ink mt-14 text-2xl font-bold">{t('openSource.packages')}</h3>
+      <dl class="border-line divide-line mt-6 divide-y border">
+        {getPackages(t).map((pkg) => (
+          <div class="grid gap-2 px-5 py-4 sm:grid-cols-[14rem_1fr] sm:gap-6">
+            <dt class="text-primary font-mono text-sm font-medium">{pkg.name}</dt>
+            <dd class="text-ink-soft text-sm leading-6">{pkg.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section aria-labelledby="stack-heading" class="border-line border-t py-16 lg:py-24">
+      <h2 id="stack-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('openSource.techStack')}
+      </h2>
+      <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+        {Object.entries(stack).map(([group, items]) => (
+          <div class="border-line border p-6 sm:p-7" data-reveal>
+            <h3 class="eyebrow text-primary flex items-center gap-2">
+              <span class="bg-accent size-2" aria-hidden="true" />
+              {t(`stack.groups.${group}`)}
+            </h3>
+            <ul class="mt-5 space-y-2.5">
+              {items.map((item) => (
+                <li class="text-ink-soft font-mono text-sm">{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section aria-labelledby="contribute-heading" class="border-line border-t py-16 lg:py-24">
+      <div class="bg-canvas border-line grid grid-cols-1 items-center gap-8 border p-8 sm:p-12 lg:grid-cols-[1fr_auto]">
+        <div>
+          <h2 id="contribute-heading" class="text-ink text-2xl font-extrabold sm:text-3xl">
+            {t('openSource.contributeTitle')}
+          </h2>
+          <p class="text-muted mt-3 max-w-2xl leading-7">{t('openSource.contributeText')}</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <Button href={site.links.issues} variant="outline">
+            {t('openSource.openIssue')}
+          </Button>
+          <Button href={site.links.docs}>{t('openSource.readDocs')}</Button>
+          <Button href="/contributors/" variant="outline">
+            {t('openSource.meet')}
+          </Button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <CtaBand />
+</BaseLayout>

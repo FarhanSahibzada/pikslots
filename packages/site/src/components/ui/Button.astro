@@ -1,0 +1,41 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { localeFromUrl, localizePath } from '@/i18n';
+
+interface Props extends HTMLAttributes<'a'> {
+  variant?: 'primary' | 'accent' | 'outline' | 'onDark';
+  size?: 'md' | 'lg';
+}
+
+const { variant = 'primary', size = 'md', class: className, href, ...rest } = Astro.props;
+
+const variants = {
+  primary: 'bg-brand-700 text-white hover:bg-brand-800',
+  accent: 'bg-accent text-night hover:bg-accent-strong',
+  outline: 'border border-line bg-surface text-ink hover:border-ink',
+  onDark: 'border border-white/25 bg-white/5 text-white hover:bg-white/15',
+};
+
+const sizes = {
+  md: 'h-10 px-4 text-sm',
+  lg: 'h-12 px-6 text-base',
+};
+
+const external = typeof href === 'string' && /^https?:\/\//.test(href);
+// Internal links ("/features/") are put into the page's language automatically.
+const target = typeof href === 'string' ? localizePath(href, localeFromUrl(Astro.url)) : href;
+---
+
+<a
+  href={target}
+  class:list={[
+    'inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap transition-colors duration-150',
+    variants[variant],
+    sizes[size],
+    className,
+  ]}
+  {...(external ? { target: '_blank', rel: 'noopener' } : {})}
+  {...rest}
+>
+  <slot />
+</a>

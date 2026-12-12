@@ -1,0 +1,121 @@
+---
+/**
+ * Explains, in plain words, that one Pikslots setup can run many separate businesses
+ * (what developers call multi-tenancy). The cards on the right are an illustration with
+ * example names, drawn in HTML.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+const points = [
+  {
+    icon: 'globe',
+    title: t('many.points.page.title'),
+    text: t('many.points.page.text'),
+  },
+  {
+    icon: 'lock',
+    title: t('many.points.private.title'),
+    text: t('many.points.private.text'),
+  },
+  {
+    icon: 'layers',
+    title: t('many.points.scale.title'),
+    text: t('many.points.scale.text'),
+  },
+  {
+    icon: 'repeat',
+    title: t('many.points.switch.title'),
+    text: t('many.points.switch.text'),
+  },
+];
+
+/** Example businesses for the illustration. */
+const businesses = [
+  {
+    name: 'Glow Salon',
+    kind: t('many.kinds.salon'),
+    address: 'glow.yourdomain.com',
+    color: '#c0392b',
+  },
+  {
+    name: 'Peak Fitness',
+    kind: t('many.kinds.fitness'),
+    address: 'peak.yourdomain.com',
+    color: '#16a34a',
+  },
+  {
+    name: 'Bright Tutors',
+    kind: t('many.kinds.tutoring'),
+    address: 'bright.yourdomain.com',
+    color: '#432dd7',
+  },
+];
+---
+
+<section id="many-businesses" class="bg-canvas border-line border-y">
+  <div class="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-5 py-24 sm:px-8 sm:py-28 lg:grid-cols-2 lg:gap-20">
+    <div>
+      <SectionHeading
+        eyebrow={t('many.eyebrow')}
+        title={t('many.title')}
+        lead={t('many.lead')}
+        align="left"
+      />
+      <ul class="mt-10 grid grid-cols-1 gap-x-8 gap-y-7 sm:grid-cols-2" data-reveal>
+        {points.map((point) => (
+          <li>
+            <span class="bg-primary-soft text-primary inline-flex size-10 items-center justify-center">
+              <Icon name={point.icon} />
+            </span>
+            <h3 class="text-ink mt-3 font-sans text-base font-semibold tracking-normal">
+              {point.title}
+            </h3>
+            <p class="text-muted mt-1.5 text-sm leading-6">{point.text}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="relative min-w-0" data-reveal aria-hidden="true">
+      <div class="bg-brand-700 absolute inset-0 translate-x-4 translate-y-4"></div>
+      <div class="border-line bg-surface relative border p-5 sm:p-7">
+        <p class="eyebrow text-muted">{t('many.yourBusinesses')}</p>
+        <ul class="mt-4 space-y-3">
+          {businesses.map((business) => (
+            <li class="border-line flex items-center gap-4 border p-4">
+              <span
+                class="inline-flex size-11 shrink-0 items-center justify-center text-lg font-bold text-white"
+                style={`background:${business.color}`}
+              >
+                {business.name[0]}
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="text-ink block font-semibold">{business.name}</span>
+                <span class="text-muted block text-sm">{business.kind}</span>
+              </span>
+              <span class="border-line text-ink-soft hidden items-center gap-2 border px-2.5 py-1 font-mono text-xs sm:inline-flex">
+                <Icon name="globe" size={12} />
+                {business.address}
+              </span>
+            </li>
+          ))}
+          <li class="border-line text-muted flex items-center gap-4 border border-dashed p-4">
+            <span class="border-line inline-flex size-11 shrink-0 items-center justify-center border border-dashed">
+              <Icon name="plus" />
+            </span>
+            <span class="text-sm font-medium">{t('many.addAnother')}</span>
+          </li>
+        </ul>
+        <p class="text-muted mt-5 flex items-center gap-2 text-xs">
+          <Icon name="lock" size={14} class="text-primary" />
+          {t('many.note')}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

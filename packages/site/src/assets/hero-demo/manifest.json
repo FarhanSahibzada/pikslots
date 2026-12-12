@@ -1,0 +1,140 @@
+{
+  "width": 1280,
+  "height": 800,
+  "steps": [
+    {
+      "frame": "01",
+      "phase": 1,
+      "caption": "Add a new business",
+      "hold": 0,
+      "click": {
+        "x": 1.25,
+        "y": 7.5,
+        "w": 17.5,
+        "h": 4
+      }
+    },
+    {
+      "frame": "02",
+      "phase": 1,
+      "caption": "Add a new business",
+      "hold": 0,
+      "click": {
+        "x": 19.04,
+        "y": 16.63,
+        "w": 17.5,
+        "h": 5
+      }
+    },
+    {
+      "frame": "03",
+      "phase": 1,
+      "caption": "Add a new business",
+      "hold": 0,
+      "click": {
+        "x": 31.88,
+        "y": 21.88,
+        "w": 36.25,
+        "h": 4
+      }
+    },
+    {
+      "frame": "04",
+      "phase": 1,
+      "caption": "Add a new business",
+      "hold": 0,
+      "click": {
+        "x": 31.88,
+        "y": 58.69,
+        "w": 36.25,
+        "h": 4
+      }
+    },
+    {
+      "frame": "05",
+      "phase": 1,
+      "caption": "Business created",
+      "hold": 0,
+      "click": {
+        "x": 1.25,
+        "y": 7.5,
+        "w": 17.5,
+        "h": 4
+      }
+    },
+    {
+      "frame": "06",
+      "phase": 2,
+      "caption": "All your businesses live in one home",
+      "hold": 2200,
+      "click": null
+    },
+    {
+      "frame": "07",
+      "phase": 3,
+      "caption": "Create an appointment",
+      "hold": 0,
+      "click": {
+        "x": 58.86,
+        "y": 25.37,
+        "w": 10.29,
+        "h": 4.75
+      }
+    },
+    {
+      "frame": "08",
+      "phase": 3,
+      "caption": "Create an appointment",
+      "hold": 0,
+      "click": {
+        "x": 29.06,
+        "y": 32.94,
+        "w": 41.88,
+        "h": 4
+      }
+    },
+    {
+      "frame": "09",
+      "phase": 3,
+      "caption": "Create an appointment",
+      "hold": 0,
+      "click": {
+        "x": 50.08,
+        "y": 48.06,
+        "w": 10.04,
+        "h": 4.25
+      }
+    },
+    {
+      "frame": "10",
+      "phase": 3,
+      "caption": "Create an appointment",
+      "hold": 0,
+      "click": {
+        "x": 31.02,
+        "y": 78.63,
+        "w": 39.84,
+        "h": 4
+      }
+    },
+    {
+      "frame": "11",
+      "phase": 3,
+      "caption": "Create an appointment",
+      "hold": 0,
+      "click": {
+        "x": 61.14,
+        "y": 90.5,
+        "w": 9.8,
+        "h": 4
+      }
+    },
+    {
+      "frame": "12",
+      "phase": 3,
+      "caption": "Appointment booked",
+      "hold": 2600,
+      "click": null
+    }
+  ]
+}

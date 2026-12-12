@@ -1,0 +1,43 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: 'left' | 'center';
+  /** Use on dark backgrounds. */
+  inverted?: boolean;
+  /** Heading level. Sections on a page use h2. */
+  as?: 'h1' | 'h2';
+}
+
+const { eyebrow, title, lead, align = 'center', inverted = false, as: Tag = 'h2' } = Astro.props;
+---
+
+<div class:list={['max-w-3xl', align === 'center' && 'mx-auto text-center']} data-reveal>
+  {eyebrow && (
+    <p
+      class:list={[
+        'eyebrow mb-4 inline-flex items-center gap-2',
+        inverted ? 'text-brand-200' : 'text-primary',
+      ]}
+    >
+      <span class="bg-accent size-2" aria-hidden="true" />
+      {eyebrow}
+    </p>
+  )}
+  <Tag
+    class:list={[
+      'font-extrabold',
+      Tag === 'h1' ? 'text-4xl sm:text-5xl lg:text-6xl' : 'text-3xl sm:text-4xl lg:text-[2.75rem]',
+      'leading-[1.08]',
+      inverted ? 'text-white' : 'text-ink',
+    ]}
+  >
+    {title}
+  </Tag>
+  {lead && (
+    <p class:list={['mt-5 text-lg leading-8', inverted ? 'text-brand-100/90' : 'text-muted']}>
+      {lead}
+    </p>
+  )}
+</div>

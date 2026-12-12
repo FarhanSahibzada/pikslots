@@ -1,0 +1,153 @@
+---
+import { render } from 'astro:content';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import Icon from '@/components/ui/Icon.astro';
+import LinkCard from '@/components/ui/LinkCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  featureHref,
+  getFeatures,
+  getIndustries,
+  industryHref,
+  slugOf,
+  type Industry,
+} from '@/lib/content';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { langParam, localeFromUrl, locales, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const locale of locales) {
+    for (const industry of await getIndustries(locale)) {
+      paths.push({
+        params: { lang: langParam(locale), id: slugOf(industry) },
+        props: { industry },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  industry: Industry;
+}
+
+const { industry } = Astro.props;
+const { data } = industry;
+const { Content } = await render(industry);
+const allFeatures = await getFeatures(locale);
+const features = data.features.flatMap(
+  (slug) => allFeatures.find((feature) => slugOf(feature) === slug) ?? [],
+);
+
+const path = industryHref(industry);
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.solutions'), href: l('/for/') },
+  { label: data.name, href: path },
+];
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  type="article"
+  schema={[
+    webPageSchema({ title: data.title, description: data.description, path, locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={data.name}
+    icon={data.icon}
+    title={data.title}
+    lead={data.summary}
+    crumbs={crumbs}
+  >
+    <ul class="mt-8 flex flex-wrap gap-2" aria-label={t('aria.whoFor')}>
+      {data.examples.map((example) => (
+        <li class="border border-white/20 bg-white/5 px-3 py-1 font-mono text-xs text-white/90">
+          {example}
+        </li>
+      ))}
+    </ul>
+  </PageHero>
+
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <section
+      aria-labelledby="challenges-heading"
+      class="grid grid-cols-1 gap-10 py-16 lg:grid-cols-12 lg:gap-16 lg:py-20"
+    >
+      <div class="lg:col-span-4">
+        <h2 id="challenges-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {t('solution.problems')}
+        </h2>
+      </div>
+      <ul class="space-y-8 lg:col-span-8">
+        {data.challenges.map((challenge, index) => (
+          <li class="border-line flex gap-5 border-b pb-8 last:border-b-0 last:pb-0" data-reveal>
+            <span class="font-display text-brand-300 text-3xl leading-none font-extrabold">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <div>
+              <h3 class="text-ink text-xl font-bold">{challenge.title}</h3>
+              <p class="text-muted mt-2 leading-7">{challenge.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="solutions-heading" class="border-line border-t py-16 lg:py-20">
+      <h2 id="solutions-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('solution.helps')}
+      </h2>
+      <ul class="border-line bg-line mt-10 grid gap-px border sm:grid-cols-2" data-reveal>
+        {data.solutions.map((solution) => (
+          <li class="bg-surface flex gap-5 p-6 sm:p-8">
+            {solution.icon && (
+              <span class="bg-brand-700 inline-flex size-11 shrink-0 items-center justify-center text-white">
+                <Icon name={solution.icon} />
+              </span>
+            )}
+            <div>
+              <h3 class="text-ink text-lg font-bold">{solution.title}</h3>
+              <p class="text-muted mt-1.5 leading-7">{solution.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <article class="border-line border-t py-16 lg:py-20">
+      <div class="prose mx-auto max-w-3xl">
+        <Content />
+      </div>
+    </article>
+
+    <section aria-labelledby="features-heading" class="border-line border-t py-16 lg:py-20">
+      <h2 id="features-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('solution.features')}
+      </h2>
+      <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {features.map((feature) => (
+          <li>
+            <LinkCard
+              href={featureHref(feature)}
+              icon={feature.data.icon}
+              title={feature.data.label}
+              text={feature.data.tagline}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <CtaBand />
+</BaseLayout>

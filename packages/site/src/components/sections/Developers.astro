@@ -1,0 +1,73 @@
+---
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import Terminal from '@/components/ui/Terminal.astro';
+import { site } from '@/config/site';
+import { getQuickStart, stack } from '@/data/product';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+const chips = Object.values(stack).flat();
+---
+
+<section class="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
+  <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
+    <div>
+      <SectionHeading
+        eyebrow={t('nav.openSource')}
+        title={t('developers.title')}
+        lead={t('developers.lead')}
+        align="left"
+      />
+      <ul class="mt-8 space-y-4" data-reveal>
+        <li class="flex gap-3">
+          <Icon name="git-fork" class="text-primary mt-0.5" />
+          <span class="text-ink-soft leading-7">
+            <strong class="text-ink">{t('developers.cleanTitle')}</strong>{' '}
+            {t('developers.cleanText')}
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <Icon name="shield-check" class="text-primary mt-0.5" />
+          <span class="text-ink-soft leading-7">
+            <strong class="text-ink">{t('developers.typeSafeTitle')}</strong>{' '}
+            {t('developers.typeSafeText')}
+          </span>
+        </li>
+        <li class="flex gap-3">
+          <Icon name="building-2" class="text-primary mt-0.5" />
+          <span class="text-ink-soft leading-7">
+            <strong class="text-ink">{t('developers.manyTitle')}</strong> {t('developers.manyText')}
+          </span>
+        </li>
+      </ul>
+      <ul class="mt-8 flex flex-wrap gap-2" aria-label={t('aria.techStack')} data-reveal>
+        {chips.map((chip) => (
+          <li class="border-line text-ink-soft border px-2.5 py-1 font-mono text-xs">{chip}</li>
+        ))}
+      </ul>
+      <div class="mt-9 flex flex-wrap gap-3">
+        <Button href="/open-source/">
+          {t('developers.explore')}
+          <Icon name="arrow-right" size={16} />
+        </Button>
+        <Button href={site.links.github} variant="outline">
+          <GithubIcon />
+          {t('common.viewOnGithub')}
+        </Button>
+      </div>
+    </div>
+
+    <div class="relative min-w-0" data-reveal>
+      <div
+        class="bg-brand-700 absolute inset-0 -z-10 translate-x-4 translate-y-4"
+        aria-hidden="true"
+      ></div>
+      <Terminal title={t('terminal.quickStart')} blocks={getQuickStart(t)} />
+    </div>
+  </div>
+</section>

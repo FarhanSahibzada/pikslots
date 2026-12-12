@@ -1,0 +1,52 @@
+---
+/**
+ * A product screenshot inside a minimal browser window. Images are optimized by Astro
+ * (WebP, responsive srcset), so drop full-size captures into src/assets/screenshots.
+ */
+import { Image } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Address shown in the fake URL bar. */
+  url?: string;
+  /** Load eagerly with high priority. Use only for the first image on a page. */
+  priority?: boolean;
+  /** The `sizes` attribute: how wide the image renders at each breakpoint. */
+  sizes?: string;
+  class?: string;
+}
+
+const {
+  src,
+  alt,
+  url,
+  priority = false,
+  sizes = '(min-width: 1024px) 640px, 100vw',
+  class: className,
+} = Astro.props;
+---
+
+<figure class:list={['border-line bg-surface shadow-frame overflow-hidden border', className]}>
+  <div class="border-line bg-canvas flex h-9 items-center gap-3 border-b px-3">
+    <div class="flex gap-1.5" aria-hidden="true">
+      <span class="bg-line size-2.5"></span>
+      <span class="bg-line size-2.5"></span>
+      <span class="bg-accent size-2.5"></span>
+    </div>
+    {url && (
+      <div class="border-line bg-surface text-muted min-w-0 flex-1 truncate border px-2.5 py-0.5 font-mono text-[11px] sm:max-w-xs">
+        {url}
+      </div>
+    )}
+  </div>
+  <Image
+    src={src}
+    alt={alt}
+    widths={[480, 768, 1024, 1280, 1600]}
+    sizes={sizes}
+    quality="high"
+    priority={priority}
+    class="block h-auto w-full"
+  />
+</figure>

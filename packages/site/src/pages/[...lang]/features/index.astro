@@ -1,0 +1,60 @@
+---
+import CapabilityGrid from '@/components/sections/CapabilityGrid.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import LinkCard from '@/components/ui/LinkCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { featureHref, getFeatures } from '@/lib/content';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const features = await getFeatures(locale);
+
+const title = t('nav.features');
+const description = t('featuresPage.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.features'), href: l('/features/') },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  schema={[
+    webPageSchema({ title, description, path: l('/features/'), locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={t('nav.features')}
+    title={t('featuresPage.title')}
+    lead={t('featuresPage.lead')}
+    crumbs={crumbs}
+  />
+
+  <section class="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((feature) => (
+        <li data-reveal>
+          <LinkCard
+            href={featureHref(feature)}
+            icon={feature.data.icon}
+            title={feature.data.title}
+            text={feature.data.tagline}
+            as="h2"
+          />
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <CapabilityGrid />
+  <CtaBand />
+</BaseLayout>

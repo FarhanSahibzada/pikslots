@@ -1,0 +1,102 @@
+---
+import HeroDemo from '@/components/sections/HeroDemo.astro';
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { site } from '@/config/site';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+// The last word of the headline, with an amber full stop drawn by CSS. Kept on one line in the
+// markup below so that no space can slip in before the full stop.
+const titleEnd = t('hero.titleEnd');
+const accentDot = "after:text-accent whitespace-nowrap after:content-['.']";
+
+const pillars = [
+  t('hero.pillars.manyBusinesses'),
+  t('hero.pillars.onlineBooking'),
+  t('hero.pillars.teamCalendars'),
+  t('hero.pillars.realTime'),
+  t('hero.pillars.typeSafe'),
+];
+
+// Decorative "slots" lit up on the background grid. x is in grid cells from the centre line,
+// y in cells from the top, so they stay aligned to the 56px grid at every screen width.
+const slots = [
+  { x: -11, y: 2, tone: 'bg-white/10', delay: '0s' },
+  { x: -12, y: 5, tone: 'bg-accent', delay: '1.2s' },
+  { x: -15, y: 8, tone: 'bg-white/10', delay: '2.1s' },
+  { x: -9, y: 9, tone: 'bg-brand-400', delay: '0.9s' },
+  { x: 7, y: 1, tone: 'bg-white/10', delay: '0.6s' },
+  { x: 10, y: 4, tone: 'bg-accent', delay: '2.6s' },
+  { x: 12, y: 7, tone: 'bg-white/10', delay: '1.7s' },
+  { x: 8, y: 8, tone: 'bg-brand-400', delay: '3.1s' },
+];
+---
+
+<section class="relative isolate overflow-hidden">
+  <!-- Indigo backdrop. It stops short of the section bottom so the screenshot overlaps it. -->
+  <div
+    class="bg-brand-700 absolute inset-x-0 top-0 bottom-[12%] -z-20 sm:bottom-[22%]"
+    aria-hidden="true"
+  >
+    <div class="bg-slot-grid mask-fade-b absolute inset-0">
+      {slots.map((slot) => (
+        <span
+          class:list={['animate-slot-pulse absolute hidden size-14 md:block', slot.tone]}
+          style={`left:calc(50% + ${slot.x * 56 - 28}px);top:${slot.y * 56}px;animation-delay:${slot.delay}`}
+        />
+      ))}
+    </div>
+    <div class="from-brand-500/60 absolute -top-48 left-1/2 size-[56rem] -translate-x-1/2 bg-radial to-transparent to-65%"></div>
+  </div>
+
+  <div class="mx-auto max-w-7xl px-5 pt-16 pb-14 sm:px-8 sm:pt-24 sm:pb-20">
+    <div class="mx-auto max-w-4xl text-center text-white">
+      <a
+        href="#many-businesses"
+        class="eyebrow inline-flex items-center gap-2.5 border border-white/20 bg-white/5 px-3 py-1.5 text-white/90 transition-colors hover:bg-white/10"
+      >
+        <span class="bg-accent size-2" aria-hidden="true"></span>
+        {t('site.promise')}
+        <Icon name="arrow-right" size={14} />
+      </a>
+
+      <h1 class="mt-7 text-[2.6rem] leading-[1.02] font-extrabold sm:text-6xl lg:text-7xl">
+        {t('hero.titleStart')}
+        <span class={accentDot}>{titleEnd}</span>
+      </h1>
+
+      <p class="text-brand-100 mx-auto mt-7 max-w-2xl text-lg leading-8 sm:text-xl">
+        <strong class="font-semibold text-white">{t('hero.leadStrong')}</strong>
+        {t('hero.lead')}
+      </p>
+
+      <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <Button href={site.links.quickStart} variant="accent" size="lg" class="w-full sm:w-auto">
+          {t('common.getStarted')}
+          <Icon name="arrow-right" size={18} />
+        </Button>
+        <Button href={site.links.github} variant="onDark" size="lg" class="w-full sm:w-auto">
+          <GithubIcon />
+          {t('common.starOnGithub')}
+        </Button>
+      </div>
+
+      <ul class="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 font-mono text-xs text-white/75">
+        {pillars.map((pillar) => (
+          <li class="flex items-center gap-2">
+            <span class="bg-accent size-1.5" aria-hidden="true" />
+            {pillar}
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="mx-auto mt-14 max-w-5xl sm:mt-16">
+      <HeroDemo />
+    </div>
+  </div>
+</section>

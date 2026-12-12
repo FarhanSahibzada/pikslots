@@ -1,0 +1,67 @@
+---
+import CapabilityGrid from '@/components/sections/CapabilityGrid.astro';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import Developers from '@/components/sections/Developers.astro';
+import FeatureShowcase from '@/components/sections/FeatureShowcase.astro';
+import Hero from '@/components/sections/Hero.astro';
+import HowItWorks from '@/components/sections/HowItWorks.astro';
+import ManyBusinesses from '@/components/sections/ManyBusinesses.astro';
+import IndustryStrip from '@/components/sections/IndustryStrip.astro';
+import ThemeShowcase from '@/components/sections/ThemeShowcase.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getFaqs } from '@/data/faqs';
+import { getFeatures } from '@/lib/content';
+import { faqSchema, softwareSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const features = await getFeatures(locale);
+const featuredFaqs = getFaqs(t).filter((faq) => faq.featured);
+
+const schema = [
+  softwareSchema(
+    t,
+    features.map((feature) => feature.data.title),
+  ),
+  faqSchema(featuredFaqs),
+];
+---
+
+<BaseLayout description={t('site.description')} schema={schema}>
+  <Hero />
+  <ManyBusinesses />
+  <IndustryStrip />
+  <FeatureShowcase />
+  <CapabilityGrid />
+  <HowItWorks />
+  <ThemeShowcase />
+  <Developers />
+
+  <section class="bg-canvas border-line border-t">
+    <div class="mx-auto max-w-4xl px-5 py-24 sm:px-8 sm:py-28">
+      <SectionHeading eyebrow={t('nav.faq')} title={t('home.faqTitle')} />
+      <div class="mt-12" data-reveal>
+        <FaqList items={featuredFaqs} />
+      </div>
+      <p class="mt-8 text-center">
+        <a
+          href={l('/faq/')}
+          class="text-primary hover:text-primary-strong inline-flex items-center gap-2 text-sm font-semibold"
+        >
+          {t('home.faqAll')}
+          <Icon name="arrow-right" size={16} />
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <CtaBand />
+</BaseLayout>

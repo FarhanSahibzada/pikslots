@@ -1,0 +1,103 @@
+---
+import Logo from './Logo.astro';
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import LanguageSwitcher from '@/components/ui/LanguageSwitcher.astro';
+import ThemeToggle from '@/components/ui/ThemeToggle.astro';
+import { mainNav, site } from '@/config/site';
+import { localeFromUrl, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => path.startsWith(href);
+---
+
+<header class="border-line bg-surface/90 sticky top-0 z-50 border-b backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+    <Logo class="-ml-2" />
+
+    <nav aria-label={t('aria.mainNav')} class="hidden lg:block">
+      <ul class="flex items-center gap-1">
+        {mainNav.map((item) => (
+          <li>
+            <a
+              href={l(item.href)}
+              aria-current={isActive(l(item.href)) ? 'page' : undefined}
+              class:list={[
+                'px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+                isActive(l(item.href)) ? 'text-primary' : 'text-ink-soft hover:text-ink',
+              ]}
+            >
+              {t(item.key)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="hidden items-center gap-2 lg:flex">
+      {site.links.app && (
+        <a href={site.links.app} class="text-ink-soft hover:text-ink px-3 py-2 text-sm font-medium">
+          {t('common.signIn')}
+        </a>
+      )}
+      <LanguageSwitcher />
+      <ThemeToggle />
+      <Button href={site.links.github} variant="outline" aria-label={t('aria.github')}>
+        <GithubIcon />
+        <span class="hidden xl:inline">GitHub</span>
+      </Button>
+      <Button href={site.links.quickStart}>{t('common.getStarted')}</Button>
+    </div>
+
+    <div class="flex items-center gap-2 lg:hidden">
+      <LanguageSwitcher />
+      <ThemeToggle />
+      <button
+        type="button"
+        class="border-line text-ink inline-flex size-10 items-center justify-center border"
+        aria-controls="mobile-menu"
+        aria-expanded="false"
+        data-menu-toggle
+      >
+        <span class="sr-only">{t('common.toggleMenu')}</span>
+        <Icon name="menu" />
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" class="border-line bg-surface hidden border-t lg:hidden" data-menu>
+    <nav aria-label={t('aria.mobileNav')} class="mx-auto max-w-7xl px-5 py-4 sm:px-8">
+      <ul class="divide-line divide-y">
+        {mainNav.map((item) => (
+          <li>
+            <a href={l(item.href)} class="text-ink block py-3 text-base font-medium">
+              {t(item.key)}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <Button href={site.links.github} variant="outline">
+          <GithubIcon />
+          GitHub
+        </Button>
+        <Button href={site.links.quickStart}>{t('common.getStarted')}</Button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+
+  toggle?.addEventListener('click', () => {
+    const open = menu?.classList.toggle('hidden') === false;
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+</script>

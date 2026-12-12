@@ -1,0 +1,28 @@
+---
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { getSteps } from '@/data/product';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+---
+
+<section class="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
+  <SectionHeading eyebrow={t('howItWorks.eyebrow')} title={t('howItWorks.title')} />
+  <ol class="mt-16 grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-0">
+    {getSteps(t).map((step, index) => (
+      <li
+        class="border-line relative md:border-l md:px-8 md:first:border-l-0 md:first:pl-0 md:last:pr-0"
+        data-reveal
+        style={`--reveal-delay:${index * 120}ms`}
+      >
+        <span class="font-display text-primary flex items-baseline gap-3 text-6xl font-extrabold">
+          {String(index + 1).padStart(2, '0')}
+          <span class="bg-accent size-3" aria-hidden="true" />
+        </span>
+        <h3 class="text-ink mt-6 text-xl font-bold">{step.title}</h3>
+        <p class="text-muted mt-3 leading-7">{step.text}</p>
+      </li>
+    ))}
+  </ol>
+</section>

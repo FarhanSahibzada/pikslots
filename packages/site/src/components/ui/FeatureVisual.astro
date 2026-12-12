@@ -1,0 +1,147 @@
+---
+/**
+ * Presents product screenshots on a branded "stage": a coloured backdrop with the slot grid,
+ * the screenshot floating on top, and optionally a second inset screenshot and a callout chip.
+ *
+ * Layouts:
+ *  - "cards":  a focused crop (see scripts/polish-screenshots.ts) centred on the stage.
+ *  - "window": a full-window capture in a browser frame that bleeds off the stage edge.
+ */
+import { Image } from 'astro:assets';
+import BrowserFrame from '@/components/ui/BrowserFrame.astro';
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Visual {
+  layout: 'cards' | 'window';
+  image: ImageMetadata;
+  /** The same screen in dark mode. Shown instead of `image` when the site is in dark mode. */
+  imageDark?: ImageMetadata;
+  alt: string;
+  /** Address shown in the browser frame ("window" layout). */
+  url?: string;
+  inset?: ImageMetadata;
+  insetDark?: ImageMetadata;
+  insetAlt?: string;
+  callout?: { icon: string; title: string; text: string };
+}
+
+interface Props {
+  visual: Visual;
+  /** "brand" is the indigo stage, "soft" the pale one. Alternate them down a page. */
+  tone?: 'brand' | 'soft';
+  /** Load eagerly. Use only for the first image on a page. */
+  priority?: boolean;
+  class?: string;
+}
+
+const { visual, tone = 'brand', priority = false, class: className } = Astro.props;
+const { layout, image, imageDark, alt, url, inset, insetDark, insetAlt, callout } = visual;
+
+/**
+ * Pairs a light image with its dark twin. Each entry carries the class that shows it in the
+ * right theme; without a dark twin the single image is shown in both.
+ */
+const themed = (light: ImageMetadata, dark?: ImageMetadata) =>
+  dark
+    ? [
+        { src: light, show: 'dark:hidden', first: true },
+        { src: dark, show: 'hidden dark:block', first: false },
+      ]
+    : [{ src: light, show: '', first: true }];
+const mains = themed(image, imageDark);
+const insets = inset ? themed(inset, insetDark) : [];
+
+// A wide inset sits across the bottom, a tall one stands at the right edge.
+const insetIsWide = inset ? inset.width / inset.height > 2 : false;
+const sizes = '(min-width: 1024px) 640px, 90vw';
+---
+
+<div
+  class:list={[
+    'relative isolate aspect-[4/3] overflow-hidden',
+    tone === 'brand' ? 'bg-brand-700' : 'bg-primary-soft bg-slot-grid-dark',
+    className,
+  ]}
+>
+  <div class="bg-slot-grid mask-radial absolute inset-0 -z-10" aria-hidden="true"></div>
+  {tone === 'brand' && (
+    <div
+      class="from-brand-500/70 absolute -top-1/3 -right-1/4 -z-10 aspect-square w-[90%] bg-radial to-transparent to-70%"
+      aria-hidden="true"
+    />
+  )}
+  <span class="bg-accent absolute top-0 right-0 size-[7%]" aria-hidden="true"></span>
+
+  {layout === 'window' ? (
+    mains.map((main) => (
+      <BrowserFrame
+        src={main.src}
+        alt={alt}
+        url={url}
+        priority={priority && main.first}
+        sizes="(min-width: 1024px) 900px, 120vw"
+        class={`absolute top-[10%] left-[7%] w-[128%] max-w-none ${main.show}`}
+      />
+    ))
+  ) : (
+    <div
+      class:list={[
+        'absolute inset-0 flex p-[7%]',
+        inset && insetIsWide ? 'items-start justify-center' : 'items-center',
+        inset && !insetIsWide ? 'justify-start' : 'justify-center',
+      ]}
+    >
+      {mains.map((main) => (
+        <Image
+          src={main.src}
+          alt={alt}
+          widths={[480, 768, 1100, 1400]}
+          sizes={sizes}
+          quality="high"
+          priority={priority && main.first}
+          class:list={[
+            'shadow-frame h-auto max-h-full w-auto border border-black/10 object-contain dark:border-white/15',
+            inset && !insetIsWide ? 'max-w-[74%]' : 'max-w-full',
+            main.show,
+          ]}
+        />
+      ))}
+    </div>
+  )}
+
+  {insets.map((item) => (
+    <Image
+      src={item.src}
+      alt={insetAlt ?? ''}
+      widths={[320, 480, 768, 1100]}
+      sizes="(min-width: 1024px) 480px, 70vw"
+      quality="high"
+      class:list={[
+        'shadow-frame absolute h-auto border border-black/10 dark:border-white/15',
+        insetIsWide
+          ? 'bottom-[7%] left-1/2 w-[88%] -translate-x-1/2'
+          : 'right-[5%] -bottom-[6%] w-[33%]',
+        item.show,
+      ]}
+    />
+  ))}
+
+  {callout && (
+    <div
+      class:list={[
+        'border-line bg-surface shadow-frame animate-float absolute flex max-w-[70%] items-center gap-2.5 border p-2 text-left sm:gap-3 sm:p-3.5',
+        layout === 'window' ? 'right-[5%] bottom-[8%]' : 'bottom-[5%] left-[4%]',
+      ]}
+    >
+      <span class="bg-accent text-night inline-flex size-7 shrink-0 items-center justify-center sm:size-9">
+        <Icon name={callout.icon} size={16} />
+      </span>
+      <span class="min-w-0">
+        <span class="text-ink block text-xs leading-tight font-semibold sm:text-sm">
+          {callout.title}
+        </span>
+        <span class="text-muted mt-0.5 hidden text-xs leading-tight sm:block">{callout.text}</span>
+      </span>
+    </div>
+  )}
+</div>

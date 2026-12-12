@@ -1,0 +1,133 @@
+---
+import { render } from 'astro:content';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import FeatureVisual from '@/components/ui/FeatureVisual.astro';
+import Icon from '@/components/ui/Icon.astro';
+import LinkCard from '@/components/ui/LinkCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { featureHref, getFeatures, slugOf, type Feature } from '@/lib/content';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { langParam, localeFromUrl, locales, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const locale of locales) {
+    const features = await getFeatures(locale);
+    for (const feature of features) {
+      paths.push({
+        params: { lang: langParam(locale), id: slugOf(feature) },
+        props: { feature, others: features.filter((other) => other.id !== feature.id) },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  feature: Feature;
+  others: Feature[];
+}
+
+const { feature, others } = Astro.props;
+const { data } = feature;
+const { Content } = await render(feature);
+
+const path = featureHref(feature);
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.features'), href: l('/features/') },
+  { label: data.label, href: path },
+];
+---
+
+<BaseLayout
+  title={data.title}
+  description={data.description}
+  type="article"
+  schema={[
+    webPageSchema({ title: data.title, description: data.description, path, locale }),
+    breadcrumbSchema(crumbs),
+  ]}
+>
+  <PageHero
+    eyebrow={t('feature.eyebrow')}
+    icon={data.icon}
+    title={data.title}
+    lead={data.tagline}
+    crumbs={crumbs}
+  />
+
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <!-- Answer-first summary: the short version, before any detail. -->
+    <section
+      aria-labelledby="summary-heading"
+      class="grid grid-cols-1 gap-10 py-16 lg:grid-cols-12 lg:gap-16 lg:py-20"
+    >
+      <div class="lg:col-span-5">
+        <h2 id="summary-heading" class="eyebrow text-primary flex items-center gap-2">
+          <span class="bg-accent size-2" aria-hidden="true"></span>
+          {t('feature.inShort')}
+        </h2>
+        <p class="text-ink mt-5 text-xl leading-9 font-medium">{data.summary}</p>
+      </div>
+      <div class="min-w-0 lg:col-span-7" data-reveal>
+        <FeatureVisual visual={data.visual} priority />
+      </div>
+    </section>
+
+    <section aria-labelledby="highlights-heading" class="border-line border-t py-16 lg:py-20">
+      <h2 id="highlights-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('feature.whatYouGet')}
+      </h2>
+      <ul
+        class="border-line bg-line mt-10 grid gap-px border sm:grid-cols-2 lg:grid-cols-3"
+        data-reveal
+      >
+        {data.highlights.map((highlight) => (
+          <li class="bg-surface p-6 sm:p-7">
+            {highlight.icon && (
+              <span class="bg-primary-soft text-primary inline-flex size-10 items-center justify-center">
+                <Icon name={highlight.icon} />
+              </span>
+            )}
+            <h3 class="text-ink mt-4 font-sans text-base font-semibold tracking-normal">
+              {highlight.title}
+            </h3>
+            <p class="text-muted mt-1.5 text-sm leading-6">{highlight.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <article class="border-line border-t py-16 lg:py-20">
+      <div class="prose mx-auto max-w-3xl">
+        <Content />
+      </div>
+    </article>
+
+    <section aria-labelledby="more-heading" class="border-line border-t py-16 lg:py-20">
+      <h2 id="more-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+        {t('feature.more')}
+      </h2>
+      <ul class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {others.slice(0, 3).map((other) => (
+          <li>
+            <LinkCard
+              href={featureHref(other)}
+              icon={other.data.icon}
+              title={other.data.title}
+              text={other.data.tagline}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <CtaBand />
+</BaseLayout>

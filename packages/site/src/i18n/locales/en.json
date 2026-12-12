@@ -1,0 +1,395 @@
+{
+  "nav": {
+    "features": "Features",
+    "solutions": "Solutions",
+    "openSource": "Open source",
+    "contributors": "Contributors",
+    "faq": "FAQ"
+  },
+  "footer": {
+    "project": "Project",
+    "documentation": "Documentation",
+    "reportIssue": "Report an issue",
+    "motto": "Open source, self-hosted, yours.",
+    "copyright": "© {{year}} {{name}}. Released under the {{license}} License."
+  },
+  "common": {
+    "quickStart": "Quick start",
+    "starOnGithub": "Star on GitHub",
+    "signIn": "Sign in",
+    "getStarted": "Get started",
+    "toggleMenu": "Toggle menu",
+    "homeAria": "{{name}} home",
+    "skipToContent": "Skip to content",
+    "learnMore": "Learn more",
+    "themeToggle": "Switch between light and dark mode",
+    "copy": "Copy",
+    "copied": "Copied",
+    "viewOnGithub": "View on GitHub",
+    "home": "Home"
+  },
+  "aria": {
+    "mainNav": "Main",
+    "mobileNav": "Mobile",
+    "github": "Pikslots on GitHub",
+    "breadcrumb": "Breadcrumb",
+    "techStack": "Technology stack",
+    "whoFor": "Who this is for"
+  },
+  "capabilities": {
+    "eyebrow": "And the rest",
+    "title": "The details are covered too",
+    "lead": "The things you only notice when they are missing are already built in.",
+    "items": {
+      "services": {
+        "title": "Services and classes",
+        "text": "One-to-one services and group classes, organised into groups."
+      },
+      "multi": {
+        "title": "Multi-service bookings",
+        "text": "Several services booked together in a single visit."
+      },
+      "customers": {
+        "title": "Customer list",
+        "text": "Every customer with their details, notes and appointment history."
+      },
+      "dashboard": {
+        "title": "Dashboard",
+        "text": "Today's appointments, the week ahead and what is up next."
+      },
+      "onboarding": {
+        "title": "Guided onboarding",
+        "text": "New businesses are walked through setup step by step."
+      },
+      "localisation": {
+        "title": "Localisation",
+        "text": "Language, 12 or 24 hour clock, week start and label overrides."
+      },
+      "search": {
+        "title": "Quick search",
+        "text": "Jump anywhere in the dashboard with a keyboard shortcut."
+      },
+      "audit": {
+        "title": "Audit logs",
+        "text": "A record of who changed what, with soft deletes throughout."
+      },
+      "signIn": {
+        "title": "Secure sign-in",
+        "text": "JWT access and refresh tokens, password reset and session review."
+      },
+      "tiers": {
+        "title": "Subscription tiers",
+        "text": "Free, starter, pro and enterprise tiers with a 14-day trial."
+      },
+      "storage": {
+        "title": "S3-compatible storage",
+        "text": "Logos, banners and galleries stored on any S3-compatible service."
+      },
+      "api": {
+        "title": "Documented API",
+        "text": "OpenAPI documentation served with a Scalar UI."
+      }
+    }
+  },
+  "cta": {
+    "title": "Put your booking page online today",
+    "lead": "Pikslots is free and open source. Clone the repository, follow the quick start and take your first booking."
+  },
+  "developers": {
+    "title": "Own your scheduling stack",
+    "lead": "Pikslots is MIT licensed and built in the open. Run it on your own servers, read every line, and shape it to fit your business.",
+    "cleanTitle": "Clean architecture.",
+    "cleanText": "Business rules live in a framework-free domain package.",
+    "typeSafeTitle": "Type-safe end to end.",
+    "typeSafeText": "Zod contracts are shared between the API and the UI.",
+    "manyTitle": "Many businesses, one installation.",
+    "manyText": "Each business runs in its own separate space on its own subdomain (multi-tenant from day one).",
+    "explore": "Explore the architecture"
+  },
+  "terminal": {
+    "quickStart": "quick start"
+  },
+  "showcase": {
+    "title": "Everything an appointment business needs, in one place",
+    "lead": "From the first click on your booking page to the reminder before the appointment, Pikslots covers the whole journey.",
+    "explore": "Explore {{label}}"
+  },
+  "hero": {
+    "pillars": {
+      "manyBusinesses": "One platform, many businesses",
+      "onlineBooking": "Online booking",
+      "teamCalendars": "Team calendars",
+      "realTime": "Real-time",
+      "typeSafe": "Type-safe"
+    },
+    "titleStart": "The open scheduling platform for businesses that run on",
+    "titleEnd": "appointments",
+    "leadStrong": "One platform for one business or many.",
+    "lead": "Pikslots gives every salon, clinic, studio, tutor or consultant its own branded booking page, team calendar and booking rules, each in a private space of its own. Free and open source."
+  },
+  "site": {
+    "promise": "One home for all your businesses",
+    "tagline": "The open scheduling platform for businesses that run on appointments.",
+    "description": "Pikslots is an open-source booking platform that runs one business or many from one setup: branded booking pages, team calendars, booking rules and notifications.",
+    "definition": "Pikslots is an open-source appointment booking and scheduling platform that can run many separate businesses from one setup. Salons, clinics, fitness studios, tutors, consultants and any other business that sells its time can put a branded booking page online, manage the team calendar, and decide exactly how customers book. Every business gets its own private space and its own booking page."
+  },
+  "heroDemo": {
+    "phases": {
+      "add": "Add a business",
+      "home": "One home for all of them",
+      "book": "Take a booking"
+    },
+    "alt": "The Pikslots dashboard. An animation adds a new business, shows it beside the existing one, then creates an appointment.",
+    "captions": {
+      "Add a new business": "Add a new business",
+      "Business created": "Business created",
+      "All your businesses live in one home": "All your businesses live in one home",
+      "Create an appointment": "Create an appointment",
+      "Appointment booked": "Appointment booked"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "How it works",
+    "title": "From setup to first booking in three steps",
+    "steps": {
+      "setup": {
+        "title": "Set up your business",
+        "text": "Guided onboarding collects your business details, opening hours and brand. Add your services, classes and team."
+      },
+      "share": {
+        "title": "Share your booking page",
+        "text": "Your page is live on its own subdomain. Link to it from your website, social profiles or a QR code at the front desk."
+      },
+      "run": {
+        "title": "Run the day from one dashboard",
+        "text": "Bookings arrive on the team calendar in real time. Customers get confirmations, and your team gets alerts."
+      }
+    }
+  },
+  "industries": {
+    "heading": "Built for businesses that sell their time"
+  },
+  "many": {
+    "points": {
+      "page": {
+        "title": "Its own booking page and web address",
+        "text": "Every business gets its own page at its own address, with its own name, logo, colors and opening hours."
+      },
+      "private": {
+        "title": "Its own private space",
+        "text": "Customers, bookings, services and team belong to one business only. No business can ever see another one’s data."
+      },
+      "scale": {
+        "title": "One or one hundred",
+        "text": "Start with a single business. Add a second location, another brand or a client’s business whenever you need to, on the same setup."
+      },
+      "switch": {
+        "title": "Switch in one click",
+        "text": "The platform owner moves between businesses from one sign-in, while each team only ever sees its own."
+      }
+    },
+    "kinds": {
+      "salon": "Salon & beauty",
+      "fitness": "Fitness studio",
+      "tutoring": "Tutoring"
+    },
+    "eyebrow": "What sets Pikslots apart",
+    "title": "One platform. As many businesses as you need.",
+    "lead": "Most booking tools are built for a single business. Pikslots runs as many separate businesses as you like from one setup, and gives every one of them a space of its own.",
+    "yourBusinesses": "Your businesses",
+    "addAnother": "Add another business",
+    "note": "Each business keeps its own customers, bookings and team."
+  },
+  "themes": {
+    "eyebrow": "Light and dark",
+    "title": "Easy on the eyes, at the front desk or after hours",
+    "lead": "Every screen in Pikslots works in light mode, dark mode or follows the system setting. Booking pages do too.",
+    "altLight": "The Pikslots dashboard in light mode",
+    "altDark": "The Pikslots dashboard in dark mode"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "This page does not exist.",
+    "eyebrow": "Error 404",
+    "heading": "This slot is empty",
+    "text": "The page you are looking for has moved or never existed. The home page is always available.",
+    "back": "Back to home",
+    "features": "See features"
+  },
+  "contributors": {
+    "description": "Meet the people behind Pikslots: founder Afaq Javed and the open-source contributors who build the scheduling platform.",
+    "founder": "Founder",
+    "contributor": "Contributor",
+    "title": "The people behind Pikslots",
+    "lead": "Pikslots is built in the open. These are the people who have designed it, written it and made it better, one commit at a time.",
+    "thanks": "Everyone who has contributed code to Pikslots. Thank you.",
+    "joinTitle": "Your name could be here",
+    "joinText": "Fix a bug, improve the docs or build a feature. Every merged pull request earns a place on this page.",
+    "findIssue": "Find an issue",
+    "contribute": "Contribute on GitHub",
+    "founderNote": "Started Pikslots and leads its design, architecture and development.",
+    "founderAlt": "{{name}}, founder of {{site}}"
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "description": "Answers to common questions about Pikslots: what it is, who it is for, what it costs, how to self-host it and how it is built.",
+    "lead": "Short, direct answers about the product, licensing, self-hosting and the code.",
+    "ctaTitle": "Still curious?",
+    "ctaLead": "The fastest way to understand Pikslots is to run it. The quick start takes five steps.",
+    "categories": {
+      "product": "Product",
+      "pricing": "Pricing & licensing",
+      "selfHosting": "Self-hosting",
+      "developers": "Developers"
+    },
+    "items": {
+      "what-is-pikslots": {
+        "question": "What is Pikslots?",
+        "answer": "Pikslots is an open-source appointment booking and scheduling platform. It gives a business a branded public booking page, a shared team calendar, services and classes, booking rules, team roles and notifications, all managed from one dashboard. One Pikslots setup can run many separate businesses, each with its own private space and booking page."
+      },
+      "who-is-it-for": {
+        "question": "Who is Pikslots for?",
+        "answer": "Pikslots is for any business that sells its time by appointment, such as salons and barbershops, clinics and wellness practices, fitness studios, tutors and coaches, and consultants. Because one Pikslots setup can run many separate businesses, it also suits owners with several locations or brands, and agencies who want to offer booking to their clients."
+      },
+      "is-it-free": {
+        "question": "Is Pikslots free?",
+        "answer": "Yes. Pikslots is open source and released under the MIT License. You can download it, run it on your own infrastructure and modify it without paying a license fee. Your only costs are the servers you host it on."
+      },
+      "customer-accounts": {
+        "question": "Do customers need an account to book?",
+        "answer": "No. By default customers can book as guests by entering the contact details the business asks for. A business can choose to require customers to sign in before booking."
+      },
+      "services-and-classes": {
+        "question": "Can I offer both one-to-one appointments and group classes?",
+        "answer": "Yes. Pikslots supports services for one-to-one appointments and classes for group sessions. Both can be organised into groups, assigned to specific team members and booked from the same booking page."
+      },
+      "double-booking": {
+        "question": "How does Pikslots prevent double bookings?",
+        "answer": "Bookable slots are calculated from the business's opening hours, each team member's working hours, their breaks and time off, and the bookings already in the calendar. A slot that is taken or unavailable is never offered to customers."
+      },
+      "own-branding": {
+        "question": "Can I use my own branding?",
+        "answer": "Yes. You can upload a logo, banner and gallery, choose a brand color, button shape and light or dark theme, and show or hide Pikslots branding on your booking page."
+      },
+      "many-businesses": {
+        "question": "Can Pikslots run more than one business?",
+        "answer": "Yes. One Pikslots setup can run as many separate businesses as you like, such as several locations, different brands or your clients' businesses. Each business gets its own booking page at its own web address and its own private space for customers, bookings, services and team, so no business can see another's data. The platform owner can switch between businesses from one sign-in. Developers call this multi-tenancy."
+      },
+      "self-hosting": {
+        "question": "How do I self-host Pikslots?",
+        "answer": "Clone the repository, install dependencies with Bun, copy the example environment file, start PostgreSQL, Redis and a mail server with the included Docker Compose files, run the database migrations and start the app. The quick start in the documentation walks through each step."
+      },
+      "requirements": {
+        "question": "What do I need to run Pikslots?",
+        "answer": "Pikslots needs PostgreSQL for data, Redis for background jobs and real-time notifications, an SMTP server for email and, optionally, S3-compatible object storage for uploaded images. The API is a NestJS application and the dashboard is a static SvelteKit app, so both run in standard containers."
+      },
+      "tech-stack": {
+        "question": "What is Pikslots built with?",
+        "answer": "Pikslots is a TypeScript monorepo. The API uses NestJS with PostgreSQL and Kysely, Redis with BullMQ for background jobs, and Socket.IO for real-time updates. The dashboard and booking pages use SvelteKit, Tailwind CSS and shadcn-svelte. Zod schemas are shared between the API and the UI for end-to-end type safety."
+      },
+      "api": {
+        "question": "Does Pikslots have an API?",
+        "answer": "Yes. Pikslots is API-first. The dashboard and booking pages use the same REST API, which is documented with OpenAPI and served with a Scalar UI. Authentication uses JWT access and refresh tokens."
+      },
+      "contribute": {
+        "question": "Can I contribute to Pikslots?",
+        "answer": "Yes. Pikslots is developed in the open on GitHub. Bug reports, feature requests and pull requests are welcome, and the repository includes development and architecture guides to help you get started."
+      }
+    }
+  },
+  "feature": {
+    "eyebrow": "Feature",
+    "inShort": "In short",
+    "whatYouGet": "What you get",
+    "more": "More features"
+  },
+  "featuresPage": {
+    "description": "Explore Pikslots features: online booking pages, team calendar, booking rules, branding, team roles and real-time notifications.",
+    "title": "Everything you need to take bookings and run the day",
+    "lead": "Pikslots covers the whole appointment journey: a branded booking page for customers, a shared calendar for the team, and the rules, roles and notifications that hold it together."
+  },
+  "solution": {
+    "problems": "The problems worth solving",
+    "helps": "How Pikslots helps",
+    "features": "Features you will use most"
+  },
+  "solutionsPage": {
+    "description": "See how Pikslots fits salons and barbershops, clinics, fitness studios, tutors and coaches, and consultants and agencies.",
+    "title": "Scheduling that fits the way your business works",
+    "lead": "If your business sells its time, Pikslots can take the bookings. See how it fits your kind of work."
+  },
+  "home": {
+    "faqTitle": "Questions, answered",
+    "faqAll": "See all questions"
+  },
+  "openSource": {
+    "metaTitle": "Open source and self-hosting",
+    "description": "Pikslots is MIT licensed and self-hosted. See the architecture, the tech stack and the five-step quick start for running it yourself.",
+    "services": {
+      "dashboard": "Dashboard (UI)",
+      "apiDocs": "API docs (Scalar)",
+      "mailpit": "Mailpit (dev inbox)"
+    },
+    "title": "Open source, self-hosted and built to be read",
+    "lead": "Pikslots is released under the MIT License. It is a clean-architecture TypeScript monorepo with a framework-free domain layer, type-safe SQL and Zod contracts shared between the API and the UI.",
+    "thenOpen": "Then open",
+    "architecture": "Architecture",
+    "architectureText": "Pikslots follows Clean Architecture. Business rules live in a framework-free domain package, the API and UI are delivery layers around it, and a shared package holds the Zod contracts both sides use.",
+    "packages": "Packages",
+    "techStack": "Tech stack",
+    "contributeTitle": "Contributions are welcome",
+    "contributeText": "Report a bug, suggest a feature or open a pull request. The repository includes development, architecture, backend and frontend guides to help you find your way around.",
+    "openIssue": "Open an issue",
+    "readDocs": "Read the docs",
+    "meet": "Meet the contributors",
+    "quickStartLead": "You need {{bun}} 1.3 and {{docker}}. Five steps take you from a fresh clone to a running dashboard, API and development inbox.",
+    "seedNote": "To seed a platform owner and a demo business, and for the full list of environment variables, see the {{docs}}.",
+    "docsLink": "documentation",
+    "packageList": {
+      "api": "NestJS REST API, organised by feature module: booking, business, service, class, customer and more.",
+      "ui": "SvelteKit static app holding the business dashboard and the public booking pages.",
+      "domain": "Pure TypeScript entities, use cases, repository interfaces and domain events, with no framework.",
+      "shared": "Zod schemas and types for API contracts, shared by the API and the UI.",
+      "datetime": "Date, time and time-zone utilities used for slot calculation."
+    },
+    "principles": {
+      "useCase": {
+        "title": "Use-case driven",
+        "text": "Each business operation is a single, isolated use-case class in a framework-free domain layer."
+      },
+      "repository": {
+        "title": "Repository pattern",
+        "text": "Data access sits behind interfaces, implemented with Kysely for type-safe SQL."
+      },
+      "validate": {
+        "title": "Validate at the edges",
+        "text": "Zod schemas guard every boundary, so types flow from the database to the UI."
+      },
+      "multiTenant": {
+        "title": "Multi-tenant by design",
+        "text": "One installation runs many businesses. Each is found by its subdomain, and every query is limited to that one business."
+      }
+    }
+  },
+  "stack": {
+    "groups": {
+      "Backend": "Backend",
+      "Frontend": "Frontend",
+      "Infrastructure": "Infrastructure"
+    }
+  },
+  "quickStart": {
+    "clone": "Clone and install",
+    "configure": "Configure the environment",
+    "services": "Start Postgres, Redis and Mailpit",
+    "migrate": "Run database migrations",
+    "dev": "Start everything in dev mode"
+  },
+  "seo": {
+    "homeTitle": "{{name}}: One home for all your businesses' bookings",
+    "softwareFeature": "Run many separate businesses from one setup (multi-tenant)"
+  },
+  "language": {
+    "switchTo": "Switch language to {{language}}"
+  }
+}

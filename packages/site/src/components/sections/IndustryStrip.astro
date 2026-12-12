@@ -1,0 +1,34 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { getIndustries, industryHref } from '@/lib/content';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+const industries = await getIndustries(locale);
+---
+
+<section aria-labelledby="industries-heading" class="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
+  <h2 id="industries-heading" class="eyebrow text-muted text-center">
+    {t('industries.heading')}
+  </h2>
+  <ul
+    class="border-line bg-line mt-7 grid grid-cols-2 gap-px border sm:grid-cols-3 lg:grid-cols-5"
+    data-reveal
+  >
+    {industries.map((industry) => (
+      <li class="bg-surface last:col-span-2 sm:last:col-span-1">
+        <a
+          href={industryHref(industry)}
+          class="group hover:bg-primary-soft flex h-full items-center gap-3 px-4 py-5 transition-colors"
+        >
+          <span class="bg-primary-soft text-primary group-hover:bg-brand-700 inline-flex size-10 shrink-0 items-center justify-center transition-colors group-hover:text-white">
+            <Icon name={industry.data.icon} />
+          </span>
+          <span class="text-ink text-sm leading-tight font-semibold">{industry.data.name}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

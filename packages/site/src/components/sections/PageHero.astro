@@ -1,0 +1,43 @@
+---
+/** Indigo header band used at the top of every inner page. */
+import Breadcrumbs from '@/components/ui/Breadcrumbs.astro';
+import Icon from '@/components/ui/Icon.astro';
+import type { Crumb } from '@/lib/schema';
+
+interface Props {
+  title: string;
+  lead?: string;
+  eyebrow?: string;
+  icon?: string;
+  crumbs?: Crumb[];
+}
+
+const { title, lead, eyebrow, icon, crumbs } = Astro.props;
+---
+
+<section class="bg-brand-700 relative isolate overflow-hidden text-white">
+  <div class="bg-slot-grid mask-radial absolute inset-0 -z-10" aria-hidden="true"></div>
+  <div
+    class="from-brand-500/50 absolute -top-40 right-0 -z-10 size-[36rem] bg-radial to-transparent to-70%"
+    aria-hidden="true"
+  ></div>
+
+  <div class="mx-auto max-w-7xl px-5 pt-10 pb-16 sm:px-8 sm:pb-20">
+    {crumbs && <Breadcrumbs crumbs={crumbs} inverted />}
+    <div class="mt-10 max-w-3xl">
+      {(eyebrow || icon) && (
+        <p class="eyebrow text-brand-100 mb-5 inline-flex items-center gap-3">
+          {icon && (
+            <span class="bg-accent text-night inline-flex size-9 items-center justify-center">
+              <Icon name={icon} size={18} />
+            </span>
+          )}
+          {eyebrow}
+        </p>
+      )}
+      <h1 class="text-4xl leading-[1.05] font-extrabold sm:text-5xl lg:text-6xl">{title}</h1>
+      {lead && <p class="text-brand-100 mt-6 text-lg leading-8 sm:text-xl">{lead}</p>}
+      <slot />
+    </div>
+  </div>
+</section>

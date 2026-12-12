@@ -1,0 +1,51 @@
+---
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import FaqList from '@/components/ui/FaqList.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getFaqs } from '@/data/faqs';
+import { breadcrumbSchema, faqSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const faqs = getFaqs(t);
+const categories = [...new Set(faqs.map((faq) => faq.category))];
+
+const title = t('faq.title');
+const description = t('faq.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.faq'), href: l('/faq/') },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  schema={[
+    webPageSchema({ title, description, path: l('/faq/'), locale }),
+    breadcrumbSchema(crumbs),
+    faqSchema(faqs),
+  ]}
+>
+  <PageHero eyebrow={t('nav.faq')} title={t('faq.title')} lead={t('faq.lead')} crumbs={crumbs} />
+
+  <div class="mx-auto max-w-4xl space-y-16 px-5 py-20 sm:px-8 sm:py-24">
+    {categories.map((category) => (
+      <section aria-labelledby={`faq-${category}`}>
+        <h2 id={`faq-${category}`} class="eyebrow text-primary mb-5 flex items-center gap-2">
+          <span class="bg-accent size-2" aria-hidden="true" />
+          {category}
+        </h2>
+        <FaqList items={faqs.filter((faq) => faq.category === category)} />
+      </section>
+    ))}
+  </div>
+
+  <CtaBand title={t('faq.ctaTitle')} lead={t('faq.ctaLead')} />
+</BaseLayout>

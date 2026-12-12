@@ -1,0 +1,244 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Everything visual on the site derives from these, so a rebrand is a matter of
+ * editing this block. The values mirror the product UI (packages/ui/src/routes/layout.css):
+ * indigo primary, amber accent, purple-tinted neutrals and square corners.
+ */
+@theme {
+  --color-brand-50: oklch(0.962 0.018 272.314);
+  --color-brand-100: oklch(0.93 0.034 272.788);
+  --color-brand-200: oklch(0.87 0.065 274.039);
+  --color-brand-300: oklch(0.785 0.115 274.713);
+  --color-brand-400: oklch(0.673 0.182 276.935);
+  --color-brand-500: oklch(0.585 0.233 277.117);
+  --color-brand-600: oklch(0.511 0.262 276.966);
+  --color-brand-700: oklch(0.457 0.24 277.023);
+  --color-brand-800: oklch(0.398 0.195 277.366);
+  --color-brand-900: oklch(0.359 0.144 278.697);
+  --color-brand-950: oklch(0.257 0.09 281.288);
+
+  --color-accent: oklch(0.828 0.189 84.429);
+  --color-accent-strong: oklch(0.769 0.188 70.08);
+
+  /*
+   * Semantic colours. These are the ones that change between light and dark mode
+   * (see the .dark block below). Components use these names, never raw light/dark values.
+   */
+  --color-primary: var(--color-brand-700); /* links, icons and labels on the page surface */
+  --color-primary-strong: var(--color-brand-800);
+  --color-primary-soft: var(--color-brand-50); /* tinted chips and panels */
+  --color-night: oklch(0.145 0.008 326); /* always dark: footer, terminal, text on amber */
+
+  --color-ink: oklch(0.145 0.008 326);
+  --color-ink-soft: oklch(0.32 0.018 322);
+  --color-muted: oklch(0.5 0.03 322.5);
+  --color-line: oklch(0.922 0.005 325.62);
+  --color-canvas: oklch(0.982 0.003 300);
+  --color-surface: oklch(1 0 0);
+
+  --shadow-frame:
+    0 1px 0 0 oklch(0.145 0.008 326 / 4%), 0 24px 48px -16px oklch(0.257 0.09 281.288 / 28%);
+  --shadow-card: 0 1px 2px 0 oklch(0.145 0.008 326 / 6%);
+
+  --animate-slot-pulse: slot-pulse 4s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+
+  @keyframes slot-pulse {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+}
+
+/*
+ * Dark mode. The class is set on <html> before first paint (see BaseLayout.astro) from the
+ * visitor's saved choice or their system setting. Only the semantic colours are redefined;
+ * the indigo brand bands, the amber accent and the footer look the same in both modes.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-primary: var(--color-brand-300);
+  --color-primary-strong: var(--color-brand-200);
+  --color-primary-soft: oklch(0.25 0.07 281);
+
+  --color-ink: oklch(0.985 0 0);
+  --color-ink-soft: oklch(0.87 0.01 323);
+  --color-muted: oklch(0.711 0.019 323.02);
+  --color-line: oklch(1 0 0 / 12%);
+  --color-canvas: oklch(0.185 0.012 324);
+  --color-surface: oklch(0.145 0.008 326);
+
+  --shadow-frame: 0 1px 0 0 oklch(1 0 0 / 6%), 0 24px 48px -16px oklch(0 0 0 / 60%);
+}
+
+/* Font families come from the Astro Fonts API (see astro.config.mjs). */
+
+/* Bricolage Grotesque has no Cyrillic letters, so Russian headings are set in Inter. */
+html:lang(ru) {
+  --font-bricolage: var(--font-inter);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-bricolage);
+  --font-mono: var(--font-fira-code);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-surface text-ink font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-night);
+  }
+}
+
+@layer components {
+  /* The "slot grid": the recurring background motif, echoing a calendar of bookable slots. */
+  .bg-slot-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line, oklch(1 0 0 / 7%)) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line, oklch(1 0 0 / 7%)) 1px, transparent 1px);
+    background-size: 56px 56px;
+    background-position: center top;
+  }
+
+  .bg-slot-grid-dark {
+    --grid-line: color-mix(in oklch, var(--color-primary) 9%, transparent);
+  }
+
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+
+  .mask-radial {
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 35%, transparent);
+  }
+
+  /* Small uppercase label used above section headings. */
+  .eyebrow {
+    @apply font-mono text-xs font-medium tracking-[0.14em] uppercase;
+  }
+
+  /* Long-form markdown content (feature and solution pages). */
+  .prose {
+    @apply text-ink-soft max-w-none text-[1.0625rem] leading-8;
+  }
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+  .prose h2 {
+    @apply text-ink mt-12 text-2xl font-bold sm:text-3xl;
+  }
+  .prose h3 {
+    @apply text-ink mt-8 text-xl font-semibold;
+  }
+  .prose a {
+    @apply text-primary hover:text-primary-strong font-medium underline underline-offset-4;
+  }
+  .prose strong {
+    @apply text-ink font-semibold;
+  }
+  .prose ul {
+    @apply list-none space-y-2 pl-0;
+  }
+  .prose ul > li {
+    @apply relative pl-6;
+  }
+  .prose ul > li::before {
+    content: '';
+    @apply bg-accent absolute top-[0.7em] left-0 size-2;
+  }
+  .prose ol {
+    @apply list-decimal space-y-2 pl-6;
+  }
+  .prose code {
+    @apply bg-primary-soft text-primary-strong px-1.5 py-0.5 font-mono text-[0.875em];
+  }
+  .prose table {
+    @apply border-line block w-full border-collapse overflow-x-auto border text-left text-sm sm:table;
+  }
+  .prose th {
+    @apply bg-canvas text-ink border-line border-b px-4 py-3 font-semibold;
+  }
+  .prose td {
+    @apply border-line border-b px-4 py-3 align-top;
+  }
+}
+
+/* Scroll reveal. Only active when JavaScript is running, so content is never hidden without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .js [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

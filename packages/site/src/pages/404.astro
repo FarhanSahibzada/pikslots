@@ -1,0 +1,30 @@
+---
+import Button from '@/components/ui/Button.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+---
+
+<BaseLayout title={t('notFound.title')} description={t('notFound.description')} noindex>
+  <section class="bg-brand-700 relative isolate overflow-hidden text-white">
+    <div class="bg-slot-grid mask-radial absolute inset-0 -z-10" aria-hidden="true"></div>
+    <div class="mx-auto max-w-3xl px-5 py-32 text-center sm:px-8 sm:py-44">
+      <p class="eyebrow text-brand-100 inline-flex items-center gap-2">
+        <span class="bg-accent size-2" aria-hidden="true"></span>
+        {t('notFound.eyebrow')}
+      </p>
+      <h1 class="mt-6 text-5xl font-extrabold sm:text-7xl">{t('notFound.heading')}</h1>
+      <p class="text-brand-100 mx-auto mt-6 max-w-md text-lg leading-8">{t('notFound.text')}</p>
+      <div class="mt-9 flex justify-center gap-3">
+        <Button href="/" variant="accent" size="lg">
+          {t('notFound.back')}
+        </Button>
+        <Button href="/features/" variant="onDark" size="lg">
+          {t('notFound.features')}
+        </Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

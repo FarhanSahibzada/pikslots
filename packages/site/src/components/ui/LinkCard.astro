@@ -1,0 +1,38 @@
+---
+/** A bordered card that links somewhere. Used for feature and solution listings. */
+import Icon from '@/components/ui/Icon.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+interface Props {
+  href: string;
+  icon: string;
+  title: string;
+  text: string;
+  /** Heading level for the card title. */
+  as?: 'h2' | 'h3';
+}
+
+const { href, icon, title, text, as: Tag = 'h3' } = Astro.props;
+---
+
+<a
+  href={href}
+  class="group border-line bg-surface hover:border-primary relative flex h-full flex-col border p-6 transition-colors sm:p-7"
+>
+  <span class="bg-primary-soft text-primary group-hover:bg-brand-700 inline-flex size-11 items-center justify-center transition-colors group-hover:text-white">
+    <Icon name={icon} />
+  </span>
+  <Tag class="text-ink mt-5 text-xl font-bold">{title}</Tag>
+  <p class="text-muted mt-2 flex-1 text-sm leading-6">{text}</p>
+  <span class="text-primary mt-5 inline-flex items-center gap-2 text-sm font-semibold">
+    {t('common.learnMore')}
+    <Icon name="arrow-right" size={16} class="transition-transform group-hover:translate-x-1" />
+  </span>
+  <span
+    class="bg-accent absolute top-0 right-0 size-3 opacity-0 transition-opacity group-hover:opacity-100"
+    aria-hidden="true"
+  ></span>
+</a>

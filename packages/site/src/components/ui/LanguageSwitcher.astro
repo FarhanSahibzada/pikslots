@@ -1,0 +1,53 @@
+---
+/**
+ * Links to the same page in the other language(s). Languages are listed in src/i18n/index.ts.
+ * Clicking one saves the choice (localStorage "lang"), which switches off automatic detection.
+ */
+import Icon from '@/components/ui/Icon.astro';
+import {
+  localeFromUrl,
+  localeNames,
+  localizePath,
+  locales,
+  stripLocale,
+  useTranslations,
+} from '@/i18n';
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+// The error page exists once, so from there the switcher leads to the home page.
+const path = stripLocale(Astro.url.pathname);
+const target = path.startsWith('/404') ? '/' : path;
+const others = locales.filter((code) => code !== locale);
+---
+
+{others.map((code) => (
+  <a
+    href={localizePath(target, code)}
+    hreflang={code}
+    lang={code}
+    data-language={code}
+    class:list={[
+      'border-line text-ink hover:border-ink inline-flex h-10 shrink-0 items-center gap-1.5 border px-2.5 font-mono text-xs font-semibold uppercase transition-colors',
+      className,
+    ]}
+    aria-label={t('language.switchTo', { language: localeNames[code] })}
+    title={localeNames[code]}
+  >
+    <Icon name="languages" size={16} />
+    {code}
+  </a>
+))}
+
+<script>
+  // Remember the language a visitor picks, so automatic detection never overrides it.
+  document.querySelectorAll<HTMLAnchorElement>('[data-language]').forEach((link) => {
+    link.addEventListener('click', () => localStorage.setItem('lang', link.dataset.language!));
+  });
+</script>

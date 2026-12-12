@@ -1,0 +1,46 @@
+---
+import { Image } from 'astro:assets';
+import logoDark from '@/assets/brand/logo-dark.png';
+import logoLight from '@/assets/brand/logo-light.png';
+import { site } from '@/config/site';
+import { localeFromUrl, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+interface Props {
+  /** Use the light-on-dark wordmark. */
+  inverted?: boolean;
+  class?: string;
+}
+
+const { inverted = false, class: className } = Astro.props;
+---
+
+<a
+  href={l('/')}
+  class:list={['inline-flex items-center', className]}
+  aria-label={t('common.homeAria', { name: site.name })}
+>
+  {
+    /* On the page surface both wordmarks are rendered and CSS shows the one for the theme. */
+    (inverted
+      ? [{ src: logoDark, show: '' }]
+      : [
+          { src: logoLight, show: 'dark:hidden' },
+          { src: logoDark, show: 'hidden dark:block' },
+        ]
+    ).map((logo) => (
+      <Image
+        src={logo.src}
+        alt={site.name}
+        height={80}
+        width={193}
+        densities={[1, 2]}
+        loading="eager"
+        class:list={['h-10 w-auto', logo.show]}
+      />
+    ))
+  }
+</a>

@@ -1,0 +1,156 @@
+---
+import { Image } from 'astro:assets';
+import CtaBand from '@/components/sections/CtaBand.astro';
+import PageHero from '@/components/sections/PageHero.astro';
+import Button from '@/components/ui/Button.astro';
+import GithubIcon from '@/components/ui/GithubIcon.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { absoluteUrl, site } from '@/config/site';
+import { avatarUrl, contributors, founder, githubUrl } from '@/data/contributors';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { breadcrumbSchema, webPageSchema } from '@/lib/schema';
+import { localeFromUrl, localeStaticPaths, localizePath, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+const l = (path: string) => localizePath(path, locale);
+
+export const getStaticPaths = localeStaticPaths;
+
+const title = t('nav.contributors');
+const description = t('contributors.description');
+const crumbs = [
+  { label: t('common.home'), href: l('/') },
+  { label: t('nav.contributors'), href: l('/contributors/') },
+];
+
+const personSchema = (person: typeof founder, jobTitle: string) => ({
+  '@type': 'Person',
+  name: person.name,
+  url: githubUrl(person),
+  jobTitle,
+  worksFor: { '@id': absoluteUrl('/#organization') },
+});
+
+const schema = [
+  webPageSchema({ title, description, path: l('/contributors/'), locale }),
+  breadcrumbSchema(crumbs),
+  personSchema(founder, t('contributors.founder')),
+  ...contributors.map((person) => personSchema(person, t('contributors.contributor'))),
+];
+---
+
+<BaseLayout title={title} description={description} schema={schema}>
+  <PageHero
+    eyebrow={t('nav.contributors')}
+    icon="heart-handshake"
+    title={t('contributors.title')}
+    lead={t('contributors.lead')}
+    crumbs={crumbs}
+  />
+
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <section aria-labelledby="founder-heading" class="py-16 lg:py-20">
+      <h2 id="founder-heading" class="eyebrow text-primary flex items-center gap-2">
+        <span class="bg-accent size-2" aria-hidden="true"></span>
+        {t('contributors.founder')}
+      </h2>
+
+      <article
+        class="border-line bg-surface relative mt-6 grid grid-cols-1 items-center gap-8 border p-6 sm:grid-cols-[auto_1fr] sm:gap-10 sm:p-10"
+        data-reveal
+      >
+        <span class="bg-accent absolute top-0 right-0 size-6" aria-hidden="true"></span>
+        <div class="relative w-40 sm:w-52">
+          <div
+            class="bg-brand-700 absolute inset-0 translate-x-3 translate-y-3"
+            aria-hidden="true"
+          ></div>
+          <Image
+            src={avatarUrl(founder)}
+            alt={t('contributors.founderAlt', { name: founder.name, site: site.name })}
+            width={416}
+            height={416}
+            densities={[1, 2]}
+            priority
+            class="border-line relative aspect-square w-full border object-cover"
+          />
+        </div>
+        <div>
+          <p class="bg-brand-700 inline-block px-2.5 py-1 font-mono text-xs font-medium text-white">
+            {t('contributors.founder')}
+          </p>
+          <h3 class="text-ink mt-4 text-3xl font-extrabold sm:text-4xl">{founder.name}</h3>
+          <p class="text-muted mt-3 max-w-xl text-lg leading-8">{t('contributors.founderNote')}</p>
+          <div class="mt-6">
+            <Button href={githubUrl(founder)} variant="outline">
+              <GithubIcon />@{founder.github}
+            </Button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section aria-labelledby="contributors-heading" class="border-line border-t py-16 lg:py-20">
+      <div class="max-w-3xl">
+        <h2 id="contributors-heading" class="text-ink text-3xl font-extrabold sm:text-4xl">
+          {t('nav.contributors')}
+        </h2>
+        <p class="text-muted mt-4 text-lg leading-8">{t('contributors.thanks')}</p>
+      </div>
+
+      <ul class="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {contributors.map((person, index) => (
+          <li data-reveal style={`--reveal-delay:${index * 80}ms`}>
+            <a
+              href={githubUrl(person)}
+              target="_blank"
+              rel="noopener"
+              class="group border-line bg-surface hover:border-primary relative flex h-full flex-col border p-6 transition-colors"
+            >
+              <Image
+                src={avatarUrl(person)}
+                alt={person.name}
+                width={192}
+                height={192}
+                densities={[1, 2]}
+                class="border-line aspect-square w-24 border object-cover"
+              />
+              <h3 class="text-ink mt-5 text-xl font-bold">{person.name}</h3>
+              {person.note && <p class="text-muted mt-2 text-sm leading-6">{person.note}</p>}
+              <span class="text-primary mt-3 inline-flex items-center gap-2 font-mono text-xs">
+                <GithubIcon size={14} />@{person.github}
+              </span>
+              <span
+                class="bg-accent absolute top-0 right-0 size-3 opacity-0 transition-opacity group-hover:opacity-100"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="join-heading" class="border-line border-t py-16 lg:py-20">
+      <div class="bg-canvas border-line grid grid-cols-1 items-center gap-8 border p-8 sm:p-12 lg:grid-cols-[1fr_auto]">
+        <div>
+          <h2 id="join-heading" class="text-ink text-2xl font-extrabold sm:text-3xl">
+            {t('contributors.joinTitle')}
+          </h2>
+          <p class="text-muted mt-3 max-w-2xl leading-7">{t('contributors.joinText')}</p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <Button href={site.links.issues} variant="outline">
+            {t('contributors.findIssue')}
+          </Button>
+          <Button href={site.links.github}>
+            <Icon name="git-pull-request" size={16} />
+            {t('contributors.contribute')}
+          </Button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <CtaBand />
+</BaseLayout>
