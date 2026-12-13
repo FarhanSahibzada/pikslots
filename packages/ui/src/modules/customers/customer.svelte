@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -90,9 +91,9 @@
 			if (selectedCustomerId === deleteCustomerId) selectedCustomerId = null;
 			deleteCustomerId = null;
 			deleteCustomerName = '';
-			toast.success('Customer deleted');
+			toast.success(m.customers_deleted());
 		},
-		onError: () => toast.error('Failed to delete customer')
+		onError: () => toast.error(m.customers_delete_failed())
 	}));
 
 	// ── Helpers ───────────────────────────────────────────────────────────────
@@ -110,7 +111,7 @@
 		const businessId = businessStore.selectedBusiness?.id;
 
 		if (!businessId) {
-			toast.error('Select a business before exporting customers');
+			toast.error(m.customers_export_no_business());
 			return;
 		}
 
@@ -118,9 +119,9 @@
 
 		try {
 			await exportCustomers(businessId);
-			toast.success('Customers exported');
+			toast.success(m.customers_exported());
 		} catch {
-			toast.error('Failed to export customers');
+			toast.error(m.customers_export_failed());
 		} finally {
 			exportingCustomers = false;
 		}
@@ -143,13 +144,15 @@
 	>
 		<!-- Header -->
 		<div class="flex items-center justify-between px-4 py-3">
-			<h2 class="text-base font-semibold">Customers</h2>
-			<Button onclick={() => (addCustomerOpen = true)}><Plus />Add</Button>
+			<h2 class="text-base font-semibold">{m.customers_title()}</h2>
+			<Button onclick={() => (addCustomerOpen = true)}><Plus />{m.common_add()}</Button>
 		</div>
 
 		<!-- Tabs row: All | Options -->
 		<div class="flex items-center gap-4 border-b px-4 pb-0">
-			<button class="border-b-2 border-foreground pb-2 text-sm font-medium"> All </button>
+			<button class="border-b-2 border-foreground pb-2 text-sm font-medium">
+				{m.customers_tab_all()}
+			</button>
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger>
 					{#snippet child({ props })}
@@ -157,21 +160,22 @@
 							{...props}
 							class="ml-auto flex items-center gap-1 pb-2 text-sm text-muted-foreground hover:text-foreground"
 						>
-							Options <ChevronDown class="size-3" />
+							{m.customers_options()}
+							<ChevronDown class="size-3" />
 						</button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="start" class="w-40 cursor-pointer">
 					<DropdownMenu.Item class="cursor-pointer"
-						><IconFileImport></IconFileImport>Import Customers</DropdownMenu.Item
+						><IconFileImport></IconFileImport>{m.customers_import()}</DropdownMenu.Item
 					>
 					<DropdownMenu.Item
 						class="cursor-pointer"
 						disabled={exportingCustomers}
 						onclick={handleExportCustomers}
 						><IconFileExport></IconFileExport>{exportingCustomers
-							? 'Exporting...'
-							: 'Export Customers'}</DropdownMenu.Item
+							? m.customers_exporting()
+							: m.customers_export()}</DropdownMenu.Item
 					>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
@@ -181,7 +185,7 @@
 		<div class="px-4 py-2">
 			<div class="relative">
 				<Search class="absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
-				<Input bind:value={search} placeholder="Search" class="pl-8" />
+				<Input bind:value={search} placeholder={m.common_search()} class="pl-8" />
 			</div>
 		</div>
 
@@ -189,11 +193,11 @@
 		<div class="flex-1 overflow-y-auto">
 			{#if customersQuery.isPending}
 				<div class="flex items-center justify-center py-8 text-xs text-muted-foreground">
-					Loading...
+					{m.common_loading()}
 				</div>
 			{:else if filteredCustomers.length === 0}
 				<div class="flex items-center justify-center py-8 text-xs text-muted-foreground">
-					No customers found
+					{m.customers_none_found()}
 				</div>
 			{:else}
 				{#each filteredCustomers as customer (customer.id)}
@@ -234,11 +238,11 @@
 			onclick={() => (showDetailOnMobile = false)}
 		>
 			<ArrowLeft size={16} />
-			All customers
+			{m.customers_all()}
 		</button>
 		{#if selectedCustomerId && selectedCustomerQuery.isPending}
 			<div class="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-				Loading...
+				{m.common_loading()}
 			</div>
 		{:else if selectedCustomer}
 			{@const customer = selectedCustomer}
@@ -280,7 +284,7 @@
 									onclick={() => confirmDelete(customer)}
 								>
 									<Trash class="size-4" />
-									Delete customer
+									{m.customers_delete()}
 								</DropdownMenu.Item>
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
@@ -292,7 +296,7 @@
 							onclick={() => goto(resolve(`/home/bookings?create=true&customerId=${customer.id}`))}
 						>
 							<CalendarPlus class="size-4" />
-							Book appointment
+							{m.customers_book_appointment()}
 						</Button>
 					</div>
 				</div>
@@ -303,10 +307,12 @@
 						variant="line"
 						class="h-auto max-w-full justify-start overflow-x-auto overflow-y-hidden rounded-none px-6 *:flex-none"
 					>
-						<Tabs.Trigger value="about" class="pb-2">About</Tabs.Trigger>
-						<Tabs.Trigger value="notes" class="pb-2">Notes</Tabs.Trigger>
-						<Tabs.Trigger value="appointments" class="pb-2">Appointments</Tabs.Trigger>
-						<Tabs.Trigger value="updates" class="pb-2">Updates</Tabs.Trigger>
+						<Tabs.Trigger value="about" class="pb-2">{m.customers_tab_about()}</Tabs.Trigger>
+						<Tabs.Trigger value="notes" class="pb-2">{m.customers_tab_notes()}</Tabs.Trigger>
+						<Tabs.Trigger value="appointments" class="pb-2"
+							>{m.customers_tab_appointments()}</Tabs.Trigger
+						>
+						<Tabs.Trigger value="updates" class="pb-2">{m.customers_tab_updates()}</Tabs.Trigger>
 					</Tabs.List>
 
 					<Tabs.Content value="about" class="flex-1 overflow-y-auto px-6 py-4">
@@ -328,7 +334,7 @@
 			</div>
 		{:else}
 			<div class="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-				Select a customer to view details
+				{m.customers_select_prompt()}
 			</div>
 		{/if}
 	</div>
@@ -345,9 +351,9 @@
 <!-- Delete confirm dialog -->
 <ConfirmDialog
 	open={!!deleteCustomerId}
-	title="Delete customer"
-	description="Are you sure you want to delete {deleteCustomerName}? This action cannot be undone."
-	confirmLabel="Delete"
+	title={m.customers_delete()}
+	description={m.customers_delete_confirm({ name: deleteCustomerName })}
+	confirmLabel={m.common_delete()}
 	onConfirm={() => {
 		if (!deleteCustomerId || !businessStore.selectedBusiness?.id) return;
 		deleteCustomerMutation.mutate({

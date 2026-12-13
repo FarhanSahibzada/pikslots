@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 
@@ -9,13 +10,13 @@
 	let generated = $state(false);
 
 	const services = [
-		{ value: 'all', label: 'All services/classes/...' },
+		{ value: 'all', label: m.reports_all_services() },
 		{ value: 'haircut', label: 'Haircut' },
 		{ value: 'massage', label: 'Massage' }
 	];
 
 	const teamMembers = [
-		{ value: 'all', label: 'All team members' },
+		{ value: 'all', label: m.reports_all_team() },
 		{ value: 'afaq', label: 'Afaq Javed' }
 	];
 </script>
@@ -23,7 +24,7 @@
 <div class="flex h-full flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Reports</h1>
+		<h1 class="text-base font-semibold">{m.reports_title()}</h1>
 	</div>
 
 	<div class="flex flex-col gap-4 px-6 py-4">
@@ -63,15 +64,15 @@
 				</Select.Content>
 			</Select.Root>
 
-			<Button onclick={() => (generated = true)}>Generate</Button>
+			<Button onclick={() => (generated = true)}>{m.common_generate()}</Button>
 		</div>
 
 		<!-- Empty state -->
 		{#if !generated}
 			<div class="flex flex-1 flex-col items-center justify-center gap-1 py-48 text-center">
-				<span class="text-lg font-semibold">Select a date range</span>
+				<span class="text-lg font-semibold">{m.reports_select_range()}</span>
 				<span class="text-xs text-muted-foreground">
-					A report will display for this date range when you click 'Generate'.
+					{m.reports_select_range_hint()}
 				</span>
 			</div>
 		{/if}

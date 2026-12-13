@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { weekdayLabel, timeLabel, type WeekdayKey } from '$utils/working-hours';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -53,7 +55,7 @@
 				.filter((b) => b.day === day)
 				.map((b) => ({ id: b.id, start: fromHHmm(b.startTime), end: fromHHmm(b.endTime) }));
 			return {
-				label: day.charAt(0).toUpperCase() + day.slice(1),
+				label: weekdayLabel(day as WeekdayKey),
 				day,
 				workday: userWorkingHours[day].enabled,
 				enabled: dayBreaks.length > 0,
@@ -149,9 +151,9 @@
 		try {
 			await Promise.all(ops);
 			await queryClient.invalidateQueries({ queryKey: ['breaks', 'user', userId] });
-			toast.success('Breaks saved successfully');
+			toast.success(m.breaks_saved());
 		} catch {
-			toast.error('Failed to save breaks');
+			toast.error(m.breaks_save_failed());
 		}
 	}
 
@@ -176,16 +178,16 @@
 					</span>
 
 					{#if !day.workday}
-						<span class="ml-auto text-xs text-muted-foreground">Day off</span>
+						<span class="ml-auto text-xs text-muted-foreground">{m.brand_day_off()}</span>
 					{:else if day.enabled && day.breaks.length === 0}
-						<span class="ml-auto text-xs text-muted-foreground">No breaks</span>
+						<span class="ml-auto text-xs text-muted-foreground">{m.breaks_none()}</span>
 						{#if !readonly}
 							<Button variant="ghost" size="icon-sm" onclick={() => addBreak(di)} class="ml-2">
 								<Plus size={14} />
 							</Button>
 						{/if}
 					{:else if !day.enabled}
-						<span class="ml-auto text-xs text-muted-foreground">No breaks</span>
+						<span class="ml-auto text-xs text-muted-foreground">{m.breaks_none()}</span>
 					{/if}
 				</div>
 
@@ -200,11 +202,11 @@
 											? 'border-destructive ring-1 ring-destructive focus:ring-destructive'
 											: ''}"
 									>
-										{brk.start}
+										{timeLabel(brk.start)}
 									</Select.Trigger>
 									<Select.Content class="max-h-60 overflow-y-auto">
 										{#each quarterHourTimes as t (t)}
-											<Select.Item value={t}>{t}</Select.Item>
+											<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 										{/each}
 									</Select.Content>
 								</Select.Root>
@@ -217,11 +219,11 @@
 											? 'border-destructive ring-1 ring-destructive focus:ring-destructive'
 											: ''}"
 									>
-										{brk.end}
+										{timeLabel(brk.end)}
 									</Select.Trigger>
 									<Select.Content class="max-h-60 overflow-y-auto">
 										{#each quarterHourTimes as t (t)}
-											<Select.Item value={t}>{t}</Select.Item>
+											<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 										{/each}
 									</Select.Content>
 								</Select.Root>
@@ -247,7 +249,7 @@
 
 						{#if conflictsByDay[di]?.size > 0}
 							<p class="text-xs text-destructive">
-								Break slots overlap — adjust the times to resolve the conflict.
+								{m.breaks_overlap()}
 							</p>
 						{/if}
 					</div>
@@ -259,11 +261,11 @@
 	{#if !readonly}
 		<div class="flex items-center justify-end gap-2 py-2">
 			{#if hasConflicts}
-				<p class="mr-auto text-xs text-destructive">Fix conflicting break slots to save.</p>
+				<p class="mr-auto text-xs text-destructive">{m.breaks_fix_conflicts()}</p>
 			{/if}
-			<Button variant="ghost" onclick={reset} disabled={isSaving}>Cancel</Button>
+			<Button variant="ghost" onclick={reset} disabled={isSaving}>{m.common_cancel()}</Button>
 			<Button onclick={save} disabled={isSaving || breaksQuery.isLoading || hasConflicts}>
-				{isSaving ? 'Saving…' : 'Save'}
+				{isSaving ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	{/if}

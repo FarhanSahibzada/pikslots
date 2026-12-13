@@ -13,6 +13,7 @@
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import { themeStore } from '$stores/theme.svelte.js';
 	import MoonIcon from '@tabler/icons-svelte/icons/moon';
+	import { m } from '$lib/paraglide/messages';
 
 	let { ...restProps }: ComponentProps<typeof Sidebar.Root> = $props();
 
@@ -52,7 +53,7 @@
 					onclick={() => themeStore.set(themeStore.current === 'dark' ? 'light' : 'dark')}
 				>
 					<MoonIcon />
-					<span>Dark mode</span>
+					<span>{m.nav_dark_mode()}</span>
 					<Switch
 						class="pointer-events-none ml-auto"
 						tabindex={-1}

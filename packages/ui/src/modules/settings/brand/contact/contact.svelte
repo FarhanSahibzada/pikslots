@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -98,12 +99,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Contact details saved successfully.');
+			toast.success(m.brand_contact_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -153,7 +152,7 @@
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 			<BrandCompletionBadge {business} />
 		</div>
 		<div class="flex items-center gap-2">
@@ -163,10 +162,10 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -178,21 +177,21 @@
 	<div class="flex flex-col gap-8">
 		<section class="flex flex-col gap-5">
 			<div class="flex flex-col gap-1">
-				<h2 class="text-xs font-semibold">Contact details</h2>
+				<h2 class="text-xs font-semibold">{m.brand_contact_title()}</h2>
 				<p class="text-xs text-muted-foreground">
-					Let your leads and customers know how to reach you.
+					{m.brand_contact_hint()}
 				</p>
 			</div>
 
 			<!-- Primary email -->
 			<div class="flex flex-col gap-2">
-				<Label for="primary-email">Primary email</Label>
+				<Label for="primary-email">{m.customers_primary_email()}</Label>
 				<Input id="primary-email" type="email" bind:value={primaryEmail} placeholder="" />
 			</div>
 
 			<!-- Primary phone -->
 			<div class="flex flex-col gap-2">
-				<Label>Primary phone</Label>
+				<Label>{m.customers_primary_phone()}</Label>
 				<div class="flex gap-2">
 					<Select.Root type="single" bind:value={primaryCountryCode}>
 						<Select.Trigger class="w-24 shrink-0">
@@ -211,7 +210,7 @@
 			{#each extraFields as field, i (i)}
 				{#if field.kind === 'phone'}
 					<div class="flex flex-col gap-2">
-						<Label>Additional phone</Label>
+						<Label>{m.customers_additional_phone()}</Label>
 						<div class="flex gap-2">
 							<Select.Root type="single" bind:value={field.countryCode}>
 								<Select.Trigger class="w-24 shrink-0">
@@ -228,7 +227,7 @@
 					</div>
 				{:else}
 					<div class="flex flex-col gap-2">
-						<Label>Additional email</Label>
+						<Label>{m.customers_additional_email()}</Label>
 						<Input type="email" bind:value={field.value} placeholder="" />
 					</div>
 				{/if}
@@ -244,18 +243,18 @@
 							class="w-fit gap-1.5 px-0 text-muted-foreground hover:text-foreground"
 						>
 							<Plus size={14} />
-							Add more
+							{m.brand_add_more()}
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Content align="start" class="w-44">
 					<DropdownMenu.Item class="flex items-center gap-2" onclick={addPhone}>
 						<Phone size={15} class="text-muted-foreground" />
-						Additional phone
+						{m.customers_additional_phone()}
 					</DropdownMenu.Item>
 					<DropdownMenu.Item class="flex items-center gap-2" onclick={addEmail}>
 						<Mail size={15} class="text-muted-foreground" />
-						Additional email
+						{m.customers_additional_email()}
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>

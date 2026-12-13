@@ -3,6 +3,7 @@ import { browser } from '$app/environment';
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { toast } from 'svelte-sonner';
+import { m } from '$lib/paraglide/messages';
 import { SESSION_EXPIRED_MESSAGE, type BaseErrorResponse } from '@pikslots/shared';
 import { authStore } from '$stores/auth.svelte';
 import { disconnectSocket } from '$lib/realtime/socket';
@@ -24,7 +25,7 @@ apiClient.interceptors.response.use(
 			redirectingForExpiredSession = true;
 			authStore.clearSession();
 			disconnectSocket();
-			toast.error(SESSION_EXPIRED_MESSAGE);
+			toast.error(m.auth_session_expired());
 			goto(resolve('/login')).finally(() => {
 				redirectingForExpiredSession = false;
 			});

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import CalendarShare from '@tabler/icons-svelte/icons/calendar-share';
@@ -23,9 +25,9 @@
 		if (!bookingPageUrl) return;
 		try {
 			await navigator.clipboard.writeText(bookingPageUrl);
-			toast.success('Booking page link copied');
+			toast.success(m.services_booking_link_copied());
 		} catch {
-			toast.error('Failed to copy link');
+			toast.error(m.services_copy_link_failed());
 		}
 	}
 </script>
@@ -58,7 +60,7 @@
 				variant="ghost"
 				size="icon-xs"
 				class="-ml-2 shrink-0 cursor-pointer text-muted-foreground"
-				aria-label="Copy booking page link"
+				aria-label={m.team_copy_booking_link()}
 				onclick={copyBookingPageUrl}
 			>
 				<Copy />
@@ -68,7 +70,7 @@
 
 	<div class="flex items-center gap-3 py-2">
 		<Lock size={16} class="shrink-0 text-muted-foreground" />
-		<span class="text-xs text-muted-foreground">{user.role}</span>
+		<span class="text-xs text-muted-foreground">{roleLabel(user.role)}</span>
 	</div>
 
 	<div class="flex items-center gap-3 py-2">
@@ -82,7 +84,11 @@
 						? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
 						: 'bg-muted text-muted-foreground'}"
 		>
-			{user.status}
+			{user.status === 'suspended'
+				? m.team_status_suspended()
+				: user.status === 'invited'
+					? m.team_status_invited()
+					: m.team_status_active()}
 		</span>
 	</div>
 </div>

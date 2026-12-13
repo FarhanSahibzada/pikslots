@@ -8,6 +8,7 @@ export interface CreateBusinessCommand {
   name: string;
   industry: BusinessIndustry;
   defaultTimeZone: string;
+  language?: string;
 }
 
 export const IRegisterBusinessUseCase = Symbol('IRegisterBusinessUseCase');

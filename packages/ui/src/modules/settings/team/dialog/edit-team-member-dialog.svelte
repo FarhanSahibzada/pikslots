@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
@@ -46,11 +47,11 @@
 	const isUploading = $derived(uploadMutation.isPending || updateAvatarMutation.isPending);
 
 	const tabs: { value: Tab; label: string }[] = [
-		{ value: 'about', label: 'About' },
-		{ value: 'working-hours', label: 'Working hours' },
-		{ value: 'breaks', label: 'Breaks' },
-		{ value: 'time-off', label: 'Time off' },
-		{ value: 'login-security', label: 'Login & security' }
+		{ value: 'about', label: m.team_tab_about() },
+		{ value: 'working-hours', label: m.team_tab_working_hours() },
+		{ value: 'breaks', label: m.team_tab_breaks() },
+		{ value: 'time-off', label: m.team_tab_time_off() },
+		{ value: 'login-security', label: m.login_security() }
 	];
 
 	const fullName = $derived(user ? `${user.name.firstName} ${user.name.lastName}` : '');
@@ -62,11 +63,11 @@
 		if (!selected) return;
 
 		if (!ACCEPTED_TYPES.includes(selected.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (selected.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -94,14 +95,14 @@
 			});
 
 			await queryClient.invalidateQueries({ queryKey: ['users-inside-business', businessId] });
-			toast.success('Avatar updated successfully');
+			toast.success(m.profile_avatar_updated());
 		} catch (error) {
 			if (error instanceof AxiosError) {
 				toast.error(
 					uploadMutation.error?.response?.data.message ??
 						updateAvatarMutation.error?.response?.data.message ??
 						error?.message ??
-						'Something went wrong'
+						m.common_something_wrong_short()
 				);
 			}
 		}
@@ -129,12 +130,12 @@
 	>
 		<!-- Header -->
 		<div class="flex items-center justify-between px-6 py-4">
-			<span class="text-base font-semibold">Edit team member</span>
+			<span class="text-base font-semibold">{m.team_edit_member()}</span>
 			<Dialog.Close>
 				{#snippet child({ props })}
 					<Button variant="ghost" size="icon-sm" {...props}>
 						<XIcon />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{m.common_close()}</span>
 					</Button>
 				{/snippet}
 			</Dialog.Close>
@@ -151,7 +152,11 @@
 						<div class="relative">
 							{#if cropperPreviewUrl}
 								<div class="relative size-16 overflow-hidden rounded-full">
-									<img src={cropperPreviewUrl} alt="Preview" class="h-full w-full object-cover" />
+									<img
+										src={cropperPreviewUrl}
+										alt={m.profile_preview_alt()}
+										class="h-full w-full object-cover"
+									/>
 									<button
 										type="button"
 										onclick={() => fileInput?.click()}
@@ -162,7 +167,11 @@
 								</div>
 							{:else if user.avatarUrl}
 								<div class="relative size-16 overflow-hidden rounded-full">
-									<img src={user.avatarUrl} alt="Avatar" class="h-full w-full object-cover" />
+									<img
+										src={user.avatarUrl}
+										alt={m.profile_avatar_alt()}
+										class="h-full w-full object-cover"
+									/>
 									<button
 										type="button"
 										onclick={() => fileInput?.click()}

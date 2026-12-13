@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import Upload from '@tabler/icons-svelte/icons/upload';
 	import User from '@tabler/icons-svelte/icons/user';
 
@@ -35,14 +36,14 @@
 		<div class="flex items-center gap-2 py-3">
 			<button
 				type="button"
-				title="Share booking page"
+				title={m.public_share()}
 				class="flex size-9 cursor-pointer items-center justify-center rounded-full border border-border text-foreground hover:bg-muted"
 			>
 				<Upload size={16} />
 			</button>
 			<button
 				type="button"
-				title="Account"
+				title={m.public_account()}
 				class="flex size-9 cursor-pointer items-center justify-center rounded-full border border-border text-foreground hover:bg-muted"
 			>
 				<User size={16} />

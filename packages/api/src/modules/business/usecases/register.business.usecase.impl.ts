@@ -39,6 +39,7 @@ export class RegisterBusinessUseCaseImpl implements RegisterBusinessUseCase {
       name: command.name,
       industry: command.industry,
       defaultTimeZone: command.defaultTimeZone,
+      language: command.language,
       createdBy: ownerId,
     });
 

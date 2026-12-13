@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
+	import { m } from '$lib/paraglide/messages';
 	import { LoaderCircle, CalendarX } from '@lucide/svelte';
 
 	export type Slot = { startTime: string; endTime: string };
@@ -24,7 +26,7 @@
 	function formatTime(iso: string): string {
 		const date = new Date(iso);
 		if (!iso || isNaN(date.getTime())) return '';
-		return new Intl.DateTimeFormat('en-US', {
+		return new Intl.DateTimeFormat(intlLocale(), {
 			hour: 'numeric',
 			minute: '2-digit',
 			timeZone: timezone
@@ -55,7 +57,7 @@
 	{#if loading}
 		<div class="flex items-center gap-2 border border-dashed bg-muted/30 px-3 py-3">
 			<LoaderCircle class="size-4 animate-spin text-muted-foreground" />
-			<span class="text-xs text-muted-foreground">Finding available times...</span>
+			<span class="text-xs text-muted-foreground">{m.bookings_slots_loading()}</span>
 		</div>
 	{:else if options.length === 0}
 		<div
@@ -71,15 +73,13 @@
 			<span
 				class="text-xs {disabled ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}"
 			>
-				{disabled
-					? 'Choose a service to see available times'
-					: 'No free times on this day. Try another date.'}
+				{disabled ? m.bookings_slots_choose_service() : m.bookings_slots_none()}
 			</span>
 		</div>
 	{:else}
 		<div
 			role="radiogroup"
-			aria-label="Available times"
+			aria-label={m.bookings_slots_aria()}
 			class="grid max-h-44 grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-4"
 		>
 			{#each options as slot (slot.startTime)}
@@ -99,7 +99,8 @@
 		</div>
 		{#if selectedRange}
 			<p class="mt-2 text-xs text-muted-foreground">
-				Selected: <span class="font-medium text-foreground tabular-nums">{selectedRange}</span>
+				{m.bookings_slots_selected()}
+				<span class="font-medium text-foreground tabular-nums">{selectedRange}</span>
 			</p>
 		{/if}
 	{/if}

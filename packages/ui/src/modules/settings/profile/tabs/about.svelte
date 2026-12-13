@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import Phone from '@tabler/icons-svelte/icons/phone';
@@ -9,7 +11,7 @@
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import ChevronUp from '@tabler/icons-svelte/icons/chevron-up';
 	import type { UserSummary, UserWorkingHoursResponse } from '@pikslots/shared';
-	import { WEEKDAYS, fromHHmm } from '$utils/working-hours';
+	import { WEEKDAYS, fromHHmm, timeLabel, weekdayLabel } from '$utils/working-hours';
 
 	let { user, isLoading }: { user: UserSummary | undefined; isLoading: boolean } = $props();
 
@@ -22,8 +24,8 @@
 	const todayHours = $derived(user?.userWorkingHours?.[todayKey as keyof UserWorkingHoursResponse]);
 
 	const todayLabel = $derived.by(() => {
-		if (!todayHours?.enabled) return 'Closed';
-		return `${fromHHmm(todayHours.openTime)} – ${fromHHmm(todayHours.closeTime)}`;
+		if (!todayHours?.enabled) return m.profile_closed();
+		return `${timeLabel(fromHHmm(todayHours.openTime))} – ${timeLabel(fromHHmm(todayHours.closeTime))}`;
 	});
 </script>
 
@@ -50,7 +52,7 @@
 		<!-- Hours today -->
 		<div class="flex items-center gap-3 py-2">
 			<Clock size={16} class="shrink-0 text-muted-foreground" />
-			<span class="text-xs"> Today &bull; {todayLabel} </span>
+			<span class="text-xs">{m.profile_today_hours({ hours: todayLabel })}</span>
 			<div class="ml-1 flex items-center gap-1">
 				<Button
 					variant="ghost"
@@ -72,11 +74,15 @@
 				{#each WEEKDAYS as day (day)}
 					{@const dayHours = user?.userWorkingHours?.[day]}
 					<div class="flex items-center gap-2 text-xs text-muted-foreground">
-						<span class="w-24 shrink-0 capitalize">{day}</span>
+						<span class="w-24 shrink-0">{weekdayLabel(day)}</span>
 						{#if dayHours?.enabled}
-							<span>{fromHHmm(dayHours.openTime)} – {fromHHmm(dayHours.closeTime)}</span>
+							<span
+								>{timeLabel(fromHHmm(dayHours.openTime))} – {timeLabel(
+									fromHHmm(dayHours.closeTime)
+								)}</span
+							>
 						{:else}
-							<span class="rounded-md bg-muted px-2 py-0.5">Day off</span>
+							<span class="rounded-md bg-muted px-2 py-0.5">{m.brand_day_off()}</span>
 						{/if}
 					</div>
 				{/each}
@@ -107,7 +113,7 @@
 				disabled
 				class="flex cursor-not-allowed items-center gap-1 text-xs text-muted-foreground"
 			>
-				{user.role}
+				{roleLabel(user.role)}
 				<ChevronDown size={14} />
 			</button>
 		</div>

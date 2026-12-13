@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -50,9 +51,12 @@
 	// ── Schema ───────────────────────────────────────────────────────────────────
 
 	const UpdateServiceSchema = z.object({
-		title: z.string().min(1, 'Title is required').max(255, 'Title is too long'),
+		title: z
+			.string()
+			.min(1, { error: () => m.services_validation_title_required() })
+			.max(255, { error: () => m.services_validation_title_long() }),
 		description: z.string().default(''),
-		durationInMins: z.coerce.number().min(1, 'Duration must be at least 1 minute'),
+		durationInMins: z.coerce.number().min(1, { error: () => m.services_validation_duration() }),
 		bufferTimeInMins: z.coerce.number().min(0).default(0),
 		cost: z.coerce.number().min(0).default(0),
 		isHiddenFromBookingPage: z.boolean().default(false),
@@ -184,11 +188,11 @@
 			queryClient.invalidateQueries({ queryKey: ['services'] });
 			queryClient.invalidateQueries({ queryKey: ['service-group-assignments'] });
 			queryClient.invalidateQueries({ queryKey: ['service-user-assignments'] });
-			toast.success('Service updated successfully');
+			toast.success(m.services_updated());
 			goto(resolve('/home/services'));
 		}
 		if (updateMutation.isError) {
-			toast.error(updateMutation.error?.response?.data?.message ?? 'Failed to update service');
+			toast.error(updateMutation.error?.response?.data?.message ?? m.services_update_failed());
 			updateMutation.reset();
 		}
 	});
@@ -298,11 +302,11 @@
 		if (!file) return;
 
 		if (!ACCEPTED_TYPES.includes(file.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -325,11 +329,11 @@
 
 {#if servicesQuery.isPending}
 	<div class="flex flex-1 items-center justify-center">
-		<p class="text-sm text-muted-foreground">Loading...</p>
+		<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 	</div>
 {:else if !service}
 	<div class="flex flex-1 items-center justify-center">
-		<p class="text-sm text-muted-foreground">Service not found.</p>
+		<p class="text-sm text-muted-foreground">{m.services_not_found()}</p>
 	</div>
 {:else}
 	<form use:enhance class="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-1 flex-col">
@@ -341,20 +345,20 @@
 				<button
 					type="button"
 					onclick={onBack}
-					aria-label="Back"
+					aria-label={m.common_back()}
 					class="flex size-8 shrink-0 items-center justify-center border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 				>
 					<ArrowLeft size={18} />
 				</button>
 				<div class="min-w-0">
-					<h1 class="truncate text-base leading-tight font-semibold">Edit service</h1>
+					<h1 class="truncate text-base leading-tight font-semibold">{m.services_edit_title()}</h1>
 					<p class="hidden truncate text-xs text-muted-foreground sm:block">
-						Update details, pricing and who provides it
+						{m.services_edit_subtitle()}
 					</p>
 				</div>
 			</div>
 			<Button type="submit" size="sm" disabled={!canSaveWithTeam || isSaving}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 
@@ -364,8 +368,8 @@
 			<div class="flex flex-1 flex-col gap-6 px-4 py-6 md:px-6 lg:overflow-y-auto">
 				<!-- Service details heading -->
 				<div>
-					<h3 class="text-base font-semibold">Service details</h3>
-					<p class="text-xs text-muted-foreground">What customers see when they book</p>
+					<h3 class="text-base font-semibold">{m.services_details()}</h3>
+					<p class="text-xs text-muted-foreground">{m.services_details_hint()}</p>
 				</div>
 
 				<!-- Image upload -->
@@ -376,7 +380,7 @@
 						{#if imagePreview || $form.serviceAvatar}
 							<img
 								src={imagePreview ? imagePreview : $form.serviceAvatar}
-								alt="Service"
+								alt={m.services_service()}
 								class="h-full w-full object-cover"
 							/>
 						{:else}
@@ -384,8 +388,8 @@
 						{/if}
 					</div>
 					<div class="flex flex-col gap-1">
-						<span class="text-sm font-medium">Service image</span>
-						<span class="text-xs text-muted-foreground">Up to 5 MB in size</span>
+						<span class="text-sm font-medium">{m.services_image()}</span>
+						<span class="text-xs text-muted-foreground">{m.services_image_size()}</span>
 						<div>
 							<input
 								bind:this={fileInput}
@@ -402,7 +406,7 @@
 								onclick={() => fileInput?.click()}
 							>
 								<Upload size={14} />
-								Upload
+								{m.common_upload()}
 							</Button>
 						</div>
 					</div>
@@ -411,19 +415,19 @@
 				<FieldGroup>
 					<!-- Title -->
 					<Field>
-						<Label for="title">Title <span class="text-destructive">*</span></Label>
+						<Label for="title">{m.common_title()} <span class="text-destructive">*</span></Label>
 						<div class="flex w-full gap-x-2">
 							<Input
 								id="title"
 								bind:value={$form.title}
-								placeholder="For example, &quot;Introductory call&quot;"
+								placeholder={m.services_title_placeholder()}
 								class=" focus-visible:ring-primary"
 							/>
 							<FieldError errors={$errors.title?.map((e) => ({ message: e }))} />
 
 							<!-- color code -->
 							<Select.Root type="single" bind:value={$form.colorCode}>
-								<Select.Trigger aria-label="Calendar color">
+								<Select.Trigger aria-label={m.services_calendar_color()}>
 									<div
 										class="h-5 min-w-5 rounded-full"
 										style:background-color={$form.colorCode}
@@ -452,11 +456,11 @@
 
 					<!-- Description -->
 					<Field>
-						<Label for="description">Description</Label>
+						<Label for="description">{m.common_description()}</Label>
 						<textarea
 							id="description"
 							bind:value={$form.description}
-							placeholder="Describe your service to Booking Page visitors"
+							placeholder={m.services_description_placeholder()}
 							class="flex min-h-24 w-full border border-input bg-transparent px-2.5 py-2 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
 						></textarea>
 					</Field>
@@ -465,19 +469,21 @@
 					<div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
 						<!-- Duration -->
 						<Field class="flex-1">
-							<Label for="duration">Duration <span class="text-destructive">*</span></Label>
+							<Label for="duration"
+								>{m.services_duration()} <span class="text-destructive">*</span></Label
+							>
 							<div class="relative">
 								<Input
 									id="duration"
 									type="number"
 									min="1"
 									bind:value={$form.durationInMins}
-									placeholder="Enter duration"
+									placeholder={m.services_duration_placeholder()}
 									class="[appearance:textfield] pr-12 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 								/>
 								<span
 									class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
-									>mins</span
+									>{m.common_mins()}</span
 								>
 							</div>
 							<FieldError errors={$errors.durationInMins?.map((e) => ({ message: e }))} />
@@ -486,7 +492,7 @@
 						<!-- Buffer time -->
 						<Field class="flex-1">
 							<Label for="buffer" class="flex items-center gap-1">
-								Buffer time
+								{m.services_buffer()}
 								<InfoCircle size={13} class="text-muted-foreground" />
 							</Label>
 							<div class="relative">
@@ -495,12 +501,12 @@
 									type="number"
 									min="0"
 									bind:value={$form.bufferTimeInMins}
-									placeholder="Enter buffer time"
+									placeholder={m.services_buffer_placeholder()}
 									class="[appearance:textfield] pr-12 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 								/>
 								<span
 									class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
-									>mins</span
+									>{m.common_mins()}</span
 								>
 							</div>
 							<FieldError errors={$errors.bufferTimeInMins?.map((e) => ({ message: e }))} />
@@ -508,7 +514,7 @@
 
 						<!-- Cost -->
 						<Field class="flex-1">
-							<Label for="cost">Cost</Label>
+							<Label for="cost">{m.services_cost()}</Label>
 							<div class="relative">
 								<span
 									class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted-foreground"
@@ -519,7 +525,7 @@
 									type="number"
 									min="0"
 									bind:value={$form.cost}
-									placeholder="Enter cost"
+									placeholder={m.services_cost_placeholder()}
 									class="[appearance:textfield] pl-10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 								/>
 							</div>
@@ -530,7 +536,7 @@
 
 				<!-- Groups combobox -->
 				<div class="flex flex-col gap-1.5">
-					<Label>Service Groups</Label>
+					<Label>{m.services_groups_label()}</Label>
 					<Popover.Root bind:open={groupComboOpen}>
 						<Popover.Trigger>
 							{#snippet child({ props })}
@@ -545,7 +551,7 @@
 											: ''}"
 									>
 										{#if selectedGroupIds.size === 0}
-											Select service groups
+											{m.services_select_groups()}
 										{:else}
 											{serviceGroups
 												.filter((g) => selectedGroupIds.has(g.id))
@@ -559,9 +565,9 @@
 						</Popover.Trigger>
 						<Popover.Content class="w-64 p-0" align="start">
 							<Command.Root>
-								<Command.Input placeholder="Search groups..." />
+								<Command.Input placeholder={m.services_search_groups()} />
 								<Command.List>
-									<Command.Empty>No groups found.</Command.Empty>
+									<Command.Empty>{m.services_no_groups()}</Command.Empty>
 									<Command.Group>
 										{#each serviceGroups as group (group.id)}
 											<Command.Item value={group.name} onSelect={() => toggleGroup(group.id)}>
@@ -585,10 +591,10 @@
 				<div class="flex items-center gap-3 border bg-muted/30 p-4">
 					<Switch id="hidden" bind:checked={$form.isHiddenFromBookingPage} />
 					<div class="flex flex-col">
-						<Label for="hidden" class="cursor-pointer text-sm font-medium">Set to hidden</Label>
-						<span class="text-xs text-muted-foreground"
-							>When set to hidden, a service is not visible on your Booking Page.</span
+						<Label for="hidden" class="cursor-pointer text-sm font-medium"
+							>{m.services_set_hidden()}</Label
 						>
+						<span class="text-xs text-muted-foreground">{m.services_hidden_service_hint()}</span>
 					</div>
 				</div>
 			</div>
@@ -602,11 +608,11 @@
 			>
 				<div>
 					<h3 class="text-base font-semibold">
-						Team <span class="text-destructive">*</span>
+						{m.services_team()} <span class="text-destructive">*</span>
 					</h3>
-					<p class="mt-0.5 text-xs text-muted-foreground">Who will provide this service?</p>
+					<p class="mt-0.5 text-xs text-muted-foreground">{m.services_team_hint()}</p>
 					{#if showTeamRequired}
-						<FieldError errors={[{ message: 'Select at least one team member' }]} />
+						<FieldError errors={[{ message: m.services_validation_team() }]} />
 					{/if}
 				</div>
 
@@ -625,7 +631,7 @@
 					>
 						<circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
 					</svg>
-					<Input bind:value={teamSearch} placeholder="Search" class="pl-8 text-sm" />
+					<Input bind:value={teamSearch} placeholder={m.common_search()} class="pl-8 text-sm" />
 				</div>
 
 				<!-- Select all -->
@@ -637,7 +643,7 @@
 						onCheckedChange={toggleAll}
 						class="rounded"
 					/>
-					<label for="select-all" class="cursor-pointer text-sm">Select all</label>
+					<label for="select-all" class="cursor-pointer text-sm">{m.common_select_all()}</label>
 				</div>
 
 				<Separator />

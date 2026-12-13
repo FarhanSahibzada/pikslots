@@ -21,10 +21,11 @@
 		UsersRound,
 		Wallet
 	} from '@lucide/svelte';
-	import { formatIsoInTimezone } from '@pikslots/datetime';
+	import { m } from '$lib/paraglide/messages';
+	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { businessStore } from '$stores/business.svelte';
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
-	import { LABEL_COLORS } from '../components/labels';
+	import { LABEL_COLORS, labelText } from '../components/labels';
 	import EditBookingDialog from './edit.booking.svelte';
 
 	export type BookingEvent = {
@@ -78,7 +79,7 @@
 		if (deleteMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-user'] });
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-customer'] });
-			toast.success('Booking deleted successfully');
+			toast.success(m.bookings_deleted());
 			open = false;
 			deleteMutation.reset();
 		}
@@ -86,9 +87,9 @@
 		if (deleteMutation.isError) {
 			const error = deleteMutation.error;
 			if (axios.isAxiosError(error)) {
-				toast.error(error?.response?.data?.message ?? 'Failed to delete booking');
+				toast.error(error?.response?.data?.message ?? m.bookings_delete_failed());
 			} else {
-				toast.error('Failed to delete booking');
+				toast.error(m.bookings_delete_failed());
 			}
 		}
 	});
@@ -99,11 +100,19 @@
 	}
 
 	function formatDate(date: Date) {
-		return formatIsoInTimezone(date.toISOString(), businessTimezone, 'EEE, d MMM');
+		return formatInTimeZone(
+			date.toISOString(),
+			businessTimezone,
+			{ weekday: 'short', day: 'numeric', month: 'short' },
+			'en-GB'
+		);
 	}
 
 	function formatTime(date: Date) {
-		return formatIsoInTimezone(date.toISOString(), businessTimezone, 'h:mm a');
+		return formatInTimeZone(date.toISOString(), businessTimezone, {
+			hour: 'numeric',
+			minute: '2-digit'
+		});
 	}
 </script>
 
@@ -117,7 +126,7 @@
 			></div>
 			<Dialog.Header class="gap-2 border-b px-5 pt-4 pr-12 pb-4">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="text-xs font-medium text-muted-foreground">Appointment</span>
+					<span class="text-xs font-medium text-muted-foreground">{m.bookings_appointment()}</span>
 					{#if booking.label}
 						<span
 							class="inline-flex items-center gap-1.5 border px-1.5 py-0.5 text-[11px] font-medium"
@@ -127,7 +136,7 @@
 								class="size-1.5 rounded-full"
 								style="background-color: {LABEL_COLORS[booking.label] ?? 'var(--primary)'}"
 							></span>
-							<span class="max-w-28 truncate">{booking.label}</span>
+							<span class="max-w-28 truncate">{labelText(booking.label)}</span>
 						</span>
 					{/if}
 				</div>
@@ -140,15 +149,20 @@
 
 			<Tabs.Root value="details" class="flex min-h-0 flex-1 flex-col gap-0">
 				<Tabs.List variant="line" class="justify-start px-5 pt-2">
-					<Tabs.Trigger value="details" class="cursor-pointer">Details</Tabs.Trigger>
-					<Tabs.Trigger value="history" class="cursor-pointer">History</Tabs.Trigger>
+					<Tabs.Trigger value="details" class="cursor-pointer"
+						>{m.bookings_tab_details()}</Tabs.Trigger
+					>
+					<Tabs.Trigger value="history" class="cursor-pointer"
+						>{m.bookings_tab_history()}</Tabs.Trigger
+					>
 				</Tabs.List>
 
 				<Tabs.Content value="details" class="min-h-0 flex-1 overflow-y-auto px-5 py-4">
 					<div class="grid grid-cols-2 gap-3">
 						<div class="border bg-muted/30 px-3 py-2.5">
 							<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
-								<Clock class="size-3.5" /> Duration
+								<Clock class="size-3.5" />
+								{m.bookings_duration()}
 							</p>
 							<p class="mt-1 text-sm font-semibold tabular-nums">
 								{formatDuration(booking.durationMins)}
@@ -156,7 +170,8 @@
 						</div>
 						<div class="border bg-muted/30 px-3 py-2.5">
 							<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
-								<Wallet class="size-3.5" /> Price
+								<Wallet class="size-3.5" />
+								{m.bookings_price()}
 							</p>
 							<p class="mt-1 text-sm font-semibold tabular-nums">
 								{formatCost(booking.serviceSnapshot.cost / 100, currency)}
@@ -168,7 +183,7 @@
 						<div class="flex items-start gap-3 py-3">
 							<dt class="flex w-24 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
 								<UsersRound class="size-3.5" />
-								{booking.guests.length === 1 ? 'Customer' : 'Customers'}
+								{booking.guests.length === 1 ? m.bookings_customer() : m.bookings_customers()}
 							</dt>
 							<dd class="flex min-w-0 flex-col gap-1.5">
 								{#each booking.guests as guest, i (i)}
@@ -180,17 +195,20 @@
 										</span>
 										<span class="truncate text-sm">{guest.name}</span>
 										{#if guest.deleted}
-											<Badge variant="secondary" class="h-5 px-1.5 text-[10px]">Deleted</Badge>
+											<Badge variant="secondary" class="h-5 px-1.5 text-[10px]"
+												>{m.bookings_customer_deleted()}</Badge
+											>
 										{/if}
 									</span>
 								{:else}
-									<span class="text-sm text-muted-foreground">No customer</span>
+									<span class="text-sm text-muted-foreground">{m.bookings_no_customer()}</span>
 								{/each}
 							</dd>
 						</div>
 						<div class="flex items-center gap-3 py-3">
 							<dt class="flex w-24 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-								<UserRound class="size-3.5" /> With
+								<UserRound class="size-3.5" />
+								{m.bookings_with()}
 							</dt>
 							<dd class="flex min-w-0 items-center gap-2">
 								<Avatar.Root class="size-6 text-[10px]">
@@ -203,17 +221,21 @@
 						</div>
 						<div class="flex items-start gap-3 py-3">
 							<dt class="flex w-24 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-								<Info class="size-3.5" /> Booked via
+								<Info class="size-3.5" />
+								{m.bookings_booked_via()}
 							</dt>
 							<dd class="min-w-0">
 								<p class="text-sm">{booking.source}</p>
-								<p class="truncate text-xs text-muted-foreground">ID: {booking.bookingId}</p>
+								<p class="truncate text-xs text-muted-foreground">
+									{m.bookings_id({ id: booking.bookingId })}
+								</p>
 							</dd>
 						</div>
 						{#if booking.notes}
 							<div class="flex items-start gap-3 py-3">
 								<dt class="flex w-24 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
-									<MessageSquare class="size-3.5" /> Notes
+									<MessageSquare class="size-3.5" />
+									{m.bookings_notes()}
 								</dt>
 								<dd class="min-w-0 text-sm whitespace-pre-line">{booking.notes}</dd>
 							</div>
@@ -224,7 +246,7 @@
 				<Tabs.Content value="history" class="min-h-0 flex-1 overflow-y-auto px-5">
 					<div class="flex flex-col items-center justify-center gap-2 py-12 text-center">
 						<History class="size-6 text-muted-foreground" />
-						<p class="text-sm text-muted-foreground">No history available</p>
+						<p class="text-sm text-muted-foreground">{m.bookings_no_history()}</p>
 					</div>
 				</Tabs.Content>
 			</Tabs.Root>
@@ -238,9 +260,9 @@
 					disabled={deleteMutation.isPending}
 				>
 					{#if deleteMutation.isPending}
-						<LoaderCircle class="animate-spin" /> Deleting...
+						<LoaderCircle class="animate-spin" /> {m.common_deleting()}
 					{:else}
-						<Trash2 /> Delete
+						<Trash2 /> {m.common_delete()}
 					{/if}
 				</Button>
 				<Button
@@ -249,7 +271,8 @@
 						editDialogOpen = true;
 					}}
 				>
-					<Pencil /> Edit
+					<Pencil />
+					{m.common_edit()}
 				</Button>
 			</div>
 		{/if}

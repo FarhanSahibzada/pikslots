@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
@@ -23,7 +24,7 @@
 	<div>
 		<Button variant="ghost" size="sm" class="-ml-2 gap-1.5" onclick={onBack}>
 			<ArrowLeft class="size-4" />
-			Back to notifications
+			{m.notifications_back()}
 		</Button>
 	</div>
 
@@ -64,13 +65,13 @@
 	{:else}
 		<PikslotEmpty
 			icon={Bell}
-			title="Notification not found"
-			description="This notification may have been removed, or the link is no longer valid."
+			title={m.notifications_not_found_title()}
+			description={m.notifications_not_found_description()}
 		/>
 		<div class="flex justify-center">
 			<Button variant="outline" class="gap-1.5" onclick={onBack}>
 				<ArrowLeft class="size-4" />
-				Back to notifications
+				{m.notifications_back()}
 			</Button>
 		</div>
 	{/if}

@@ -1,26 +1,24 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { hourLabel } from '../utils/booking-locale';
 	import type { BusinessHours } from '@pikslots/shared';
-	import { fromHHmm, type WeekdayKey } from '$utils/working-hours';
+	import { weekdayLabel, type WeekdayKey } from '$utils/working-hours';
 	import { getTodayKey, getTimezoneLongName } from '../utils/business-hours-status';
 
 	let { businessHours, timeZone }: { businessHours: BusinessHours; timeZone: string } = $props();
 
 	const DISPLAY_ORDER: { key: WeekdayKey; label: string }[] = [
-		{ key: 'sunday', label: 'Sunday' },
-		{ key: 'monday', label: 'Monday' },
-		{ key: 'tuesday', label: 'Tuesday' },
-		{ key: 'wednesday', label: 'Wednesday' },
-		{ key: 'thursday', label: 'Thursday' },
-		{ key: 'friday', label: 'Friday' },
-		{ key: 'saturday', label: 'Saturday' }
+		{ key: 'sunday', label: weekdayLabel('sunday') },
+		{ key: 'monday', label: weekdayLabel('monday') },
+		{ key: 'tuesday', label: weekdayLabel('tuesday') },
+		{ key: 'wednesday', label: weekdayLabel('wednesday') },
+		{ key: 'thursday', label: weekdayLabel('thursday') },
+		{ key: 'friday', label: weekdayLabel('friday') },
+		{ key: 'saturday', label: weekdayLabel('saturday') }
 	];
 
 	const todayKey = $derived(getTodayKey(timeZone));
 	const timezoneLabel = $derived(getTimezoneLongName(timeZone));
-
-	function formatHourLabel(hhmm: string): string {
-		return fromHHmm(hhmm).replace(':00 ', ' ');
-	}
 </script>
 
 <div class="flex flex-col text-[13px]">
@@ -33,14 +31,14 @@
 			>
 			{#if day.enabled}
 				<span class={isToday ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
-					{formatHourLabel(day.openTime)} - {formatHourLabel(day.closeTime)}
+					{hourLabel(day.openTime)} - {hourLabel(day.closeTime)}
 				</span>
 			{:else}
-				<span class="text-muted-foreground">Closed</span>
+				<span class="text-muted-foreground">{m.public_closed()}</span>
 			{/if}
 		</div>
 	{/each}
 	<div class="pt-3 text-center text-[11px] text-muted-foreground">
-		Time zone ({timezoneLabel})
+		{m.public_time_zone({ zone: timezoneLabel })}
 	</div>
 </div>

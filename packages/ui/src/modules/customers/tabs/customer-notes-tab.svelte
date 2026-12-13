@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Textarea } from '$lib/components/ui/textarea/index.js';
@@ -28,10 +29,10 @@
 				queryKey: ['customers', businessStore.selectedBusiness?.id]
 			});
 			queryClient.invalidateQueries({ queryKey: ['customer', customer.id] });
-			toast.success('Notes saved');
+			toast.success(m.customers_notes_saved());
 			editingNotes = false;
 		},
-		onError: () => toast.error('Failed to save notes')
+		onError: () => toast.error(m.customers_notes_save_failed())
 	}));
 </script>
 
@@ -71,7 +72,11 @@
 	</div>
 {:else}
 	<!-- Edit mode -->
-	<Textarea bind:value={notesValue} placeholder="Add a note" class="min-h-40 resize-none" />
+	<Textarea
+		bind:value={notesValue}
+		placeholder={m.customers_notes_placeholder()}
+		class="min-h-40 resize-none"
+	/>
 	<div class="mt-3 flex justify-end gap-2">
 		<Button
 			variant="ghost"
@@ -81,7 +86,7 @@
 				editingNotes = false;
 			}}
 		>
-			Cancel
+			{m.common_cancel()}
 		</Button>
 		<Button
 			size="sm"
@@ -95,7 +100,7 @@
 				});
 			}}
 		>
-			{saveNotesMutation.isPending ? 'Saving...' : 'Save'}
+			{saveNotesMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 {/if}

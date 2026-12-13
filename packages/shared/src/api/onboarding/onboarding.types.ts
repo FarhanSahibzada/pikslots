@@ -1,4 +1,4 @@
-import type { BusinessIndustry } from '../business';
+import type { BusinessIndustry, SupportedLanguage } from '../business';
 import type { UserRole } from '../user';
 
 interface FullNameInput {
@@ -20,6 +20,8 @@ export interface OnboardingBusinessInput {
   name: string;
   industry: BusinessIndustry;
   defaultTimeZone: string;
+  /** Starting language of both the app and the booking page; English when omitted */
+  language?: SupportedLanguage;
 }
 
 // ____Onboarding Input __________________________________

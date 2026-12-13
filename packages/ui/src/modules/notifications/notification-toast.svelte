@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
@@ -52,7 +53,7 @@
 		<div class="mt-2 flex">
 			<Button variant="outline" size="sm" onclick={markAsRead}>
 				<Check class="size-3.5" />
-				Mark as read
+				{m.notifications_mark_read()}
 			</Button>
 		</div>
 	</div>

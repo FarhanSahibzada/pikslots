@@ -17,14 +17,18 @@
 	import ViewBookingDialog from './dialogs/view.booking.svelte';
 	import CreateBookingDialog from './dialogs/create.booking.svelte';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
-	import { LABEL_COLORS } from './components/labels';
+	import { LABEL_COLORS, labelText } from './components/labels';
 	import type { BookingItemResponse } from '@pikslots/shared';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { type DateValue, parseDate } from '@internationalized/date';
 	import { untrack } from 'svelte';
-	import { formatIsoInTimezone } from '@pikslots/datetime';
+	import ruLocale from '@fullcalendar/core/locales/ru';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
+	import { formatInTimeZone } from '$lib/i18n/locale';
+	import { roleLabel } from '$lib/i18n/roles';
 	import { SvelteSet } from 'svelte/reactivity';
 
 	// ── State ───────────────────────────────────────────────────────────────────
@@ -137,12 +141,12 @@
 					durationMins,
 					host: currentMember
 						? `${currentMember.name.firstName} ${currentMember.name.lastName}`
-						: 'Unknown',
+						: m.bookings_host_unknown(),
 					guests: customer
 						? [{ name: `${customer.firstName} ${customer.lastName}` }]
-						: [{ name: 'Customer' }],
+						: [{ name: m.bookings_customer() }],
 					bookingId: booking.bookingId,
-					source: 'Booked from Web App',
+					source: m.bookings_source_web_app(),
 					label: booking.label ?? undefined,
 					notes: booking.notes ?? undefined,
 					serviceColor: booking.serviceSnapshot.colorCode || '#0d9488',
@@ -194,6 +198,7 @@
 			const isPhone = window.matchMedia('(max-width: 767px)').matches;
 
 			fullCalendar = new Calendar(calendarEl!, {
+				locale: getLocale() === 'ru' ? ruLocale : 'en',
 				plugins: [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin],
 				initialView: isPhone ? 'listWeek' : 'dayGridMonth',
 				headerToolbar: {
@@ -202,12 +207,12 @@
 					right: 'dayGridMonth,timeGridWeek,listWeek'
 				},
 				buttonText: {
-					today: 'Today',
-					month: 'Month',
-					week: 'Week',
-					list: 'List'
+					today: m.common_today(),
+					month: m.bookings_view_month(),
+					week: m.bookings_view_week(),
+					list: m.bookings_view_list()
 				},
-				noEventsText: 'No bookings for this period',
+				noEventsText: m.bookings_no_events(),
 				events: allEvents,
 				datesSet: (info) => {
 					calendarStartDateTime = info.startStr;
@@ -216,7 +221,12 @@
 				eventContent: (info) => {
 					const start = info.event.start;
 					const fmt = (d: Date | null) =>
-						d ? formatIsoInTimezone(d.toISOString(), businessTimezone, 'h:mm a') : '';
+						d
+							? formatInTimeZone(d.toISOString(), businessTimezone, {
+									hour: 'numeric',
+									minute: '2-digit'
+								})
+							: '';
 
 					const color = (info.event.extendedProps as Record<string, unknown>)
 						.serviceColor as string;
@@ -248,7 +258,7 @@
 					const nodes = [dot, time, title];
 
 					if (info.view.type === 'listWeek' && label) {
-						const badge = seg('span', 'fc-booking-label', label);
+						const badge = seg('span', 'fc-booking-label', labelText(label));
 						badge.style.backgroundColor = LABEL_COLORS[label] ?? 'var(--primary)';
 						nodes.push(badge);
 					}
@@ -352,7 +362,7 @@
 		<!-- Your calendars -->
 		<div class="flex flex-col gap-1">
 			<span class="px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-				>Your calendars</span
+				>{m.bookings_your_calendars()}</span
 			>
 			{#if currentUser}
 				<div
@@ -390,7 +400,7 @@
 				class="flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground hover:text-foreground"
 			>
 				<Plus size={13} />
-				Connect calendar
+				{m.bookings_connect_calendar()}
 			</button>
 		</div>
 
@@ -398,7 +408,7 @@
 		{#if teamMembers.length > 0}
 			<div class="flex flex-col gap-1">
 				<span class="px-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-					>Team</span
+					>{m.bookings_team()}</span
 				>
 				{#each teamMembers as user (user.id)}
 					<div
@@ -428,7 +438,7 @@
 						</Avatar.Root>
 						<div class="flex min-w-0 flex-col">
 							<span class="truncate text-sm">{user.name.firstName} {user.name.lastName}</span>
-							<span class="truncate text-xs text-muted-foreground">{user.role}</span>
+							<span class="truncate text-xs text-muted-foreground">{roleLabel(user.role)}</span>
 						</div>
 					</div>
 				{/each}

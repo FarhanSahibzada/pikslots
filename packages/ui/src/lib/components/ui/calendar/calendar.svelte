@@ -5,6 +5,7 @@
 	import type { ButtonVariant } from '../button/button.svelte';
 	import { isEqualMonth, type DateValue } from '@internationalized/date';
 	import type { Snippet } from 'svelte';
+	import { intlLocale } from '$lib/i18n/locale';
 
 	let {
 		ref = $bindable(null),
@@ -14,7 +15,7 @@
 		weekdayFormat = 'short',
 		buttonVariant = 'ghost',
 		captionLayout = 'label',
-		locale = 'en-US',
+		locale = intlLocale(),
 		months: monthsProp,
 		years,
 		monthFormat: monthFormatProp,

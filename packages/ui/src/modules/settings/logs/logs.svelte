@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { actionLabel, describeLog, entityTypeLabel } from './log-labels';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -9,7 +11,7 @@
 	import { businessStore } from '$stores/business.svelte';
 	import { getAuditLogsQueryOptions } from '../../api/audit-log/get.audit.logs.query';
 	import type { AuditLogModel } from '../../api/audit-log/models/audit-log-model';
-	import { formatIsoInTimezone } from '@pikslots/datetime';
+	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { getLocalTimeZone } from '@internationalized/date';
 	import Search from '@tabler/icons-svelte/icons/search';
 	import Plus from '@tabler/icons-svelte/icons/plus';
@@ -47,14 +49,6 @@
 	);
 	const logs = $derived(auditLogsQuery.data ?? []);
 
-	function humanizeAction(action: string): string {
-		return action
-			.replace(/^audit\.log\./, '')
-			.split('.')
-			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-			.join(' ');
-	}
-
 	type ActionMeta = { icon: Icon; class: string };
 
 	const CREATE_TONE =
@@ -90,23 +84,19 @@
 		);
 	}
 
-	function titleCase(value: string): string {
-		return value.charAt(0).toUpperCase() + value.slice(1);
-	}
-
 	const entityTypeOptions = $derived([
-		{ value: 'all', label: 'All types' },
+		{ value: 'all', label: m.logs_all_types() },
 		...Array.from(new Set(logs.map((log) => log.entityType))).map((type) => ({
 			value: type,
-			label: titleCase(type)
+			label: entityTypeLabel(type)
 		}))
 	]);
 
 	const actionOptions = $derived([
-		{ value: 'all', label: 'All actions' },
+		{ value: 'all', label: m.logs_all_actions() },
 		...Array.from(new Set(logs.map((log) => log.action))).map((action) => ({
 			value: action,
-			label: humanizeAction(action)
+			label: actionLabel(action)
 		}))
 	]);
 
@@ -124,10 +114,11 @@
 	const groupedLogs = $derived.by((): LogGroup[] => {
 		const groups: LogGroup[] = [];
 		for (const log of filteredLogs) {
-			const dateLabel = formatIsoInTimezone(
+			const dateLabel = formatInTimeZone(
 				log.occurredAt as unknown as string,
 				timezone,
-				'EEE d MMM yyyy'
+				{ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
+				'en-GB'
 			);
 			const lastGroup = groups[groups.length - 1];
 			if (lastGroup && lastGroup.dateLabel === dateLabel) {
@@ -140,12 +131,23 @@
 	});
 
 	function formatTime(log: AuditLogModel): string {
-		return formatIsoInTimezone(log.occurredAt as unknown as string, timezone, 'h:mm a');
+		return formatInTimeZone(log.occurredAt as unknown as string, timezone, {
+			hour: 'numeric',
+			minute: '2-digit'
+		});
 	}
 
 	function searchableText(log: AuditLogModel): string {
 		const { user } = log;
-		return [log.description, user?.firstName, user?.lastName, user?.email, user?.username]
+		return [
+			actionLabel(log.action),
+			describeLog(log.description),
+			log.description,
+			user?.firstName,
+			user?.lastName,
+			user?.email,
+			user?.username
+		]
 			.filter(Boolean)
 			.join(' ')
 			.toLowerCase();
@@ -158,15 +160,15 @@
 
 	function actorLabel(log: AuditLogModel): string {
 		if (log.user) return `${log.user.firstName} ${log.user.lastName}`;
-		return log.userType === 'system' ? 'System' : 'Unknown user';
+		return log.userType === 'system' ? m.logs_system() : m.logs_unknown_user();
 	}
 </script>
 
 <div class="flex h-full flex-col">
 	<!-- Page header -->
 	<div class="border-b px-6 py-4">
-		<h1 class="text-base font-semibold">Activity</h1>
-		<p class="text-xs text-muted-foreground">View your most recent account activity.</p>
+		<h1 class="text-base font-semibold">{m.logs_title()}</h1>
+		<p class="text-xs text-muted-foreground">{m.logs_subtitle()}</p>
 	</div>
 
 	<div class="flex flex-1 flex-col gap-4 overflow-hidden px-6 py-4">
@@ -175,7 +177,7 @@
 			<div class="relative flex-1">
 				<Input
 					bind:value={search}
-					placeholder="Search activity"
+					placeholder={m.logs_search()}
 					class="pl-9 text-xs"
 					disabled={!businessStore.selectedBusiness?.id}
 				/>
@@ -219,14 +221,14 @@
 				</div>
 			{:else if auditLogsQuery.isError}
 				<div class="flex flex-col items-center justify-center gap-1 py-32 text-center">
-					<span class="text-xs font-semibold">Failed to load activity</span>
-					<span class="text-xs text-muted-foreground">Please try again later.</span>
+					<span class="text-xs font-semibold">{m.logs_error_title()}</span>
+					<span class="text-xs text-muted-foreground">{m.logs_error_description()}</span>
 				</div>
 			{:else if groupedLogs.length === 0}
 				<div class="flex flex-col items-center justify-center gap-1 py-32 text-center">
-					<span class="text-xs font-semibold">No activity yet</span>
+					<span class="text-xs font-semibold">{m.logs_empty_title()}</span>
 					<span class="text-xs text-muted-foreground">
-						Activity on your account will show up here.
+						{m.logs_empty_description()}
 					</span>
 				</div>
 			{:else}
@@ -235,9 +237,9 @@
 					<div
 						class="flex items-center gap-3 border-b pb-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
 					>
-						<span class="w-16 shrink-0">Time</span>
-						<span class="w-[15rem] shrink-0">Performed by</span>
-						<span class="flex-1 border-l pl-3">Action</span>
+						<span class="w-16 shrink-0">{m.logs_col_time()}</span>
+						<span class="w-[15rem] shrink-0">{m.logs_col_actor()}</span>
+						<span class="flex-1 border-l pl-3">{m.logs_col_action()}</span>
 					</div>
 					{#each groupedLogs as group (group.dateLabel)}
 						<div class="flex flex-col gap-2">
@@ -260,7 +262,7 @@
 													<a
 														href="{resolve('/home/settings/team')}?userId={log.user.id}"
 														class="truncate text-muted-foreground hover:text-foreground hover:underline"
-														title="View {actorLabel(log)} in team"
+														title={m.logs_view_in_team({ name: actorLabel(log) })}
 													>
 														{log.user.email}
 													</a>
@@ -271,9 +273,9 @@
 										<div class="flex min-w-0 flex-1 flex-col items-start gap-1 border-l pl-3">
 											<Badge variant="outline" class={meta.class}>
 												<meta.icon />
-												{humanizeAction(log.action)}
+												{actionLabel(log.action)}
 											</Badge>
-											<p class="text-xs text-muted-foreground">{log.description}</p>
+											<p class="text-xs text-muted-foreground">{describeLog(log.description)}</p>
 										</div>
 									</div>
 								{/each}

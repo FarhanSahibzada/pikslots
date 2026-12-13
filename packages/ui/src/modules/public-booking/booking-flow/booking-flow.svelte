@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import ArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
 	import X from '@tabler/icons-svelte/icons/x';
 	import SelectServiceStep from './steps/select-service-step.svelte';
@@ -139,7 +140,7 @@
 			class="flex cursor-pointer items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
 		>
 			<ArrowLeft size={16} />
-			Back
+			{m.common_back()}
 		</button>
 		{#if flow.step !== 'confirmation'}
 			<button

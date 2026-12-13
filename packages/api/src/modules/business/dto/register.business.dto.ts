@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { RegisterBusinessInput, type BusinessIndustry } from '@pikslots/shared';
+import {
+  RegisterBusinessInput,
+  SUPPORTED_LANGUAGES,
+  type BusinessIndustry,
+  type SupportedLanguage,
+} from '@pikslots/shared';
+import { IsOptional } from 'class-validator';
 import {
   PikSlotsEnumValidation,
   PikSlotsOptionalTimezoneValidation,
@@ -36,4 +42,9 @@ export class RegisterBusinessDto implements RegisterBusinessInput {
   @ApiPropertyOptional({ example: 'America/New_York' })
   @PikSlotsOptionalTimezoneValidation()
   defaultTimeZone: string;
+
+  @ApiPropertyOptional({ enum: SUPPORTED_LANGUAGES, default: 'en' })
+  @IsOptional()
+  @PikSlotsEnumValidation([...SUPPORTED_LANGUAGES])
+  language?: SupportedLanguage;
 }

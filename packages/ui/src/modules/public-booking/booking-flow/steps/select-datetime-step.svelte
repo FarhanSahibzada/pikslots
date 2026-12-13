@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import { Calendar, Day as CalendarDay } from '$lib/components/ui/calendar/index.js';
 	import { getLocalTimeZone, today, type DateValue } from '@internationalized/date';
 	import type { BusinessHours, WeekDay } from '@pikslots/shared';
@@ -99,7 +101,7 @@
 
 	// format time slots
 	function formatSlotTime(iso: string): string {
-		return new Intl.DateTimeFormat('en-US', {
+		return new Intl.DateTimeFormat(intlLocale(), {
 			hour: 'numeric',
 			minute: '2-digit',
 			hour12: timeFormat === '12 hours',
@@ -132,10 +134,10 @@
 <div class="flex flex-col gap-4">
 	{#if getAvailableDates.isPending && !!userId && !!business.id && serviceId}
 		<div class="flex flex-col items-center justify-center gap-2 py-16 text-center">
-			<p class="text-sm text-muted-foreground">Checking availability...</p>
+			<p class="text-sm text-muted-foreground">{m.public_checking_availability()}</p>
 		</div>
 	{:else if dates && dates.length > 0}
-		<h2 class="text-lg font-semibold">Select a date &amp; time</h2>
+		<h2 class="text-lg font-semibold">{m.public_select_datetime()}</h2>
 
 		<div class="flex flex-col gap-6 md:flex-row">
 			<Calendar
@@ -150,10 +152,10 @@
 			/>
 			<div class="flex min-w-48 flex-1 flex-col gap-2">
 				<span class="text-xs font-medium text-muted-foreground">
-					Times shown in {timeZone}
+					{m.public_times_shown_in({ zone: timeZone })}
 				</span>
 				{#if slots.length === 0}
-					<p class="py-6 text-sm text-muted-foreground">No availability on this day.</p>
+					<p class="py-6 text-sm text-muted-foreground">{m.public_no_availability_day()}</p>
 				{:else}
 					<div
 						class:opacity-40={getFreeSlots.isFetching}
@@ -178,10 +180,10 @@
 	{:else}
 		<div class="flex flex-col items-center justify-center gap-2 py-16 text-center">
 			<p class="text-xl font-medium text-muted-foreground">
-				Sorry, this service is not available for now.
+				{m.public_service_unavailable()}
 			</p>
 			<p class="text-xs text-muted-foreground/80">
-				Please check back later or choose a different service.
+				{m.public_choose_other_service()}
 			</p>
 		</div>
 	{/if}

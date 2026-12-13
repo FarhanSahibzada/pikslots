@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -14,8 +15,8 @@
 	import { toast } from 'svelte-sonner';
 
 	const languages = [
-		{ value: 'en', label: 'English' },
-		{ value: 'ru', label: 'Russian' }
+		{ value: 'en', label: m.language_en() },
+		{ value: 'ru', label: m.language_ru() }
 	];
 
 	const business = $derived(businessStore.selectedBusiness);
@@ -41,12 +42,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('General settings saved successfully.');
+			toast.success(m.general_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -59,14 +58,14 @@
 <!-- Page header -->
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
-		<h1 class="text-sm font-semibold">General</h1>
+		<h1 class="text-sm font-semibold">{m.general_title()}</h1>
 		<Button
 			size="sm"
 			class="cursor-pointer"
 			onclick={handleSave}
 			disabled={!isDirty || updateMutation.isPending}
 		>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 </div>
@@ -81,7 +80,7 @@
 				<Select.Trigger class="w-full">
 					<div class="flex flex-col items-start gap-0.5 text-left">
 						<span class="text-xs font-medium">
-							{languages.find((l) => l.value === language)?.label ?? 'Select a language'}
+							{languages.find((l) => l.value === language)?.label ?? m.general_select_language()}
 						</span>
 					</div>
 				</Select.Trigger>
@@ -93,7 +92,7 @@
 			</Select.Root>
 		{/if}
 		<p class="text-xs text-muted-foreground">
-			This will be your default language in the Pikslots web application.
+			{m.general_language_hint()}
 		</p>
 	</div>
 </div>

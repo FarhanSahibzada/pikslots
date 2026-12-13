@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import Building from '@tabler/icons-svelte/icons/building';
 	import MapPin from '@tabler/icons-svelte/icons/map-pin';
@@ -22,7 +23,7 @@
 <Dialog.Root bind:open>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>Location</Dialog.Title>
+			<Dialog.Title>{m.public_location()}</Dialog.Title>
 		</Dialog.Header>
 
 		{#if hasLocationDetails}
@@ -51,7 +52,7 @@
 		{:else}
 			<div class="flex flex-col items-center justify-center gap-3 py-8 text-muted-foreground">
 				<InfoCircle size={40} class="text-muted-foreground/50" />
-				<p class="text-sm">No location details available</p>
+				<p class="text-sm">{m.public_no_location()}</p>
 			</div>
 		{/if}
 	</Dialog.Content>

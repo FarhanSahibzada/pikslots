@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { splitAround } from '$lib/i18n/locale';
 	import { Field, FieldGroup, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -22,11 +24,11 @@
 	const PHONE_REGEX = /^[+\d][\d\s().-]*$/;
 
 	const MESSAGES: Record<StandardFieldKey, string> = {
-		firstName: 'First name is required',
-		lastName: 'Last name is required',
-		email: 'Email is required',
-		phone: 'Phone is required',
-		address: 'Address is required'
+		firstName: m.public_first_name_required(),
+		lastName: m.public_last_name_required(),
+		email: m.public_email_required(),
+		phone: m.public_phone_required(),
+		address: m.public_address_required()
 	};
 
 	let {
@@ -60,37 +62,37 @@
 	const standardFields = $derived([
 		{
 			key: 'firstName' as const,
-			label: 'First name',
+			label: m.public_first_name(),
 			type: 'text',
-			placeholder: 'Jane',
+			placeholder: m.public_first_name_placeholder(),
 			...fields.name
 		},
 		{
 			key: 'lastName' as const,
-			label: 'Last name',
+			label: m.public_last_name(),
 			type: 'text',
-			placeholder: 'Doe',
+			placeholder: m.public_last_name_placeholder(),
 			...fields.name
 		},
 		{
 			key: 'phone' as const,
-			label: 'Phone Number',
+			label: m.public_phone(),
 			type: 'tel',
-			placeholder: '+92 03423 22...',
+			placeholder: m.public_phone_placeholder(),
 			...fields.phone
 		},
 		{
 			key: 'email' as const,
-			label: 'Email',
+			label: m.public_email(),
 			type: 'email',
-			placeholder: 'jane@example.com',
+			placeholder: m.public_email_placeholder(),
 			...fields.email
 		},
 		{
 			key: 'address' as const,
-			label: 'Address',
+			label: m.public_address(),
 			type: 'text',
-			placeholder: '123 Main St',
+			placeholder: m.public_address_placeholder(),
 			...fields.address
 		}
 	]);
@@ -98,6 +100,7 @@
 	const customFields = $derived(fields.customFields.filter((field) => field.enabled));
 	const businessTermsAndCondition = $derived(business.bookingLabelOverrides.termsAndConditions);
 
+	const agreeTo = splitAround((terms) => m.public_agree_to({ terms }));
 	const touched = $state<Record<string, boolean>>({});
 
 	$effect(() => {
@@ -112,16 +115,16 @@
 
 	function fieldSchema(key: StandardFieldKey, config: StandardContactField) {
 		if (key === 'email') {
-			const email = z.string().trim().regex(EMAIL_REGEX, 'Enter a valid email address');
+			const email = z.string().trim().regex(EMAIL_REGEX, m.public_email_invalid());
 			return config.required
-				? z.string().trim().min(1, MESSAGES.email).regex(EMAIL_REGEX, 'Enter a valid email address')
+				? z.string().trim().min(1, MESSAGES.email).regex(EMAIL_REGEX, m.public_email_invalid())
 				: z.union([z.literal(''), email]);
 		}
 
 		if (key === 'phone') {
-			const phone = z.string().trim().regex(PHONE_REGEX, 'Enter a valid phone number');
+			const phone = z.string().trim().regex(PHONE_REGEX, m.public_phone_invalid());
 			return config.required
-				? z.string().trim().min(1, MESSAGES.phone).regex(PHONE_REGEX, 'Enter a valid phone number')
+				? z.string().trim().min(1, MESSAGES.phone).regex(PHONE_REGEX, m.public_phone_invalid())
 				: z.union([z.literal(''), phone]);
 		}
 
@@ -141,7 +144,10 @@
 			customFields: z.object(
 				customFields.reduce<Record<string, z.ZodType<string | number>>>((shape, field) => {
 					shape[field.label] = field.required
-						? z.string().trim().min(1, `${field.label} is required`)
+						? z
+								.string()
+								.trim()
+								.min(1, m.public_field_required({ label: field.label }))
 						: z.union([z.string(), z.number()]);
 					return shape;
 				}, {})
@@ -214,13 +220,13 @@
 				termsAccepted: termsRequired ? isChecked : undefined
 			});
 
-			toast.success('Booking confirmed successfully!');
+			toast.success(m.public_booking_confirmed_toast());
 			await queryClient.invalidateQueries({ queryKey: ['booking-page-details'] });
 			onSubmit(result.bookingId);
 		} catch (error) {
 			const message =
 				(error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-				'Failed to confirm booking. Please try again.';
+				m.public_booking_failed();
 			toast.error(message);
 		}
 	}
@@ -228,7 +234,7 @@
 
 <div class="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_18rem]">
 	<div class="flex flex-col gap-4">
-		<h2 class="text-lg font-semibold">Your details</h2>
+		<h2 class="text-lg font-semibold">{m.public_your_details()}</h2>
 
 		<FieldGroup class="max-w-sm">
 			{#each standardFields as field (field.key)}
@@ -276,13 +282,13 @@
 						for="terms"
 						class="text-sm  leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 					>
-						I agree to the <a
+						{agreeTo[0]}<a
 							href={businessTermsAndCondition.link}
 							class="text-sm underline decoration-2 underline-offset-4"
 							style={`color: ${brandColor}`}
 						>
 							{businessTermsAndCondition.label}
-						</a>
+						</a>{agreeTo[1]}
 					</Label.Root>
 				</div>
 			</div>
@@ -298,18 +304,16 @@
 			>
 				{#if isPending}
 					<Loader class="size-4 animate-spin" />
-					Confirming…
+					{m.public_confirming()}
 				{:else}
 					<CalendarCheck class="size-4" />
-					Confirm booking
+					{m.public_confirm_booking()}
 					<ArrowRight class="size-4 transition-transform duration-200 group-hover:translate-x-1" />
 				{/if}
 			</Button>
 			{#if !canSubmit && !isPending}
 				<p class="text-center text-xs text-muted-foreground">
-					{isValid
-						? 'Please accept the terms to continue'
-						: 'Fill in the required fields to continue'}
+					{isValid ? m.public_accept_terms() : m.public_fill_required()}
 				</p>
 			{/if}
 		</div>

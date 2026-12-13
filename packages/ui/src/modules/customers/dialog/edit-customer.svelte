@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { countryLabel, sortedCountries } from '../utils/countries';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -49,67 +51,6 @@
 		{ code: '+966', country: 'SA' }
 	] as const;
 
-	const COUNTRIES = [
-		'Afghanistan',
-		'Albania',
-		'Algeria',
-		'Argentina',
-		'Australia',
-		'Austria',
-		'Bangladesh',
-		'Belgium',
-		'Brazil',
-		'Canada',
-		'China',
-		'Denmark',
-		'Egypt',
-		'Ethiopia',
-		'Finland',
-		'France',
-		'Germany',
-		'Ghana',
-		'Greece',
-		'Hungary',
-		'India',
-		'Indonesia',
-		'Iran',
-		'Iraq',
-		'Ireland',
-		'Israel',
-		'Italy',
-		'Japan',
-		'Jordan',
-		'Kenya',
-		'Malaysia',
-		'Mexico',
-		'Morocco',
-		'Netherlands',
-		'New Zealand',
-		'Nigeria',
-		'Norway',
-		'Pakistan',
-		'Philippines',
-		'Poland',
-		'Portugal',
-		'Qatar',
-		'Romania',
-		'Russia',
-		'Saudi Arabia',
-		'Singapore',
-		'South Africa',
-		'South Korea',
-		'Spain',
-		'Sweden',
-		'Switzerland',
-		'Thailand',
-		'Turkey',
-		'Ukraine',
-		'United Arab Emirates',
-		'United Kingdom',
-		'United States',
-		'Vietnam'
-	] as const;
-
 	type ExtraField =
 		| 'profileImageUrl'
 		| 'phone'
@@ -122,9 +63,9 @@
 		| 'linkedin';
 
 	const ADD_ITEMS: { key: ExtraField; label: string; icon: typeof Phone }[] = [
-		{ key: 'phone', label: 'Phone', icon: Phone },
-		{ key: 'email', label: 'Email', icon: Mail },
-		{ key: 'website', label: 'Website', icon: World },
+		{ key: 'phone', label: m.customers_field_phone(), icon: Phone },
+		{ key: 'email', label: m.customers_field_email(), icon: Mail },
+		{ key: 'website', label: m.customers_field_website(), icon: World },
 		{ key: 'instagram', label: 'Instagram', icon: BrandInstagram },
 		{ key: 'facebook', label: 'Facebook', icon: BrandFacebook },
 		{ key: 'x', label: 'X', icon: BrandX },
@@ -266,7 +207,7 @@
 
 	$effect(() => {
 		if (editMutation.isSuccess) {
-			toast.success('Customer updated successfully');
+			toast.success(m.customers_updated());
 			if (previewUrl) {
 				URL.revokeObjectURL(previewUrl as string);
 			}
@@ -278,7 +219,7 @@
 		}
 
 		if (editMutation.isError) {
-			toast.error(editMutation.error?.response?.data?.message ?? 'Failed to update customer');
+			toast.error(editMutation.error?.response?.data?.message ?? m.customers_update_failed());
 		}
 	});
 
@@ -291,11 +232,11 @@
 		if (!target) return;
 
 		if (!ACCEPTED_TYPES.includes(target.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (target.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -345,9 +286,9 @@
 					<UserRoundPen class="size-4.5" />
 				</span>
 				<div class="min-w-0">
-					<Dialog.Title class="text-base font-semibold">Edit customer</Dialog.Title>
+					<Dialog.Title class="text-base font-semibold">{m.customers_edit_title()}</Dialog.Title>
 					<Dialog.Description class="text-xs text-muted-foreground"
-						>Keep their contact details up to date</Dialog.Description
+						>{m.customers_edit_description()}</Dialog.Description
 					>
 				</div>
 			</div>
@@ -355,7 +296,7 @@
 				{#snippet child({ props })}
 					<Button variant="ghost" size="icon-sm" {...props}>
 						<XIcon />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{m.common_close()}</span>
 					</Button>
 				{/snippet}
 			</Dialog.Close>
@@ -377,7 +318,7 @@
 						>
 							<img
 								src={previewUrl}
-								alt="customerImage"
+								alt={m.customers_photo_alt()}
 								class="h-full w-full cursor-pointer rounded-full object-cover opacity-60 hover:opacity-100"
 							/>
 						</Button>
@@ -395,7 +336,7 @@
 						>
 							<img
 								src={customer.profileImageUrl}
-								alt="customerImage"
+								alt={m.customers_photo_alt()}
 								class="h-full w-full cursor-pointer rounded-full object-cover opacity-60 hover:opacity-100"
 							/>
 						</Button>
@@ -430,11 +371,13 @@
 					{/if}
 				</div>
 
-				<p class="-mt-1 text-center text-xs text-muted-foreground">Tap to change photo</p>
+				<p class="-mt-1 text-center text-xs text-muted-foreground">
+					{m.customers_photo_change()}
+				</p>
 				<div class="mt-4 hidden px-2 sm:block">
 					<div class="flex items-center gap-2 rounded-none bg-muted px-3 py-2 text-sm font-medium">
 						<UserIcon class="size-4" />
-						Profile
+						{m.customers_profile()}
 					</div>
 				</div>
 			</div>
@@ -446,20 +389,26 @@
 						<!-- First / Last name -->
 						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<Field>
-								<FieldLabel>First name</FieldLabel>
-								<Input bind:value={$form.firstName} placeholder="Enter first name" />
+								<FieldLabel>{m.customers_first_name()}</FieldLabel>
+								<Input
+									bind:value={$form.firstName}
+									placeholder={m.customers_first_name_placeholder()}
+								/>
 								<FieldError errors={$errors.firstName?.map((e) => ({ message: e }))} />
 							</Field>
 							<Field>
-								<FieldLabel>Last name</FieldLabel>
-								<Input bind:value={$form.lastName} placeholder="Enter last name" />
+								<FieldLabel>{m.customers_last_name()}</FieldLabel>
+								<Input
+									bind:value={$form.lastName}
+									placeholder={m.customers_last_name_placeholder()}
+								/>
 								<FieldError errors={$errors.lastName?.map((e) => ({ message: e }))} />
 							</Field>
 						</div>
 
 						<!-- Primary phone -->
 						<Field>
-							<FieldLabel>Primary phone</FieldLabel>
+							<FieldLabel>{m.customers_primary_phone()}</FieldLabel>
 							<InputGroup.Root>
 								<Select.Root type="single" bind:value={$form.countryCode}>
 									<Select.Trigger
@@ -473,22 +422,29 @@
 										{/each}
 									</Select.Content>
 								</Select.Root>
-								<InputGroup.Input bind:value={$form.phone} placeholder="Enter phone number" />
+								<InputGroup.Input
+									bind:value={$form.phone}
+									placeholder={m.customers_phone_placeholder()}
+								/>
 							</InputGroup.Root>
 							<FieldError errors={$errors.phone?.map((e) => ({ message: e }))} />
 						</Field>
 
 						<!-- Primary email -->
 						<Field>
-							<FieldLabel>Primary email</FieldLabel>
-							<Input bind:value={$form.email} type="email" placeholder="Enter email address" />
+							<FieldLabel>{m.customers_primary_email()}</FieldLabel>
+							<Input
+								bind:value={$form.email}
+								type="email"
+								placeholder={m.customers_email_placeholder()}
+							/>
 							<FieldError errors={$errors.email?.map((e) => ({ message: e }))} />
 						</Field>
 
 						<!-- Company -->
 						<Field>
-							<FieldLabel>Company</FieldLabel>
-							<Input bind:value={$form.company} placeholder="Enter company name" />
+							<FieldLabel>{m.customers_company()}</FieldLabel>
+							<Input bind:value={$form.company} placeholder={m.customers_company_placeholder()} />
 							<FieldError errors={$errors.company?.map((e) => ({ message: e }))} />
 						</Field>
 					</FieldGroup>
@@ -496,19 +452,19 @@
 					<Separator class="my-5" />
 
 					<!-- Address section -->
-					<p class="mb-4 text-sm font-semibold">Address</p>
+					<p class="mb-4 text-sm font-semibold">{m.customers_address()}</p>
 
 					<FieldGroup>
 						<!-- Country -->
 						<Field>
-							<FieldLabel>Country</FieldLabel>
+							<FieldLabel>{m.customers_country()}</FieldLabel>
 							<Select.Root type="single" bind:value={$form.country}>
 								<Select.Trigger class="w-full">
-									{$form.country || 'Select country'}
+									{countryLabel($form.country) || m.customers_country_placeholder()}
 								</Select.Trigger>
 								<Select.Content class="max-h-60">
-									{#each COUNTRIES as country (country)}
-										<Select.Item value={country}>{country}</Select.Item>
+									{#each sortedCountries() as country (country)}
+										<Select.Item value={country}>{countryLabel(country)}</Select.Item>
 									{/each}
 								</Select.Content>
 							</Select.Root>
@@ -517,31 +473,28 @@
 
 						<!-- Address -->
 						<Field>
-							<FieldLabel>Address</FieldLabel>
-							<Input
-								bind:value={$form.address}
-								placeholder="Enter street name, apt, suite, floor"
-							/>
+							<FieldLabel>{m.customers_address()}</FieldLabel>
+							<Input bind:value={$form.address} placeholder={m.customers_address_placeholder()} />
 							<FieldError errors={$errors.address?.map((e) => ({ message: e }))} />
 						</Field>
 
 						<!-- City -->
 						<Field>
-							<FieldLabel>City</FieldLabel>
-							<Input bind:value={$form.city} placeholder="Enter city" />
+							<FieldLabel>{m.customers_city()}</FieldLabel>
+							<Input bind:value={$form.city} placeholder={m.customers_city_placeholder()} />
 							<FieldError errors={$errors.city?.map((e) => ({ message: e }))} />
 						</Field>
 
 						<!-- State + Zip -->
 						<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<Field>
-								<FieldLabel>State</FieldLabel>
-								<Input bind:value={$form.state} placeholder="Select state" />
+								<FieldLabel>{m.customers_state()}</FieldLabel>
+								<Input bind:value={$form.state} placeholder={m.customers_state_placeholder()} />
 								<FieldError errors={$errors.state?.map((e) => ({ message: e }))} />
 							</Field>
 							<Field>
-								<FieldLabel>Zip code</FieldLabel>
-								<Input bind:value={$form.zipCode} placeholder="Enter code" />
+								<FieldLabel>{m.customers_zip()}</FieldLabel>
+								<Input bind:value={$form.zipCode} placeholder={m.customers_zip_placeholder()} />
 								<FieldError errors={$errors.zipCode?.map((e) => ({ message: e }))} />
 							</Field>
 						</div>
@@ -553,25 +506,28 @@
 						<FieldGroup>
 							{#if extraFields.has('phone')}
 								<Field>
-									<FieldLabel>Additional phone</FieldLabel>
-									<Input bind:value={$form.additionalPhone} placeholder="Enter phone number" />
+									<FieldLabel>{m.customers_additional_phone()}</FieldLabel>
+									<Input
+										bind:value={$form.additionalPhone}
+										placeholder={m.customers_phone_placeholder()}
+									/>
 									<FieldError errors={$errors.additionalPhone?.map((e) => ({ message: e }))} />
 								</Field>
 							{/if}
 							{#if extraFields.has('email')}
 								<Field>
-									<FieldLabel>Additional email</FieldLabel>
+									<FieldLabel>{m.customers_additional_email()}</FieldLabel>
 									<Input
 										bind:value={$form.additionalEmail}
 										type="email"
-										placeholder="Enter email address"
+										placeholder={m.customers_email_placeholder()}
 									/>
 									<FieldError errors={$errors.additionalEmail?.map((e) => ({ message: e }))} />
 								</Field>
 							{/if}
 							{#if extraFields.has('website')}
 								<Field>
-									<FieldLabel>Website</FieldLabel>
+									<FieldLabel>{m.customers_field_website()}</FieldLabel>
 									<Input bind:value={$form.website} placeholder="https://example.com" />
 								</Field>
 							{/if}
@@ -584,7 +540,10 @@
 							{#if extraFields.has('facebook')}
 								<Field>
 									<FieldLabel>Facebook</FieldLabel>
-									<Input bind:value={$form.facebook} placeholder="Profile URL or username" />
+									<Input
+										bind:value={$form.facebook}
+										placeholder={m.customers_profile_url_placeholder()}
+									/>
 								</Field>
 							{/if}
 							{#if extraFields.has('x')}
@@ -596,13 +555,19 @@
 							{#if extraFields.has('youtube')}
 								<Field>
 									<FieldLabel>YouTube</FieldLabel>
-									<Input bind:value={$form.youtube} placeholder="Channel URL" />
+									<Input
+										bind:value={$form.youtube}
+										placeholder={m.customers_channel_url_placeholder()}
+									/>
 								</Field>
 							{/if}
 							{#if extraFields.has('linkedin')}
 								<Field>
 									<FieldLabel>LinkedIn</FieldLabel>
-									<Input bind:value={$form.linkedin} placeholder="Profile URL or username" />
+									<Input
+										bind:value={$form.linkedin}
+										placeholder={m.customers_profile_url_placeholder()}
+									/>
 								</Field>
 							{/if}
 						</FieldGroup>
@@ -624,7 +589,7 @@
 									{...props}
 								>
 									<Plus class="size-4" />
-									Add
+									{m.common_add()}
 								</Button>
 							{/snippet}
 						</DropdownMenu.Trigger>
@@ -645,10 +610,10 @@
 
 					<div class="ml-auto flex items-center gap-2">
 						<Button variant="ghost" size="sm" type="button" onclick={() => (open = false)}>
-							Cancel
+							{m.common_cancel()}
 						</Button>
 						<Button size="sm" type="submit" disabled={isSaving}>
-							{isSaving ? 'Saving...' : 'Save'}
+							{isSaving ? m.common_saving() : m.common_save()}
 						</Button>
 					</div>
 				</div>

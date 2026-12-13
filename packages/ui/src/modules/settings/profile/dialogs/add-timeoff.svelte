@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
@@ -17,11 +19,11 @@
 	import CalendarIcon from '@lucide/svelte/icons/calendar';
 
 	const REPEAT_OPTIONS = [
-		{ value: 'none', label: 'Does not repeat' },
-		{ value: 'daily', label: 'Daily (comming soon)' },
-		{ value: 'weekly', label: 'Weekly (comming soon)' },
-		{ value: 'monthly', label: 'Monthly (comming soon)' },
-		{ value: 'yearly', label: 'Yearly (comming soon)' }
+		{ value: 'none', label: m.timeoff_repeat_none() },
+		{ value: 'daily', label: m.timeoff_repeat_daily() },
+		{ value: 'weekly', label: m.timeoff_repeat_weekly() },
+		{ value: 'monthly', label: m.timeoff_repeat_monthly() },
+		{ value: 'yearly', label: m.timeoff_repeat_yearly() }
 	] as const;
 
 	let {
@@ -48,7 +50,7 @@
 	let endDateOpen = $state(false);
 
 	const repeatLabel = $derived(
-		REPEAT_OPTIONS.find((option) => option.value === repeat)?.label ?? 'Does not repeat'
+		REPEAT_OPTIONS.find((option) => option.value === repeat)?.label ?? m.timeoff_repeat_none()
 	);
 
 	const businessTimezone = $derived(
@@ -66,7 +68,7 @@
 	}
 
 	function formatDate(value: DateValue) {
-		return value.toDate(getLocalTimeZone()).toLocaleDateString('en-GB', {
+		return value.toDate(getLocalTimeZone()).toLocaleDateString(intlLocale('en-GB'), {
 			day: 'numeric',
 			month: 'short',
 			year: 'numeric'
@@ -95,14 +97,14 @@
 	$effect(() => {
 		if (registerMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['timeoffs', 'user', userId, businessId] });
-			toast.success('Time off added successfully');
+			toast.success(m.timeoff_added());
 			open = false;
 			resetForm();
 			registerMutation.reset();
 		}
 
 		if (registerMutation.isError) {
-			toast.error(registerMutation.error?.response?.data?.message ?? 'Failed to add time off');
+			toast.error(registerMutation.error?.response?.data?.message ?? m.timeoff_add_failed());
 		}
 	});
 </script>
@@ -115,18 +117,18 @@
 >
 	<Dialog.Content class="sm:max-w-md">
 		<Dialog.Header>
-			<Dialog.Title>Add time off</Dialog.Title>
+			<Dialog.Title>{m.timeoff_add()}</Dialog.Title>
 		</Dialog.Header>
 
 		<FieldGroup>
 			<Field>
-				<FieldLabel>Title</FieldLabel>
-				<Input bind:value={title} placeholder="e.g. Vacation, Doctor's appointment" />
+				<FieldLabel>{m.common_title()}</FieldLabel>
+				<Input bind:value={title} placeholder={m.timeoff_title_placeholder()} />
 			</Field>
 
 			<div class="grid grid-cols-2 gap-3">
 				<Field>
-					<FieldLabel>Start date</FieldLabel>
+					<FieldLabel>{m.timeoff_start_date()}</FieldLabel>
 					<Popover.Root bind:open={startDateOpen}>
 						<Popover.Trigger class="w-full">
 							{#snippet child({ props })}
@@ -153,12 +155,12 @@
 				</Field>
 				{#if !allDay}
 					<Field>
-						<FieldLabel>Start time</FieldLabel>
+						<FieldLabel>{m.timeoff_start_time()}</FieldLabel>
 						<Input type="time" bind:value={startTime} />
 					</Field>
 				{/if}
 				<Field>
-					<FieldLabel>End date</FieldLabel>
+					<FieldLabel>{m.timeoff_end_date()}</FieldLabel>
 					<Popover.Root bind:open={endDateOpen}>
 						<Popover.Trigger class="w-full">
 							{#snippet child({ props })}
@@ -185,7 +187,7 @@
 				</Field>
 				{#if !allDay}
 					<Field>
-						<FieldLabel>End time</FieldLabel>
+						<FieldLabel>{m.timeoff_end_time()}</FieldLabel>
 						<Input type="time" bind:value={endTime} />
 					</Field>
 				{/if}
@@ -194,7 +196,7 @@
 			<div class="flex items-center gap-4">
 				<Label class="flex items-center gap-2 font-normal">
 					<Checkbox bind:checked={allDay} />
-					All day
+					{m.timeoff_all_day()}
 				</Label>
 
 				<Select.Root type="single" bind:value={repeat}>
@@ -212,10 +214,10 @@
 
 		<Dialog.Footer>
 			<Button variant="ghost" onclick={() => (open = false)} disabled={registerMutation.isPending}>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button onclick={handleAdd} disabled={registerMutation.isPending}>
-				{registerMutation.isPending ? 'Adding...' : 'Add'}
+				{registerMutation.isPending ? m.common_adding() : m.common_add()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

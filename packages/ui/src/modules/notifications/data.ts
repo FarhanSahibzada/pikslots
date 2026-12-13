@@ -1,3 +1,5 @@
+import { intlLocale } from '$lib/i18n/locale';
+import { m } from '$lib/paraglide/messages';
 import type { Icon } from '@tabler/icons-svelte';
 import type { ResolvedPathname } from '$app/types';
 
@@ -24,22 +26,30 @@ export const notificationMeta: Record<
 	{ label: string; icon: Icon; className: string }
 > = {
 	booking: {
-		label: 'Booking',
+		get label() {
+			return m.notifications_kind_booking();
+		},
 		icon: CalendarCheck,
 		className: 'bg-teal-500/10 text-teal-600 dark:text-teal-400'
 	},
 	team: {
-		label: 'Team',
+		get label() {
+			return m.notifications_kind_team();
+		},
 		icon: Users,
 		className: 'bg-violet-500/10 text-violet-600 dark:text-violet-400'
 	},
 	payment: {
-		label: 'Payment',
+		get label() {
+			return m.notifications_kind_payment();
+		},
 		icon: Cash,
 		className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
 	},
 	system: {
-		label: 'System',
+		get label() {
+			return m.notifications_kind_system();
+		},
 		icon: Bell,
 		className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
 	}
@@ -48,20 +58,20 @@ export const notificationMeta: Record<
 export function formatRelativeTime(iso: string): string {
 	const diffMs = Date.now() - new Date(iso).getTime();
 	const minutes = Math.max(0, Math.round(diffMs / 60_000));
-	if (minutes < 1) return 'Just now';
-	if (minutes < 60) return `${minutes}m ago`;
+	if (minutes < 1) return m.time_just_now();
+	if (minutes < 60) return m.time_minutes_ago({ count: minutes });
 
 	const hours = Math.round(minutes / 60);
-	if (hours < 24) return `${hours}h ago`;
+	if (hours < 24) return m.time_hours_ago({ count: hours });
 
 	const days = Math.round(hours / 24);
-	if (days < 7) return `${days}d ago`;
+	if (days < 7) return m.time_days_ago({ count: days });
 
-	return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+	return new Date(iso).toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' });
 }
 
 export function formatFullTime(iso: string): string {
-	return new Date(iso).toLocaleString('en-GB', {
+	return new Date(iso).toLocaleString(intlLocale('en-GB'), {
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});

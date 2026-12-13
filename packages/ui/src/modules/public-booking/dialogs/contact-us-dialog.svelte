@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import Phone from '@tabler/icons-svelte/icons/phone';
@@ -39,7 +40,7 @@
 <Dialog.Root bind:open>
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title>Contact Us</Dialog.Title>
+			<Dialog.Title>{m.public_contact_title()}</Dialog.Title>
 		</Dialog.Header>
 
 		{#if hasContactDetails()}
@@ -89,7 +90,7 @@
 		{:else}
 			<div class="flex flex-col items-center justify-center gap-3 py-8 text-muted-foreground">
 				<InfoCircle size={40} class="text-muted-foreground/50" />
-				<p class="text-sm">No contact details available</p>
+				<p class="text-sm">{m.public_no_contact()}</p>
 			</div>
 		{/if}
 	</Dialog.Content>

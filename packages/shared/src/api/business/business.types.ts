@@ -31,11 +31,17 @@ import type {
 
 // ── Requests ──────────────────────────────────────────────────────────────────
 
+/** Languages a business can use for the app and for its booking page */
+export const SUPPORTED_LANGUAGES = ['en', 'ru'] as const;
+export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+
 export interface RegisterBusinessInput {
   slug: string;
   name: string;
   industry: BusinessIndustry;
   defaultTimeZone?: string;
+  /** Starting language of both the app and the booking page; English when omitted */
+  language?: SupportedLanguage;
 }
 
 export interface UpdateBusinessBrandDetailsInput {

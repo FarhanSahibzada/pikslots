@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -30,7 +31,7 @@
 		{ type: 'x', label: 'X', icon: BrandX },
 		{ type: 'youtube', label: 'YouTube', icon: BrandYoutube },
 		{ type: 'linkedin', label: 'LinkedIn', icon: BrandLinkedin },
-		{ type: 'custom', label: 'Custom link', icon: Link }
+		{ type: 'custom', label: m.brand_custom_link(), icon: Link }
 	];
 
 	const business = $derived(businessStore.selectedBusiness);
@@ -91,12 +92,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Links saved successfully.');
+			toast.success(m.brand_links_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -147,7 +146,7 @@
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 			<BrandCompletionBadge {business} />
 		</div>
 		<div class="flex items-center gap-2">
@@ -157,10 +156,10 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -172,14 +171,14 @@
 	<div class="flex flex-col gap-8">
 		<section class="flex flex-col gap-5">
 			<div class="flex flex-col gap-1">
-				<h2 class="text-xs font-semibold">Your links</h2>
+				<h2 class="text-xs font-semibold">{m.brand_links_title()}</h2>
 				<p class="text-xs text-muted-foreground">
-					Drive Booking Page visitors to your site, socials and more.
+					{m.brand_links_hint()}
 				</p>
 			</div>
 
 			<div class="flex flex-col gap-2">
-				<Label for="website">Website</Label>
+				<Label for="website">{m.customers_field_website()}</Label>
 				<Input id="website" type="url" bind:value={website} placeholder="" />
 			</div>
 
@@ -213,7 +212,7 @@
 							class="w-fit gap-1.5 px-0 text-muted-foreground hover:text-foreground"
 						>
 							<Plus size={14} />
-							Add more
+							{m.brand_add_more()}
 						</Button>
 					{/snippet}
 				</DropdownMenu.Trigger>
@@ -234,7 +233,7 @@
 		{business}
 		draft={{
 			links: [
-				{ label: 'Website', url: website },
+				{ label: m.customers_field_website(), url: website },
 				{ label: 'Instagram', url: instagram },
 				{ label: 'Facebook', url: facebook },
 				...extraLinks.map((l) => ({ label: l.label, url: l.value }))

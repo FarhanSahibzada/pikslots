@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Check, ChevronDown, Tag, X } from '@lucide/svelte';
-	import { LABEL_COLORS, PREDEFINED_LABELS } from './labels';
+	import { LABEL_COLORS, PREDEFINED_LABELS, labelText } from './labels';
 
 	let { value = $bindable(''), invalid = false }: { value: string; invalid?: boolean } = $props();
 
@@ -21,7 +22,7 @@
 {#if showCustomInput}
 	<Input
 		bind:value={customValue}
-		placeholder="Custom label..."
+		placeholder={m.booking_label_custom_placeholder()}
 		class="h-7 w-36 text-xs"
 		autofocus
 		onkeydown={(e) => {
@@ -54,10 +55,10 @@
 						class="size-2 rounded-full"
 						style="background-color: {LABEL_COLORS[value] ?? 'var(--primary)'}"
 					></span>
-					<span class="max-w-28 truncate">{value}</span>
+					<span class="max-w-28 truncate">{labelText(value)}</span>
 				{:else}
 					<Tag class="size-3" />
-					<span>Add label</span>
+					<span>{m.booking_label_add()}</span>
 				{/if}
 				<ChevronDown class="size-3 opacity-60" />
 			</DropdownMenu.Trigger>
@@ -66,7 +67,7 @@
 					<DropdownMenu.Item onclick={() => (value = label)} class="cursor-pointer gap-2 text-xs">
 						<span class="size-2 rounded-full" style="background-color: {LABEL_COLORS[label]}"
 						></span>
-						<span>{label}</span>
+						<span>{labelText(label)}</span>
 						{#if value === label}
 							<Check class="ml-auto size-3.5 text-muted-foreground" />
 						{/if}
@@ -74,14 +75,14 @@
 				{/each}
 				<DropdownMenu.Separator />
 				<DropdownMenu.Item onclick={() => (showCustomInput = true)} class="cursor-pointer text-xs">
-					Custom...
+					{m.booking_label_custom()}
 				</DropdownMenu.Item>
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 		{#if value}
 			<button
 				type="button"
-				aria-label="Clear label"
+				aria-label={m.booking_label_clear()}
 				onclick={() => (value = '')}
 				class="flex size-7 cursor-pointer items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground"
 			>

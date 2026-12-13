@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import * as Select from '$lib/components/ui/select/index';
 	import { Field, FieldGroup, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -34,10 +36,10 @@
 	] as const;
 
 	const ROLE_OPTIONS: { value: UserRole; label: string }[] = [
-		{ value: 'Enhanced', label: 'Enhanced' },
-		{ value: 'Standard', label: 'Standard' },
-		{ value: 'Admin', label: 'Admin' },
-		{ value: 'Business Owner', label: 'Business Owner' }
+		{ value: 'Enhanced', label: m.role_enhanced() },
+		{ value: 'Standard', label: m.role_standard() },
+		{ value: 'Admin', label: m.role_admin() },
+		{ value: 'Business Owner', label: m.role_business_owner() }
 	];
 
 	const ROLE_STYLES: Record<UserRole, string> = {
@@ -69,10 +71,10 @@
 	const { code: initialCode, number: initialNumber } = $derived(parsePhone(user.phone));
 
 	const ProfileSchema = z.object({
-		firstName: z.string().min(1, 'First name is required'),
-		lastName: z.string().min(1, 'Last name is required'),
+		firstName: z.string().min(1, { error: () => m.customers_validation_first_name() }),
+		lastName: z.string().min(1, { error: () => m.team_validation_last_name() }),
 		phone: z.string().optional(),
-		email: z.string().email('Invalid email address')
+		email: z.string().email({ error: () => m.team_validation_email() })
 	});
 
 	// svelte-ignore state_referenced_locally
@@ -127,12 +129,12 @@
 	$effect(() => {
 		if (updateProfileMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['users-inside-business'] });
-			toast.success('Profile updated successfully');
+			toast.success(m.profile_updated());
 			onClose();
 		}
 		if (updateProfileMutation.isError) {
 			toast.error(
-				updateProfileMutation.error?.response?.data?.message ?? 'Failed to update profile'
+				updateProfileMutation.error?.response?.data?.message ?? m.profile_update_failed()
 			);
 		}
 	});
@@ -157,12 +159,12 @@
 
 <div class="flex flex-col">
 	<form use:enhance class="flex flex-col gap-4">
-		<h2 class="text-sm font-semibold text-muted-foreground">Main Details</h2>
+		<h2 class="text-sm font-semibold text-muted-foreground">{m.profile_main_details()}</h2>
 		<Separator />
 		<FieldGroup>
 			<div class="grid grid-cols-2 gap-4">
 				<Field>
-					<FieldLabel>First name</FieldLabel>
+					<FieldLabel>{m.customers_first_name()}</FieldLabel>
 					<Input
 						bind:value={$form.firstName}
 						placeholder={user.name.firstName || 'Enter first name'}
@@ -170,7 +172,7 @@
 					<FieldError errors={$errors.firstName?.map((e) => ({ message: e }))} />
 				</Field>
 				<Field>
-					<FieldLabel>Last name</FieldLabel>
+					<FieldLabel>{m.customers_last_name()}</FieldLabel>
 					<Input
 						bind:value={$form.lastName}
 						placeholder={user.name.lastName || 'Enter last name'}
@@ -180,7 +182,7 @@
 			</div>
 
 			<Field>
-				<FieldLabel>Phone number</FieldLabel>
+				<FieldLabel>{m.team_phone_number()}</FieldLabel>
 				<div class="flex gap-2">
 					<Select.Root type="single" bind:value={countryCode} bind:open={countryCodeSelect}>
 						<Select.Trigger
@@ -208,7 +210,7 @@
 			</Field>
 		</FieldGroup>
 
-		<h2 class="text-sm font-semibold text-muted-foreground">Account information</h2>
+		<h2 class="text-sm font-semibold text-muted-foreground">{m.profile_account_info()}</h2>
 		<Separator />
 
 		<div class="flex flex-col gap-3">
@@ -222,7 +224,7 @@
 			<!-- Role (editable for privileged users editing others) -->
 			{#if canChangeRole}
 				<div class="flex items-center gap-3">
-					<span class="shrink-0 text-sm text-muted-foreground">Role</span>
+					<span class="shrink-0 text-sm text-muted-foreground">{m.profile_role()}</span>
 					<Select.Root type="single" bind:value={selectedRole} bind:open={roleSelectOpen}>
 						<Select.Trigger class="flex-1">
 							<div class="flex items-center gap-2">
@@ -256,7 +258,7 @@
 				<div class="flex items-center gap-3">
 					<User size={16} class="shrink-0 text-muted-foreground" />
 					<Input
-						value={user.role}
+						value={roleLabel(user.role)}
 						disabled
 						class="flex-1 opacity-60 {ROLE_STYLES[user.role || 'Business Owner']} "
 					/>
@@ -266,9 +268,11 @@
 		</div>
 
 		<div class="flex justify-end gap-2 pt-2">
-			<Button variant="ghost" type="button" onclick={close} disabled={isSaving}>Cancel</Button>
+			<Button variant="ghost" type="button" onclick={close} disabled={isSaving}
+				>{m.common_cancel()}</Button
+			>
 			<Button type="submit" disabled={isSaving || !isDirty}>
-				{isSaving ? 'Saving...' : 'Save'}
+				{isSaving ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</form>

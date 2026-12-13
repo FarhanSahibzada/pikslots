@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import ServiceRow from '../../service-row.svelte';
 	import type { PublicService, PublicServiceGroup } from '../../types';
 
@@ -26,20 +27,22 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-lg font-semibold">Select a {label || 'service'}</h2>
+	<h2 class="text-lg font-semibold">
+		{label ? m.public_select_custom({ label }) : m.public_select_service()}
+	</h2>
 
 	{#if unavailable}
 		<div class="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-500">
-			Online Booking isn't available at the moment - please try again later.
+			{m.public_unavailable()}
 		</div>
 	{:else if memberHasNoServices}
 		<div class="flex flex-col items-center justify-center gap-3 py-16 text-center">
-			<h2 class="text-lg font-semibold">No Service Available</h2>
+			<h2 class="text-lg font-semibold">{m.public_no_service_title()}</h2>
 			<p class="text-sm text-muted-foreground">
-				{memberName} doesn't offer any services at the moment.
+				{m.public_member_no_services({ name: memberName ?? '' })}
 			</p>
 			<p class="text-xs text-muted-foreground/80">
-				Please check back later or choose a different team member.
+				{m.public_choose_other_member()}
 			</p>
 		</div>
 	{:else}

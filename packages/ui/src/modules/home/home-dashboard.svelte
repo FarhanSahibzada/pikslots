@@ -13,6 +13,8 @@
 	import { formatCost } from '$utils/format-time-duration';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
+	import { m } from '$lib/paraglide/messages';
+	import { formatInTimeZone } from '$lib/i18n/locale';
 
 	const PAST_DAYS = 7;
 	const UPCOMING_DAYS = 7;
@@ -80,7 +82,7 @@
 		days.map((date) => ({
 			date,
 			key: date.toString(),
-			weekday: formatIsoInTimezone(toIso(date), timezone, 'ccccc'),
+			weekday: formatInTimeZone(toIso(date), timezone, { weekday: 'narrow' }),
 			count: bookings.filter((b) => dayKey(b.bookingStartTime) === date.toString()).length
 		}))
 	);
@@ -88,42 +90,53 @@
 
 	const customerName = (id: string) => {
 		const customer = customersQuery.data?.find((c) => c.id === id);
-		return customer ? `${customer.firstName} ${customer.lastName}` : 'Customer';
+		return customer
+			? `${customer.firstName} ${customer.lastName}`
+			: m.dashboard_customer_fallback();
 	};
 
 	function relativeDay(iso: string): string {
 		const key = dayKey(iso);
-		if (key === todayKey) return 'Today';
-		if (key === todayDate.add({ days: 1 }).toString()) return 'Tomorrow';
-		return formatIsoInTimezone(iso, timezone, 'ccc d MMM');
+		if (key === todayKey) return m.common_today();
+		if (key === todayDate.add({ days: 1 }).toString()) return m.common_tomorrow();
+		return formatInTimeZone(
+			iso,
+			timezone,
+			{ weekday: 'short', day: 'numeric', month: 'short' },
+			'en-GB'
+		);
 	}
 
 	const isLoading = $derived(bookingsQuery.isPending);
 
 	const stats = $derived([
 		{
-			label: "Today's appointments",
+			label: m.dashboard_stat_today_label(),
 			value: String(todaysBookings.length),
-			hint: todaysBookings.length ? 'Your day is lined up' : 'A quiet day so far',
+			hint: todaysBookings.length
+				? m.dashboard_stat_today_hint_busy()
+				: m.dashboard_stat_today_hint_quiet(),
 			icon: CalendarCheck
 		},
 		{
-			label: 'Booked next 7 days',
+			label: m.dashboard_stat_week_label(),
 			value: String(nextWeekBookings.length),
 			hint:
-				valueBooked > 0 ? `${formatCost(valueBooked, currency)} in bookings` : 'No bookings yet',
+				valueBooked > 0
+					? m.dashboard_stat_week_hint_value({ amount: formatCost(valueBooked, currency) })
+					: m.dashboard_stat_week_hint_empty(),
 			icon: CalendarClock
 		},
 		{
-			label: 'Hours booked',
+			label: m.dashboard_stat_hours_label(),
 			value: (minutesBooked / 60).toFixed(minutesBooked % 60 === 0 ? 0 : 1),
-			hint: 'Scheduled over the next 7 days',
+			hint: m.dashboard_stat_hours_hint(),
 			icon: Clock
 		},
 		{
-			label: 'Customers',
+			label: m.nav_customers(),
 			value: customersQuery.data ? String(customersQuery.data.length) : '—',
-			hint: 'In your customer list',
+			hint: m.dashboard_stat_customers_hint(),
 			icon: UsersRound
 		}
 	]);
@@ -161,8 +174,8 @@
 <section class="grid grid-cols-1 gap-4 px-4 lg:grid-cols-5 lg:px-6">
 	<Card.Root class="lg:col-span-3">
 		<Card.Header>
-			<Card.Title>Bookings by day</Card.Title>
-			<Card.Description>The last 7 days and the week ahead</Card.Description>
+			<Card.Title>{m.dashboard_chart_title()}</Card.Title>
+			<Card.Description>{m.dashboard_chart_description()}</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-1">
 			<div class="flex min-h-48 flex-1 items-end gap-1 sm:gap-2">
@@ -174,7 +187,7 @@
 							{day.count || ''}
 						</span>
 						<div
-							title="{day.count} booking{day.count === 1 ? '' : 's'}"
+							title={m.dashboard_bookings_count({ count: day.count })}
 							class="w-full transition-all duration-500 {isToday
 								? 'bg-primary dark:bg-chart-2'
 								: isPast
@@ -198,8 +211,8 @@
 
 	<Card.Root class="lg:col-span-2">
 		<Card.Header>
-			<Card.Title>Up next</Card.Title>
-			<Card.Description>Your upcoming appointments</Card.Description>
+			<Card.Title>{m.dashboard_up_next_title()}</Card.Title>
+			<Card.Description>{m.dashboard_up_next_description()}</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-1 flex-col">
 			{#if isLoading}
@@ -216,13 +229,13 @@
 						<CalendarCheck class="size-6" />
 					</span>
 					<div>
-						<p class="text-sm font-medium">Nothing booked yet</p>
+						<p class="text-sm font-medium">{m.dashboard_empty_title()}</p>
 						<p class="text-xs text-muted-foreground">
-							New bookings will show up here the moment they land.
+							{m.dashboard_empty_description()}
 						</p>
 					</div>
 					<Button size="sm" variant="outline" onclick={() => goto(resolve('/home/bookings'))}>
-						Open calendar
+						{m.dashboard_open_calendar()}
 					</Button>
 				</div>
 			{:else}
@@ -241,7 +254,10 @@
 							</div>
 							<div class="shrink-0 text-right">
 								<p class="text-sm font-medium tabular-nums">
-									{formatIsoInTimezone(booking.bookingStartTime, timezone, 'h:mm a')}
+									{formatInTimeZone(booking.bookingStartTime, timezone, {
+										hour: 'numeric',
+										minute: '2-digit'
+									})}
 								</p>
 								<p class="text-xs text-muted-foreground">{relativeDay(booking.bookingStartTime)}</p>
 							</div>
@@ -254,7 +270,8 @@
 					class="mt-auto self-start px-0"
 					onclick={() => goto(resolve('/home/bookings'))}
 				>
-					View calendar <ArrowRight />
+					{m.dashboard_view_calendar()}
+					<ArrowRight />
 				</Button>
 			{/if}
 		</Card.Content>

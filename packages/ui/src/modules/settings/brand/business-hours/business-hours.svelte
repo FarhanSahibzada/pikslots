@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -15,7 +16,14 @@
 	import type { BaseErrorResponse } from '@pikslots/shared';
 	import type { AxiosError } from 'axios';
 	import { toast } from 'svelte-sonner';
-	import { DAYS, halfHourTimes, fromHHmm, toHHmm } from '$utils/working-hours';
+	import {
+		DAYS,
+		weekdayLabel,
+		halfHourTimes,
+		fromHHmm,
+		toHHmm,
+		timeLabel
+	} from '$utils/working-hours';
 
 	const business = $derived(businessStore.selectedBusiness);
 
@@ -76,12 +84,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Business hours saved successfully.');
+			toast.success(m.brand_hours_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -108,9 +114,9 @@
 	}
 
 	const previewWeekHours = $derived(
-		DAYS.map(({ key, label }) => ({
+		DAYS.map(({ key }) => ({
 			key,
-			label,
+			label: weekdayLabel(key),
 			enabled: days[key].enabled,
 			open: days[key].start,
 			close: days[key].end
@@ -131,7 +137,7 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Business hours</h1>
+		<h1 class="text-base font-semibold">{m.prefs_show_hours()}</h1>
 		<div class="flex items-center gap-2">
 			<Button
 				variant="outline"
@@ -139,10 +145,10 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -152,7 +158,7 @@
 		<!-- Working hours content -->
 		<div class="flex flex-col">
 			<p class="pt-4 pb-2 text-xs text-muted-foreground">
-				What days and hours does your business operate? This determines your business availability.
+				{m.brand_hours_hint()}
 			</p>
 
 			<!-- Days list -->
@@ -169,11 +175,11 @@
 							<!-- Start time -->
 							<Select.Root type="single" bind:value={days[key].start}>
 								<Select.Trigger class="w-28 text-xs">
-									{days[key].start}
+									{timeLabel(days[key].start)}
 								</Select.Trigger>
 								<Select.Content class="max-h-60 overflow-y-auto">
 									{#each times as t (t)}
-										<Select.Item value={t}>{t}</Select.Item>
+										<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 									{/each}
 								</Select.Content>
 							</Select.Root>
@@ -183,11 +189,11 @@
 							<!-- End time -->
 							<Select.Root type="single" bind:value={days[key].end}>
 								<Select.Trigger class="w-28 text-xs">
-									{days[key].end}
+									{timeLabel(days[key].end)}
 								</Select.Trigger>
 								<Select.Content class="max-h-60 overflow-y-auto">
 									{#each times as t (t)}
-										<Select.Item value={t}>{t}</Select.Item>
+										<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 									{/each}
 								</Select.Content>
 							</Select.Root>
@@ -198,7 +204,7 @@
 									variant="ghost"
 									size="icon-sm"
 									onclick={() => copyToAll(key)}
-									title="Copy hours to all days"
+									title={m.brand_hours_copy()}
 									class="ml-auto"
 								>
 									<Copy size={15} />
@@ -206,7 +212,7 @@
 							{/if}
 						{:else}
 							<span class="ml-auto rounded-md bg-muted px-3 py-1 text-xs text-muted-foreground">
-								Day off
+								{m.brand_day_off()}
 							</span>
 						{/if}
 					</div>

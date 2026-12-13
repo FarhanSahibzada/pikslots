@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
@@ -133,7 +135,7 @@
 				if (form.valid) {
 					const service = services.find((s) => s.id === form.data.serviceId);
 					if (!service || !businessId) {
-						toast.error('Please refresh the website and try again');
+						toast.error(m.common_refresh_and_retry());
 						return;
 					}
 
@@ -227,7 +229,7 @@
 
 	/** Formats a DateValue into a human-readable date string (e.g. "Mon, 12 Oct 2026"). */
 	function formatDate(value: DateValue) {
-		return value.toDate(getLocalTimeZone()).toLocaleDateString('en-GB', {
+		return value.toDate(getLocalTimeZone()).toLocaleDateString(intlLocale('en-GB'), {
 			weekday: 'short',
 			day: 'numeric',
 			month: 'short',
@@ -251,7 +253,7 @@
 		if (registerMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-user'] });
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-customer'] });
-			toast.success('Booking created successfully');
+			toast.success(m.bookings_created());
 			open = false;
 			resetForm();
 			registerMutation.reset();
@@ -260,7 +262,7 @@
 		if (registerMutation.isError) {
 			const error = registerMutation.error;
 			if (axios.isAxiosError(error)) {
-				toast.error(error?.response?.data?.message ?? 'Failed to create booking');
+				toast.error(error?.response?.data?.message ?? m.bookings_create_failed());
 			}
 		}
 	});
@@ -309,15 +311,17 @@
 	<Dialog.Content class="flex max-h-[92svh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl">
 		<DialogHeading
 			icon={CalendarPlus}
-			title="New appointment"
-			description="Pick a service, a time and a customer. Done in seconds."
+			title={m.bookings_new_title()}
+			description={m.bookings_new_description()}
 		/>
 
 		<form method="POST" use:enhance class="flex min-h-0 flex-1 flex-col">
 			<Tabs.Root bind:value={bookingType} class="flex min-h-0 w-full flex-1 flex-col gap-0">
 				<div class="flex items-center justify-between gap-2 px-5 pt-3">
 					<Tabs.List variant="line" class="justify-start px-0">
-						<Tabs.Trigger value="service" class="cursor-pointer">Service</Tabs.Trigger>
+						<Tabs.Trigger value="service" class="cursor-pointer"
+							>{m.bookings_service()}</Tabs.Trigger
+						>
 						<!-- <Tabs.Trigger value="class">Classes</Tabs.Trigger> -->
 					</Tabs.List>
 					<LabelPicker bind:value={selectedLabel} invalid={labelError} />
@@ -334,7 +338,7 @@
 									style="background-color: {selectedService?.colorCode ||
 										'var(--muted-foreground)'}"
 								></span>
-								Service <span class="text-destructive">*</span>
+								{m.bookings_service()} <span class="text-destructive">*</span>
 							</FieldLabel>
 							<Select.Root type="single" bind:value={$form.serviceId} bind:open={serviceSelectOpen}>
 								<Select.Trigger
@@ -342,12 +346,12 @@
 									disabled={services.length === 0}
 									aria-invalid={$errors.serviceId ? true : undefined}
 								>
-									{$form.serviceId ? selectedService?.title : 'Select a service'}
+									{$form.serviceId ? selectedService?.title : m.bookings_select_service()}
 								</Select.Trigger>
 								<Select.Content>
 									{#if services.length === 0}
 										<Select.Item disabled value="No service available"
-											>No services available</Select.Item
+											>{m.bookings_no_services()}</Select.Item
 										>
 									{:else}
 										{#each services as service (service.id)}
@@ -374,7 +378,7 @@
 						{#if selectedService}
 							<div class="grid grid-cols-2 gap-3">
 								<Field>
-									<FieldLabel>Price</FieldLabel>
+									<FieldLabel>{m.bookings_price()}</FieldLabel>
 									<InputGroup.Root>
 										<InputGroup.Addon>
 											<InputGroup.Text>{businessCurrency || '$'}</InputGroup.Text>
@@ -389,7 +393,7 @@
 									</InputGroup.Root>
 								</Field>
 								<Field>
-									<FieldLabel>Duration</FieldLabel>
+									<FieldLabel>{m.bookings_duration()}</FieldLabel>
 									<div class="flex">
 										<InputGroup.Root class="min-w-0 flex-1">
 											<InputGroup.Addon><Clock /></InputGroup.Addon>
@@ -405,11 +409,11 @@
 										</InputGroup.Root>
 										<Select.Root type="single" bind:value={durationUnit}>
 											<Select.Trigger class="w-18 shrink-0 border-l-0">
-												{durationUnit === 'mins' ? 'Mins' : 'Hrs'}
+												{durationUnit === 'mins' ? m.duration_unit_mins() : m.duration_unit_hrs()}
 											</Select.Trigger>
 											<Select.Content>
-												<Select.Item value="mins">Mins</Select.Item>
-												<Select.Item value="hrs">Hrs</Select.Item>
+												<Select.Item value="mins">{m.duration_unit_mins()}</Select.Item>
+												<Select.Item value="hrs">{m.duration_unit_hrs()}</Select.Item>
 											</Select.Content>
 										</Select.Root>
 									</div>
@@ -419,7 +423,8 @@
 
 						<Field>
 							<FieldLabel class="flex items-center gap-1.5">
-								<CalendarDays class="size-3.5" /> Date &amp; time
+								<CalendarDays class="size-3.5" />
+								{m.bookings_date_time()}
 								<span class="text-destructive">*</span>
 							</FieldLabel>
 							<Popover.Root bind:open={bookingDateOpen}>
@@ -462,7 +467,8 @@
 
 						<Field>
 							<FieldLabel class="flex items-center gap-1.5">
-								<UserRound class="size-3.5" /> Customer <span class="text-destructive">*</span>
+								<UserRound class="size-3.5" />
+								{m.bookings_customer()} <span class="text-destructive">*</span>
 							</FieldLabel>
 							<CustomerSearch
 								{businessId}
@@ -475,12 +481,13 @@
 
 						<Field>
 							<FieldLabel class="flex items-center gap-1.5">
-								<MessageSquare class="size-3.5" /> Notes
-								<span class="font-normal text-muted-foreground">(optional)</span>
+								<MessageSquare class="size-3.5" />
+								{m.bookings_notes()}
+								<span class="font-normal text-muted-foreground">{m.common_optional()}</span>
 							</FieldLabel>
 							<Textarea
 								class="min-h-20 resize-none"
-								placeholder="Anything to remember for this appointment..."
+								placeholder={m.bookings_notes_placeholder()}
 								bind:value={bookingNotes}
 							/>
 						</Field>
@@ -609,9 +616,9 @@
 						: 'hidden sm:block'}"
 				>
 					{#if labelError && !selectedLabel.trim()}
-						<span class="text-destructive">Please add a label before booking</span>
+						<span class="text-destructive">{m.bookings_label_required_create()}</span>
 					{:else}
-						<span class="text-destructive">*</span> Required
+						<span class="text-destructive">*</span> {m.common_required()}
 					{/if}
 				</p>
 				<div class="flex gap-2">
@@ -622,7 +629,7 @@
 						onclick={() => (open = false)}
 						disabled={registerMutation.isPending}
 					>
-						Cancel
+						{m.common_cancel()}
 					</Button>
 					{#if bookingType === 'service'}
 						<Button
@@ -639,13 +646,13 @@
 							disabled={registerMutation.isPending}
 						>
 							{#if registerMutation.isPending}
-								<LoaderCircle class="animate-spin" /> Creating...
+								<LoaderCircle class="animate-spin" /> {m.bookings_creating()}
 							{:else}
-								<CalendarPlus /> Create booking
+								<CalendarPlus /> {m.bookings_create()}
 							{/if}
 						</Button>
 					{:else}
-						<Button type="button" disabled>Coming Soon</Button>
+						<Button type="button" disabled>{m.common_coming_soon()}</Button>
 					{/if}
 				</div>
 			</div>

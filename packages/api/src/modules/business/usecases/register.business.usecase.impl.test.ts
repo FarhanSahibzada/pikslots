@@ -120,6 +120,19 @@ describe('RegisterBusinessUseCaseImpl', () => {
       expect(persisted?.status).toBe('pending_setup');
       expect(persisted?.subscriptionStatus).toBe('trialing');
       expect(persisted?.isDeleted).toBe(false);
+      expect(persisted?.locationDetails.language).toBe('en');
+      expect(persisted?.bookingCustomization.language).toBe('en');
+    });
+
+    it('starts the app and the booking page in the language chosen at registration', async () => {
+      const result = await useCase.execute(buildCommand({ language: 'ru' }));
+
+      expect(result.ok).toBe(true);
+      const persisted = BUSINESS_TEST_DATA.find(
+        (b) => b.id === 'mock-generated-id',
+      );
+      expect(persisted?.locationDetails.language).toBe('ru');
+      expect(persisted?.bookingCustomization.language).toBe('ru');
     });
   });
 });

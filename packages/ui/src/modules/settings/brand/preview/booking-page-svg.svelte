@@ -1,6 +1,9 @@
 <script lang="ts">
 	import type { BrandButtonShape } from '@pikslots/shared';
+	import { m } from '$lib/paraglide/messages';
+	import { timeLabel, weekdayLabel } from '$utils/working-hours';
 	import {
+		previewLocale,
 		timeZoneLabel,
 		todayKeyIn,
 		type BookingPreviewData,
@@ -10,6 +13,10 @@
 	let { data, device }: { data: BookingPreviewData; device: PreviewDevice } = $props();
 
 	const uid = $props.id();
+
+	// Texts are in the booking page language, like the page this mirrors
+	const locale = $derived(previewLocale(data.language));
+	const t = $derived({ locale });
 
 	// ________theme________________________________________
 	const PALETTES = {
@@ -132,13 +139,14 @@
 	] as const;
 	const HOURS_ROW_H = 26;
 	const todayKey = $derived(todayKeyIn(data.timeZone));
-	const tzLabel = $derived(timeZoneLabel(data.timeZone));
+	const tzLabel = $derived(timeZoneLabel(data.timeZone, locale));
 	const hoursRows = $derived(
 		HOURS_ORDER.map((key) => data.weekHours.find((d) => d.key === key)).filter((d) => !!d)
 	);
 
 	/** "9:00 AM" -> "9 AM", matching the booking page. */
 	function shortTime(label: string): string {
+		if (locale !== 'en') return timeLabel(label, locale);
 		return label.replace(':00 ', ' ');
 	}
 
@@ -212,7 +220,7 @@
 		)
 	);
 
-	const ariaLabel = $derived(`Booking page preview for ${data.name || 'your business'}`);
+	const ariaLabel = $derived(m.preview_aria({ name: data.name || m.preview_your_business() }));
 </script>
 
 <svg
@@ -243,7 +251,7 @@
 	<!-- Nav -->
 	<rect width={W} height={NAV_H} fill={c.bg} />
 	<line x1="0" y1={NAV_H} x2={W} y2={NAV_H} stroke={c.border} />
-	{#each ['Services', 'Team', 'Gallery', 'Reviews'] as tab, i (tab)}
+	{#each [m.public_services({}, t), m.public_team({}, t), m.public_gallery({}, t), m.public_reviews({}, t)] as tab, i (i)}
 		<text
 			x={PAD + i * 92}
 			y={NAV_H / 2 + 5}
@@ -301,7 +309,7 @@
 	{/if}
 
 	<text x={cardX + 24} y={cardRows.name.y} font-size="20" font-weight="700" fill={c.fg}>
-		{data.name || 'Your business name'}
+		{data.name || m.preview_business_name_placeholder()}
 	</text>
 	{#if data.industryLabel}
 		<text x={cardX + 24} y={cardRows.industry.y} font-size="13" fill={c.mutedFg}>
@@ -330,7 +338,7 @@
 		text-anchor="middle"
 		font-size="14"
 		font-weight="600"
-		fill={btnText}>Book now</text
+		fill={btnText}>{m.public_book_now({}, t)}</text
 	>
 
 	<line
@@ -359,7 +367,7 @@
 			stroke={c.border}
 		/>
 		<text x={cardX + 24} y={cardRows.hours.y + 22} font-size="14" font-weight="600" fill={c.fg}>
-			Opening hours
+			{m.public_opening_hours({}, t)}
 		</text>
 		{#each hoursRows as day, i (day.key)}
 			{@const isToday = day.key === todayKey}
@@ -370,7 +378,7 @@
 				<line x1={cardX + 24} y1={rowY} x2={cardX + cardW - 24} y2={rowY} stroke={c.border} />
 			{/if}
 			<text x={cardX + 24} y={rowY + 18} font-size="13" font-weight={weight} fill={color}>
-				{day.label}
+				{weekdayLabel(day.key, locale)}
 			</text>
 			<text
 				x={cardX + cardW - 24}
@@ -380,7 +388,7 @@
 				font-weight={weight}
 				fill={day.enabled ? color : c.mutedFg}
 			>
-				{day.enabled ? `${shortTime(day.open)} - ${shortTime(day.close)}` : 'Closed'}
+				{day.enabled ? `${shortTime(day.open)} - ${shortTime(day.close)}` : m.public_closed({}, t)}
 			</text>
 		{/each}
 		{#if tzLabel}
@@ -391,7 +399,7 @@
 				font-size="11"
 				fill={c.mutedFg}
 			>
-				Time zone ({tzLabel})
+				{m.public_time_zone({ zone: tzLabel }, t)}
 			</text>
 		{/if}
 	{/if}
@@ -415,7 +423,9 @@
 	{/each}
 
 	<!-- Services -->
-	<text x={mainX} y={mainTop + 14} font-size="18" font-weight="700" fill={c.fg}>Services</text>
+	<text x={mainX} y={mainTop + 14} font-size="18" font-weight="700" fill={c.fg}
+		>{m.public_services({}, t)}</text
+	>
 	{#each { length: SERVICE_COUNT } as _, i (i)}
 		{@const rowY = servicesY + i * (SERVICE_ROW_H + 12)}
 		<rect
@@ -443,21 +453,23 @@
 			text-anchor="middle"
 			font-size="13"
 			font-weight="600"
-			fill={btnText}>Book</text
+			fill={btnText}>{m.public_book({}, t)}</text
 		>
 	{/each}
 
 	<!-- Good to know -->
 	<line x1={mainX} y1={goodToKnowY} x2={mainX + mainW} y2={goodToKnowY} stroke={c.border} />
 	<text x={mainX} y={goodToKnowY + 24} font-size="12" font-weight="600" fill={c.mutedFg}>
-		Good to know
+		{m.public_good_to_know({}, t)}
 	</text>
 	<text x={mainX} y={goodToKnowY + 48} font-size="14" fill={c.fg} text-decoration="underline">
-		Booking policy
+		{m.public_booking_policy({}, t)}
 	</text>
 
 	<!-- Gallery -->
-	<text x={mainX} y={galleryTitleY} font-size="18" font-weight="700" fill={c.fg}>Gallery</text>
+	<text x={mainX} y={galleryTitleY} font-size="18" font-weight="700" fill={c.fg}
+		>{m.public_gallery({}, t)}</text
+	>
 	{#each galleryCells as cell, i (i)}
 		<rect x={cell.x} y={cell.y} width={galleryCellW} height={galleryCellH} rx="10" fill={c.muted} />
 		{#if cell.url}

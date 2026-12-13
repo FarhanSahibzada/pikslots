@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -22,12 +23,16 @@
 
 	// ── Sections ───────────────────────────────────────────────────
 	let sections = $state([
-		{ label: 'Book appointment', key: 'bookAppointmentSectionVisible', enabled: true },
-		{ label: 'Book class', key: 'bookClassSectionVisible', enabled: true },
-		{ label: 'About us', key: 'aboutUsSectionVisible', enabled: true },
-		{ label: 'Our team', key: 'ourTeamSectionVisible', enabled: true },
-		{ label: 'Services', key: 'servicesSectionVisible', enabled: true },
-		{ label: 'Classes', key: 'classesSectionVisible', enabled: true }
+		{
+			label: m.prefs_section_book_appointment(),
+			key: 'bookAppointmentSectionVisible',
+			enabled: true
+		},
+		{ label: m.prefs_section_book_class(), key: 'bookClassSectionVisible', enabled: true },
+		{ label: m.prefs_section_about(), key: 'aboutUsSectionVisible', enabled: true },
+		{ label: m.prefs_section_team(), key: 'ourTeamSectionVisible', enabled: true },
+		{ label: m.services_title(), key: 'servicesSectionVisible', enabled: true },
+		{ label: m.services_classes(), key: 'classesSectionVisible', enabled: true }
 	]);
 
 	// ── Booking flow ───────────────────────────────────────────────
@@ -44,10 +49,10 @@
 
 	// ── Contact fields ─────────────────────────────────────────────
 	let contactFields = $state([
-		{ label: 'Name', enabled: true, required: true, locked: true },
-		{ label: 'Phone', enabled: false, required: false, locked: false },
-		{ label: 'Email', enabled: true, required: true, locked: true },
-		{ label: 'Address', enabled: false, required: false, locked: false }
+		{ label: m.prefs_field_name(), enabled: true, required: true, locked: true },
+		{ label: m.prefs_field_phone(), enabled: false, required: false, locked: false },
+		{ label: m.prefs_field_email(), enabled: true, required: true, locked: true },
+		{ label: m.prefs_field_address(), enabled: false, required: false, locked: false }
 	]);
 
 	let customFields = $state<CustomContactField[]>([]);
@@ -61,15 +66,35 @@
 
 			sections = [
 				{
-					label: 'Book appointment',
+					label: m.prefs_section_book_appointment(),
 					key: 'bookAppointmentSectionVisible',
 					enabled: s.bookAppointmentSectionVisible
 				},
-				{ label: 'Book class', key: 'bookClassSectionVisible', enabled: s.bookClassSectionVisible },
-				{ label: 'About us', key: 'aboutUsSectionVisible', enabled: s.aboutUsSectionVisible },
-				{ label: 'Our team', key: 'ourTeamSectionVisible', enabled: s.ourTeamSectionVisible },
-				{ label: 'Services', key: 'servicesSectionVisible', enabled: s.servicesSectionVisible },
-				{ label: 'Classes', key: 'classesSectionVisible', enabled: s.classesSectionVisible }
+				{
+					label: m.prefs_section_book_class(),
+					key: 'bookClassSectionVisible',
+					enabled: s.bookClassSectionVisible
+				},
+				{
+					label: m.prefs_section_about(),
+					key: 'aboutUsSectionVisible',
+					enabled: s.aboutUsSectionVisible
+				},
+				{
+					label: m.prefs_section_team(),
+					key: 'ourTeamSectionVisible',
+					enabled: s.ourTeamSectionVisible
+				},
+				{
+					label: m.services_title(),
+					key: 'servicesSectionVisible',
+					enabled: s.servicesSectionVisible
+				},
+				{
+					label: m.services_classes(),
+					key: 'classesSectionVisible',
+					enabled: s.classesSectionVisible
+				}
 			];
 
 			firstAvailable = s.showFirstAvailable;
@@ -84,11 +109,26 @@
 			bookNewButton = s.showBookNewButton;
 
 			contactFields = [
-				{ label: 'Name', enabled: cf.name.enabled, required: cf.name.required, locked: true },
-				{ label: 'Phone', enabled: cf.phone.enabled, required: cf.phone.required, locked: false },
-				{ label: 'Email', enabled: cf.email.enabled, required: cf.email.required, locked: false },
 				{
-					label: 'Address',
+					label: m.prefs_field_name(),
+					enabled: cf.name.enabled,
+					required: cf.name.required,
+					locked: true
+				},
+				{
+					label: m.prefs_field_phone(),
+					enabled: cf.phone.enabled,
+					required: cf.phone.required,
+					locked: false
+				},
+				{
+					label: m.prefs_field_email(),
+					enabled: cf.email.enabled,
+					required: cf.email.required,
+					locked: false
+				},
+				{
+					label: m.prefs_field_address(),
 					enabled: cf.address.enabled,
 					required: cf.address.required,
 					locked: false
@@ -147,12 +187,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Booking setup saved successfully.');
+			toast.success(m.prefs_setup_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -201,23 +239,21 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Booking preferences</h1>
+		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 
 	<div class="flex w-full max-w-3xl flex-col gap-6 px-4 py-4 sm:px-6">
 		<!-- Booking setup heading -->
-		<h2 class="text-sm font-semibold">Booking setup</h2>
+		<h2 class="text-sm font-semibold">{m.prefs_setup_title()}</h2>
 
 		<!-- Sections -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Sections</span>
-				<span class="text-xs text-muted-foreground"
-					>What sections will be visible to your Booking Page visitors?</span
-				>
+				<span class="text-xs font-medium">{m.prefs_sections()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_sections_hint()}</span>
 			</div>
 			<div class="flex flex-col gap-2.5">
 				{#if business === null}
@@ -241,10 +277,8 @@
 		<!-- Booking flow -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Booking flow</span>
-				<span class="text-xs text-muted-foreground"
-					>Streamline the scheduling experience to fill your calendar faster.</span
-				>
+				<span class="text-xs font-medium">{m.prefs_flow()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_flow_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-2.5">
@@ -259,14 +293,14 @@
 					<!-- First available appointment
 					<!-- <div class="flex items-center gap-3">
 						<Switch bind:checked={firstAvailable} />
-						<span class="text-xs">First available appointment</span>
+						<span class="text-xs">{m.prefs_first_available()}</span>
 						<InfoCircle size={14} class="text-muted-foreground" />
 					</div> -->
 
 					<!-- Skip team members -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={skipTeamMembers} />
-						<span class="text-xs">Skip team members</span>
+						<span class="text-xs">{m.prefs_skip_team()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -277,7 +311,7 @@
                    text-xs text-popover-foreground
                    shadow-md group-hover:block"
 							>
-								This allows customers to book with any available team member.
+								{m.prefs_tip_skip_team()}
 							</div>
 						</div>
 					</div>
@@ -285,14 +319,14 @@
 					<!-- Provide multiple services -->
 					<!-- <div class="flex items-center gap-3">
 						<Switch bind:checked={multipleServices} />
-						<span class="text-xs">Provide multiple services</span>
+						<span class="text-xs">{m.prefs_multiple_services()}</span>
 						<InfoCircle size={14} class="text-muted-foreground" />
 					</div> -->
 
 					<!-- Any team member -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={anyTeamMember} />
-						<span class="text-xs">Any team member</span>
+						<span class="text-xs">{m.prefs_any_member()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -303,7 +337,7 @@
 					   text-xs text-popover-foreground
 					   shadow-md group-hover:block"
 							>
-								This allows customers to pick any team member for their booking.
+								{m.prefs_tip_any_member()}
 							</div>
 						</div>
 					</div>
@@ -311,10 +345,10 @@
 					<!-- Customer login + Required -->
 					<!-- <div class="flex items-center gap-3">
 						<Switch bind:checked={customerLogin} />
-						<span class="text-xs">Customer login</span>
+						<span class="text-xs">{m.prefs_customer_login()}</span>
 						<InfoCircle size={14} class="text-muted-foreground" />
 						<div class="ml-auto flex items-center gap-2">
-							<span class="text-xs text-muted-foreground">Required</span>
+							<span class="text-xs text-muted-foreground">{m.prefs_required()}</span>
 							<Switch bind:checked={customerLoginRequired} disabled={!customerLogin} />
 						</div>
 					</div> -->
@@ -322,7 +356,7 @@
 					<!-- Accordion view -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={accordionView} />
-						<span class="text-xs">Accordion view</span>
+						<span class="text-xs">{m.prefs_accordion()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -333,7 +367,7 @@
 					   text-xs text-popover-foreground
 					   shadow-md group-hover:block"
 							>
-								Shows booking steps in an accordion layout for a compact experience.
+								{m.prefs_tip_accordion()}
 							</div>
 						</div>
 					</div>
@@ -341,7 +375,7 @@
 					<!-- Allow online rescheduling -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={allowRescheduling} />
-						<span class="text-xs">Allow online rescheduling</span>
+						<span class="text-xs">{m.prefs_allow_reschedule()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -352,7 +386,7 @@
 					   text-xs text-popover-foreground
 					   shadow-md group-hover:block"
 							>
-								This lets customers reschedule their existing bookings online.
+								{m.prefs_tip_reschedule()}
 							</div>
 						</div>
 					</div>
@@ -360,7 +394,7 @@
 					<!-- Allow online cancellations -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={allowCancellations} />
-						<span class="text-xs">Allow online cancellations</span>
+						<span class="text-xs">{m.prefs_allow_cancel()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -371,7 +405,7 @@
 					   text-xs text-popover-foreground
 					   shadow-md group-hover:block"
 							>
-								This lets customers cancel their existing bookings online.
+								{m.prefs_tip_cancel()}
 							</div>
 						</div>
 					</div>
@@ -379,7 +413,7 @@
 					<!-- 'Book new appointment' button -->
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={bookNewButton} />
-						<span class="text-xs">'Book new appointment' button</span>
+						<span class="text-xs">{m.prefs_book_new_button()}</span>
 						<div class="group relative">
 							<InfoCircle size={14} class="cursor-help text-muted-foreground" />
 
@@ -390,7 +424,7 @@
 					   text-xs text-popover-foreground
 					   shadow-md group-hover:block"
 							>
-								This shows a button for customers to book a new appointment after completing one.
+								{m.prefs_tip_book_new()}
 							</div>
 						</div>
 					</div>
@@ -401,10 +435,8 @@
 		<!-- Contact fields -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Contact fields</span>
-				<span class="text-xs text-muted-foreground"
-					>What form fields will display when customers book online?</span
-				>
+				<span class="text-xs font-medium">{m.prefs_contact_fields()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_contact_fields_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-2.5">
@@ -427,7 +459,7 @@
 								>{field.label}</span
 							>
 							<div class="mr-9 ml-auto flex items-center gap-2">
-								<span class="text-xs text-muted-foreground">Required</span>
+								<span class="text-xs text-muted-foreground">{m.prefs_required()}</span>
 								<Switch
 									bind:checked={field.required}
 									disabled={!field.enabled || field.locked}
@@ -444,7 +476,7 @@
 								<Input
 									type="text"
 									bind:value={field.label}
-									placeholder="Field label"
+									placeholder={m.prefs_field_label_placeholder()}
 									class="h-8 w-48 text-xs"
 									onblur={() => (editingFieldIndex = null)}
 									onkeydown={(e) => {
@@ -457,11 +489,11 @@
 									class="cursor-pointer text-xs"
 									onclick={() => (editingFieldIndex = i)}
 								>
-									{field.label || 'Add Field....'}
+									{field.label || m.prefs_field_placeholder()}
 								</button>
 							{/if}
 							<div class="ml-auto flex items-center gap-2">
-								<span class="text-xs text-muted-foreground">Required</span>
+								<span class="text-xs text-muted-foreground">{m.prefs_required()}</span>
 								<Switch
 									bind:checked={field.required}
 									disabled={!field.enabled}
@@ -472,7 +504,7 @@
 									size="icon"
 									class="h-7 w-7 text-muted-foreground hover:text-destructive "
 									onclick={() => removeCustomField(i)}
-									aria-label="Remove field"
+									aria-label={m.prefs_remove_field()}
 								>
 									<Trash size={14} />
 								</Button>
@@ -488,7 +520,7 @@
 				onclick={addCustomField}
 			>
 				<Plus size={14} />
-				Add field
+				{m.prefs_add_field()}
 			</Button>
 		</div>
 	</div>

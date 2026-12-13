@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Popover from '$lib/components/ui/popover/index.js';
 	import * as Command from '$lib/components/ui/command/index.js';
 	import Check from '@tabler/icons-svelte/icons/check';
@@ -13,9 +14,9 @@
 		options,
 		value,
 		onSelect,
-		placeholder = 'Select',
-		searchPlaceholder = 'Search...',
-		emptyText = 'No results found.',
+		placeholder = m.common_select(),
+		searchPlaceholder = m.common_search_ellipsis(),
+		emptyText = m.common_no_results(),
 		disabled = false,
 		allowCustom = false
 	}: {
@@ -82,7 +83,7 @@
 				<Command.Group>
 					{#if showCustom}
 						<Command.Item value={`custom:${search}`} onSelect={() => select(search.trim())}>
-							Use "{search.trim()}"
+							{m.common_use_value({ value: search.trim() })}
 						</Command.Item>
 					{/if}
 					{#each filtered as option (option.value)}

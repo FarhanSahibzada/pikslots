@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { weekdayLabel, timeLabel, type WeekdayKey } from '$utils/working-hours';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -30,7 +32,7 @@
 	$effect(() => {
 		if (!userWorkingHours) return;
 		days = WEEKDAYS.map((day) => ({
-			label: day.charAt(0).toUpperCase() + day.slice(1),
+			label: weekdayLabel(day as WeekdayKey),
 			enabled: userWorkingHours[day].enabled,
 			start: fromHHmm(userWorkingHours[day].openTime),
 			end: fromHHmm(userWorkingHours[day].closeTime)
@@ -55,7 +57,7 @@
 	function reset() {
 		if (!userWorkingHours) return;
 		days = WEEKDAYS.map((day) => ({
-			label: day.charAt(0).toUpperCase() + day.slice(1),
+			label: weekdayLabel(day as WeekdayKey),
 			enabled: userWorkingHours[day].enabled,
 			start: fromHHmm(userWorkingHours[day].openTime),
 			end: fromHHmm(userWorkingHours[day].closeTime)
@@ -77,13 +79,13 @@
 			)
 		} as Parameters<typeof workingHoursMutation.mutateAsync>[0]);
 		await queryClient.invalidateQueries({ queryKey: ['users-inside-business'] });
-		toast.success('Working hours updated successfully');
+		toast.success(m.working_hours_updated());
 	}
 </script>
 
 <div class="flex w-full max-w-3xl flex-col px-4 sm:px-6">
 	<p class="pt-4 pb-2 text-xs text-muted-foreground">
-		What days and hours does this member operate? This determines their availability.
+		{m.working_hours_member_hint()}
 	</p>
 	<div class="flex flex-col divide-y divide-border/90">
 		{#each days as day, i (day.label)}
@@ -94,11 +96,11 @@
 				{#if day.enabled}
 					<Select.Root type="single" bind:value={day.start} disabled={readonly}>
 						<Select.Trigger class="w-28 text-xs">
-							{day.start}
+							{timeLabel(day.start)}
 						</Select.Trigger>
 						<Select.Content class="max-h-60 overflow-y-auto">
 							{#each halfHourTimes as t (t)}
-								<Select.Item value={t}>{t}</Select.Item>
+								<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 							{/each}
 						</Select.Content>
 					</Select.Root>
@@ -107,11 +109,11 @@
 
 					<Select.Root type="single" bind:value={day.end} disabled={readonly}>
 						<Select.Trigger class="w-28 text-xs">
-							{day.end}
+							{timeLabel(day.end)}
 						</Select.Trigger>
 						<Select.Content class="max-h-60 overflow-y-auto">
 							{#each halfHourTimes as t (t)}
-								<Select.Item value={t}>{t}</Select.Item>
+								<Select.Item value={t}>{timeLabel(t)}</Select.Item>
 							{/each}
 						</Select.Content>
 					</Select.Root>
@@ -121,7 +123,7 @@
 							variant="ghost"
 							size="icon-sm"
 							onclick={() => copyToAll(i)}
-							title="Copy hours to all days"
+							title={m.brand_hours_copy()}
 							class="ml-auto"
 						>
 							<Copy size={15} />
@@ -129,7 +131,7 @@
 					{/if}
 				{:else}
 					<span class="ml-auto rounded-md bg-muted px-3 py-1 text-xs text-muted-foreground">
-						Day off
+						{m.brand_day_off()}
 					</span>
 				{/if}
 			</div>
@@ -144,14 +146,14 @@
 				onclick={reset}
 				disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button
 				class="cursor-pointer"
 				onclick={save}
 				disabled={!isWorkingHoursDirty || workingHoursMutation.isPending}
 			>
-				{workingHoursMutation.isPending ? 'Saving…' : 'Save'}
+				{workingHoursMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	{/if}

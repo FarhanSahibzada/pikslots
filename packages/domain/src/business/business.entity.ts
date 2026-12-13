@@ -83,6 +83,8 @@ export interface CreateBusinessInput {
   name: string;
   industry: BusinessIndustry;
   defaultTimeZone: string;
+  /** Starting language of both the app and the booking page; English when omitted */
+  language?: string;
   createdBy: string;
 }
 
@@ -132,7 +134,7 @@ export class Business {
         country: '',
         currency: 'USD',
         timeZone: input.defaultTimeZone ?? 'UTC',
-        language: 'en',
+        language: input.language ?? 'en',
       },
       bookingPolicies: {
         leadTime: { unit: 'days', value: 0 },
@@ -168,7 +170,7 @@ export class Business {
         customFields: [],
       },
       bookingCustomization: {
-        language: 'en',
+        language: input.language ?? 'en',
         timeFormat: '12 hours',
         weekStartsOn: 'monday',
         showBookAnotherAppointmentButton: true,

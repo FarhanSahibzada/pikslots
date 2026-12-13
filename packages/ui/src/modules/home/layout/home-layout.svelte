@@ -14,6 +14,8 @@
 	import { getBusinessByIdQueryOptions } from '../../api/business/get.business.by.id.query';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { businessStore } from '$stores/business.svelte';
+	import { syncLocaleWithBusiness } from '$lib/i18n/locale';
+	import { m } from '$lib/paraglide/messages';
 
 	let { children } = $props();
 	// The session carries the active business for every role; for platform owners it is the
@@ -29,6 +31,13 @@
 		if (!authStore.isInitializing && !authStore.isAuthenticated) goto(resolve('/login'));
 
 		if (businessFindByIdQuery.data) businessStore.setSelectedBusiness(businessFindByIdQuery.data);
+	});
+
+	// The business decides the app language; covers the initial load, switching business and
+	// saving a new language in General settings
+	$effect(() => {
+		const language = businessStore.selectedBusiness?.locationDetails.language;
+		if (language) syncLocaleWithBusiness(language);
 	});
 
 	let wasInSettings = false;
@@ -64,7 +73,7 @@
 		{/if}
 		<Sheet.Root bind:open={settingsStore.mobileOpen}>
 			<Sheet.Content side="left" class="w-72 p-0 md:hidden">
-				<Sheet.Title class="sr-only">Settings menu</Sheet.Title>
+				<Sheet.Title class="sr-only">{m.settings_menu_title()}</Sheet.Title>
 				<SettingsSidebar inSheet />
 			</Sheet.Content>
 		</Sheet.Root>

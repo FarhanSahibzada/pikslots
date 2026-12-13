@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { businessStore } from '../../../core/store/business.svelte';
@@ -42,12 +43,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Notification customization saved successfully.');
+			toast.success(m.notif_settings_customization_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -71,7 +70,7 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Notifications</h1>
+		<h1 class="text-base font-semibold">{m.notifications_title()}</h1>
 		<div class="flex items-center gap-2">
 			<Button
 				variant="outline"
@@ -79,27 +78,27 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
 
 	<div class="flex w-full max-w-3xl flex-col gap-4 px-4 py-4 sm:px-6">
-		<h2 class="text-sm font-semibold">Customization</h2>
+		<h2 class="text-sm font-semibold">{m.notif_settings_customization_title()}</h2>
 
 		<div class="flex flex-col gap-3">
-			<span class="text-xs font-medium">Emails</span>
+			<span class="text-xs font-medium">{m.notif_settings_emails()}</span>
 
 			<div class="flex flex-col gap-1">
-				<span class="text-xs text-muted-foreground">Sender name</span>
+				<span class="text-xs text-muted-foreground">{m.notif_settings_sender_name()}</span>
 				<Input bind:value={senderName} class="text-xs" />
 			</div>
 
 			<div class="flex flex-col gap-1">
-				<span class="text-xs text-muted-foreground">Email signature</span>
+				<span class="text-xs text-muted-foreground">{m.notif_settings_signature()}</span>
 				<textarea
 					bind:value={emailSignature}
 					rows={4}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
@@ -38,19 +39,19 @@
 	});
 
 	const leadTimeUnits: { value: TimeUnit; label: string }[] = [
-		{ value: 'minutes', label: 'Minutes' },
-		{ value: 'hours', label: 'Hours' }
+		{ value: 'minutes', label: m.unit_minutes() },
+		{ value: 'hours', label: m.unit_hours() }
 	];
 	const windowUnits: { value: TimeUnit; label: string }[] = [
-		{ value: 'days', label: 'Days' },
-		{ value: 'weeks', label: 'Weeks' },
-		{ value: 'months', label: 'Months' }
+		{ value: 'days', label: m.unit_days() },
+		{ value: 'weeks', label: m.unit_weeks() },
+		{ value: 'months', label: m.unit_months() }
 	];
 	const cancellationUnits: { value: TimeUnit | 'none'; label: string }[] = [
-		{ value: 'none', label: 'any time' },
-		{ value: 'minutes', label: 'Minutes' },
-		{ value: 'hours', label: 'Hours' },
-		{ value: 'days', label: 'Days' }
+		{ value: 'none', label: m.unit_any_time() },
+		{ value: 'minutes', label: m.unit_minutes() },
+		{ value: 'hours', label: m.unit_hours() },
+		{ value: 'days', label: m.unit_days() }
 	];
 
 	$effect(() => {
@@ -98,12 +99,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Booking policies saved successfully.');
+			toast.success(m.prefs_policies_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -126,15 +125,15 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Booking preferences</h1>
+		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 
 	<div class="flex w-full max-w-3xl flex-col gap-2 px-4 py-4 sm:px-6">
 		<!-- Booking policies section -->
-		<h2 class="mb-1 text-sm font-semibold">Booking policies</h2>
+		<h2 class="mb-1 text-sm font-semibold">{m.prefs_policies_title()}</h2>
 
 		<div class="flex flex-col gap-0">
 			<!-- Lead time -->
@@ -142,10 +141,8 @@
 				class="flex flex-col gap-3 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
 			>
 				<div class="flex flex-col gap-0.5">
-					<span class="text-xs font-medium">Lead time</span>
-					<span class="text-xs text-muted-foreground"
-						>How much notice do you require before an appointment?</span
-					>
+					<span class="text-xs font-medium">{m.prefs_lead_time()}</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_lead_time_hint()}</span>
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					{#if business === null}
@@ -172,10 +169,8 @@
 				class="flex flex-col gap-3 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
 			>
 				<div class="flex flex-col gap-0.5">
-					<span class="text-xs font-medium">Scheduling window</span>
-					<span class="text-xs text-muted-foreground"
-						>How far in advance can customers schedule an appointment?</span
-					>
+					<span class="text-xs font-medium">{m.prefs_window()}</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_window_hint()}</span>
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					{#if business === null}
@@ -229,10 +224,8 @@
 				class="flex flex-col gap-3 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
 			>
 				<div class="flex flex-col gap-0.5">
-					<span class="text-xs font-medium">Cancellation policy</span>
-					<span class="text-xs text-muted-foreground"
-						>How soon before an appointment can customers reschedule or cancel?</span
-					>
+					<span class="text-xs font-medium">{m.prefs_cancellation()}</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_cancellation_hint()}</span>
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					{#if business === null}
@@ -265,10 +258,9 @@
 			<!-- Booking policy text -->
 			<div class="flex flex-col gap-2.5 py-2.5">
 				<div class="flex flex-col gap-0.5">
-					<span class="text-xs font-medium">Booking policy</span>
+					<span class="text-xs font-medium">{m.prefs_policy()}</span>
 					<span class="text-xs text-muted-foreground">
-						Share need-to-know details — about amending bookings, refunds and more — before
-						customers confirm their bookings.
+						{m.prefs_policy_hint()}
 					</span>
 				</div>
 				{#if business === null}
@@ -276,7 +268,7 @@
 				{:else}
 					<textarea
 						bind:value={bookingPolicyText}
-						placeholder="Type your policy or share a link"
+						placeholder={m.prefs_policy_placeholder()}
 						rows={4}
 						class="w-full resize-none rounded-md border border-input bg-background px-3 py-2 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
 					></textarea>
@@ -292,10 +284,8 @@
 						/>
 					{/if}
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Add policy to home</span>
-						<span class="text-xs text-muted-foreground"
-							>Display your booking policy at the top of your Booking Page to draw extra attention.</span
-						>
+						<span class="text-xs font-medium">{m.prefs_policy_home()}</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_policy_home_hint()}</span>
 					</div>
 				</div>
 			</div>

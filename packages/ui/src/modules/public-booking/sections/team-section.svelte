@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import ChevronRight from '@tabler/icons-svelte/icons/chevron-right';
 	import type { PublicTeamMember } from '../types';
@@ -19,7 +20,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-lg font-bold">{label || 'Team Member'}</h2>
+	<h2 class="text-lg font-bold">{label || m.public_team_member()}</h2>
 
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
 		{#each teamMembers as member (member.id)}

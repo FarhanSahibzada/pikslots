@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { formatDuration } from '$utils/format-time-duration';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
@@ -31,13 +33,6 @@
 	let dialogSearch = $state('');
 
 	let selectedIds = $state(new Set<string>());
-
-	function formatDuration(mins: number): string {
-		if (mins < 60) return `${mins} mins`;
-		const h = Math.floor(mins / 60);
-		const m = mins % 60;
-		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
-	}
 
 	function openDialog() {
 		selectedIds = new Set((userServicesQuery.data ?? []).map((s) => s.id));
@@ -96,24 +91,24 @@
 				queryKey: ['service-user-assignments', 'by-user', userId]
 			});
 
-			toast.success('Services updated');
+			toast.success(m.team_services_updated());
 			dialogOpen = false;
 		} catch {
-			toast.error('Failed to update services');
+			toast.error(m.team_services_update_failed());
 		}
 	}
 </script>
 
 <div class="flex flex-col px-6 pt-4">
 	<Button variant="outline" size="sm" class="w-fit cursor-pointer" onclick={openDialog}>
-		Manage services
+		{m.team_services_manage()}
 	</Button>
 
 	<div class="mt-4 flex flex-col">
 		{#if userServicesQuery.isPending}
-			<p class="py-3 text-xs text-muted-foreground">Loading...</p>
+			<p class="py-3 text-xs text-muted-foreground">{m.common_loading()}</p>
 		{:else if (userServicesQuery.data ?? []).length === 0}
-			<p class="py-3 text-xs text-muted-foreground">No services configured.</p>
+			<p class="py-3 text-xs text-muted-foreground">{m.team_no_services()}</p>
 		{:else}
 			{#each userServicesQuery.data ?? [] as service (service.id)}
 				<div
@@ -138,7 +133,7 @@
 <Dialog.Root bind:open={dialogOpen}>
 	<Dialog.Content class="max-w-sm">
 		<Dialog.Header>
-			<Dialog.Title>Services</Dialog.Title>
+			<Dialog.Title>{m.services_title()}</Dialog.Title>
 		</Dialog.Header>
 
 		<div class="flex flex-col gap-3">
@@ -147,13 +142,15 @@
 					size={14}
 					class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
 				/>
-				<Input bind:value={dialogSearch} placeholder="Search" class="pl-8 text-xs" />
+				<Input bind:value={dialogSearch} placeholder={m.common_search()} class="pl-8 text-xs" />
 			</div>
 
 			<div class="flex items-center justify-between">
 				<div class="flex items-center gap-2">
 					<Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} id="select-all" />
-					<label for="select-all" class="cursor-pointer text-sm font-medium">Select all</label>
+					<label for="select-all" class="cursor-pointer text-sm font-medium"
+						>{m.common_select_all()}</label
+					>
 				</div>
 				<span class="text-xs text-muted-foreground">
 					{selectedIds.size}/{allServicesQuery.data?.length ?? 0}
@@ -162,7 +159,7 @@
 
 			<div class="flex max-h-72 flex-col gap-2 overflow-y-auto">
 				{#if allServicesQuery.isPending}
-					<p class="text-xs text-muted-foreground">Loading...</p>
+					<p class="text-xs text-muted-foreground">{m.common_loading()}</p>
 				{:else}
 					{#each filteredServices as service (service.id)}
 						<div
@@ -190,9 +187,9 @@
 		</div>
 
 		<Dialog.Footer>
-			<Button variant="ghost" onclick={() => (dialogOpen = false)}>Cancel</Button>
+			<Button variant="ghost" onclick={() => (dialogOpen = false)}>{m.common_cancel()}</Button>
 			<Button onclick={handleUpdate} disabled={isPending}>
-				{isPending ? 'Updating...' : 'Update'}
+				{isPending ? m.common_updating() : m.common_update()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import ChevronRight from '@tabler/icons-svelte/icons/chevron-right';
 	import Users from '@tabler/icons-svelte/icons/users';
@@ -24,10 +25,12 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<h2 class="text-lg font-semibold">Select a {label || 'team member'}</h2>
+	<h2 class="text-lg font-semibold">
+		{label ? m.public_select_custom({ label }) : m.public_select_member()}
+	</h2>
 	{#if unavailable}
 		<div class="rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-500">
-			Online Booking isn't available at the moment - please try again later.
+			{m.public_unavailable()}
 		</div>
 	{:else}
 		<div class="flex flex-col gap-2">
@@ -40,7 +43,7 @@
 					<div class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
 						<Users size={16} class="text-muted-foreground" />
 					</div>
-					<span class="text-sm font-medium">Any available team member</span>
+					<span class="text-sm font-medium">{m.public_any_member()}</span>
 					<ChevronRight size={16} class="ml-auto shrink-0 text-muted-foreground" />
 				</button>
 			{/if}

@@ -18,12 +18,15 @@
 	import { settingsStore } from '$stores/settings.svelte.js';
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import { authStore } from '$stores/auth.svelte';
+	import { m } from '$lib/paraglide/messages';
 
 	let { inSheet = false }: { inSheet?: boolean } = $props();
 
 	type SubItem = { roles?: UserRole[]; label: string; href: ResolvedPathname };
 
 	type MenuItem = {
+		// Stable key for list rendering and the open/closed state; labels are translated
+		id: string;
 		label: string;
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		icon: any;
@@ -46,33 +49,54 @@
 			items: [
 				currentUserRole?.role === 'Standard' || currentUserRole?.role === 'Enhanced'
 					? {
-							label: 'Your brand',
+							id: 'brand',
+							label: m.settings_your_brand(),
 							icon: BuildingStore,
 							href: resolve('/home/settings/your-brand')
 						}
 					: {
-							label: 'Your brand',
+							id: 'brand',
+							label: m.settings_your_brand(),
 							icon: BuildingStore,
 							activePrefix: '/home/settings/brand',
 							roles: privilegedRoles,
 							children: [
-								{ label: 'Brand details', href: resolve('/home/settings/brand/brand-details') },
-								{ label: 'Appearance', href: resolve('/home/settings/brand/appearance') },
-								{ label: 'Contact details', href: resolve('/home/settings/brand/contact') },
-								{ label: 'Location', href: resolve('/home/settings/brand/location') },
-								{ label: 'Business Hours', href: resolve('/home/settings/brand/business-hours') },
-								{ label: 'Your links', href: resolve('/home/settings/brand/links') }
+								{
+									label: m.settings_brand_details(),
+									href: resolve('/home/settings/brand/brand-details')
+								},
+								{
+									label: m.settings_appearance(),
+									href: resolve('/home/settings/brand/appearance')
+								},
+								{
+									label: m.settings_contact_details(),
+									href: resolve('/home/settings/brand/contact')
+								},
+								{ label: m.settings_location(), href: resolve('/home/settings/brand/location') },
+								{
+									label: m.settings_business_hours(),
+									href: resolve('/home/settings/brand/business-hours')
+								},
+								{ label: m.settings_your_links(), href: resolve('/home/settings/brand/links') }
 							]
 						},
-				{ label: 'Your profile', icon: User, href: resolve('/home/settings/profile') },
 				{
-					label: 'Your team',
+					id: 'profile',
+					label: m.settings_your_profile(),
+					icon: User,
+					href: resolve('/home/settings/profile')
+				},
+				{
+					id: 'team',
+					label: m.settings_your_team(),
 					icon: Users,
 					href: resolve('/home/settings/team'),
 					roles: privilegedRoles
 				},
 				{
-					label: 'General',
+					id: 'general',
+					label: m.settings_general(),
 					icon: AdjustmentsHorizontal,
 					href: resolve('/home/settings/general'),
 					roles: privilegedRoles
@@ -80,28 +104,29 @@
 			]
 		},
 		{
-			label: 'Manage',
+			label: m.nav_manage(),
 			items: [
 				{
-					label: 'Booking preferences',
+					id: 'booking-preferences',
+					label: m.settings_booking_preferences(),
 					icon: CalendarCog,
 					activePrefix: '/home/settings/booking-preferences',
 					roles: privilegedRoles,
 					children: [
 						{
-							label: 'Booking policies',
+							label: m.settings_booking_policies(),
 							href: resolve('/home/settings/booking-preferences/booking-policies')
 						},
 						{
-							label: 'Booking setup',
+							label: m.settings_booking_setup(),
 							href: resolve('/home/settings/booking-preferences/booking-setup')
 						},
 						{
-							label: 'Customization',
+							label: m.settings_customization(),
 							href: resolve('/home/settings/booking-preferences/customization')
 						},
 						{
-							label: 'Booking page visibility',
+							label: m.settings_booking_page_visibility(),
 							href: resolve('/home/settings/booking-preferences/booking-page-visibility')
 						}
 					]
@@ -135,33 +160,35 @@
 				// },
 				// { label: 'Billing', icon: CreditCard, href: '#', roles: privilegedRoles },
 				{
-					label: 'Notifications',
+					id: 'notifications',
+					label: m.nav_notifications(),
 					icon: Bell,
 					activePrefix: '/home/settings/notifications',
 					children: [
 						{
-							label: 'Your notifications',
+							label: m.settings_your_notifications(),
 							href: resolve('/home/settings/notifications/your-notifications')
 						},
 						{
 							roles: privilegedRoles,
-							label: 'Team notifications',
+							label: m.settings_team_notifications(),
 							href: resolve('/home/settings/notifications/team-notifications')
 						},
 						{
 							roles: privilegedRoles,
-							label: 'Customer notifications',
+							label: m.settings_customer_notifications(),
 							href: resolve('/home/settings/notifications/customer-notifications')
 						},
 						{
 							roles: privilegedRoles,
-							label: 'Customization',
+							label: m.settings_customization(),
 							href: resolve('/home/settings/notifications/customization')
 						}
 					]
 				},
 				{
-					label: 'Activity Logs',
+					id: 'logs',
+					label: m.settings_activity_logs(),
 					icon: Logs,
 					href: resolve('/home/settings/logs'),
 					roles: privilegedRoles
@@ -177,19 +204,19 @@
 	]);
 
 	let openState = $state<Record<string, boolean>>({
-		'Your brand': $page.url.pathname.startsWith('/home/settings/brand'),
-		'Booking preferences': $page.url.pathname.startsWith('/home/settings/booking-preferences'),
-		Payments: $page.url.pathname.startsWith('/home/settings/payments'),
-		Notifications: $page.url.pathname.startsWith('/home/settings/notifications')
+		brand: $page.url.pathname.startsWith('/home/settings/brand'),
+		'booking-preferences': $page.url.pathname.startsWith('/home/settings/booking-preferences'),
+		payments: $page.url.pathname.startsWith('/home/settings/payments'),
+		notifications: $page.url.pathname.startsWith('/home/settings/notifications')
 	});
 
 	$effect(() => {
 		const path = $page.url.pathname;
-		if (path.startsWith('/home/settings/brand')) openState['Your brand'] = true;
+		if (path.startsWith('/home/settings/brand')) openState['brand'] = true;
 		if (path.startsWith('/home/settings/booking-preferences'))
-			openState['Booking preferences'] = true;
-		if (path.startsWith('/home/settings/payments')) openState['Payments'] = true;
-		if (path.startsWith('/home/settings/notifications')) openState['Notifications'] = true;
+			openState['booking-preferences'] = true;
+		if (path.startsWith('/home/settings/payments')) openState['payments'] = true;
+		if (path.startsWith('/home/settings/notifications')) openState['notifications'] = true;
 	});
 
 	function isItemActive(item: MenuItem): boolean {
@@ -231,33 +258,33 @@
 				<LayoutSidebarLeftCollapse size={18} />
 			</button>
 		{/if}
-		<span class="text-sm font-semibold">Settings</span>
+		<span class="text-sm font-semibold">{m.nav_settings()}</span>
 	</div>
 
 	<ScrollArea class="min-h-0 flex-1">
 		<div class="flex flex-col gap-1 py-2">
-			{#each filteredMenuGroups as group (group.label ?? '__default')}
+			{#each filteredMenuGroups as group, groupIndex (groupIndex)}
 				<Sidebar.Group>
 					{#if group.label}
 						<Sidebar.GroupLabel>{group.label}</Sidebar.GroupLabel>
 					{/if}
 					<Sidebar.Menu>
-						{#each group.items as item (item.label)}
+						{#each group.items as item (item.id)}
 							<Sidebar.MenuItem>
 								{#if item.children}
 									<Sidebar.MenuButton
 										isActive={isItemActive(item)}
-										onclick={() => (openState[item.label] = !openState[item.label])}
+										onclick={() => (openState[item.id] = !openState[item.id])}
 									>
 										<item.icon />
 										<span>{item.label}</span>
 										<ChevronDown
-											class="ml-auto transition-transform duration-200 {openState[item.label]
+											class="ml-auto transition-transform duration-200 {openState[item.id]
 												? 'rotate-180'
 												: ''}"
 										/>
 									</Sidebar.MenuButton>
-									{#if openState[item.label]}
+									{#if openState[item.id]}
 										<Sidebar.MenuSub>
 											{#each item.children.filter(isItemAllowed) as sub (sub.href)}
 												<Sidebar.MenuSubItem>

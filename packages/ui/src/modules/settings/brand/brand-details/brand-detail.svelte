@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -11,6 +12,7 @@
 	import { businessStore } from '../../../core/store/business.svelte';
 	import BrandCompletionBadge from '../brand-completion-badge.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
+	import { industryLabel } from '../preview/booking-preview.types';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessBrandDetails } from '../../../api/business/update.business.brand.details.mutation';
 	import type {
@@ -26,16 +28,16 @@
 	import type { PikslotErrorResponse } from '../../../api/common/common-models';
 
 	const INDUSTRIES: { value: BusinessIndustry; label: string }[] = [
-		{ value: 'salon_and_beauty', label: 'Salon & Beauty' },
-		{ value: 'health_and_wellness', label: 'Health & Wellness' },
-		{ value: 'fitness', label: 'Fitness' },
-		{ value: 'medical', label: 'Medical' },
-		{ value: 'education', label: 'Education' },
-		{ value: 'legal', label: 'Legal' },
-		{ value: 'financial', label: 'Financial' },
-		{ value: 'hospitality', label: 'Hospitality' },
-		{ value: 'retail', label: 'Retail' },
-		{ value: 'other', label: 'Other' }
+		{ value: 'salon_and_beauty', label: m.brand_industry_salon_and_beauty() },
+		{ value: 'health_and_wellness', label: m.brand_industry_health_and_wellness() },
+		{ value: 'fitness', label: m.brand_industry_fitness() },
+		{ value: 'medical', label: m.brand_industry_medical() },
+		{ value: 'education', label: m.brand_industry_education() },
+		{ value: 'legal', label: m.brand_industry_legal() },
+		{ value: 'financial', label: m.brand_industry_financial() },
+		{ value: 'hospitality', label: m.brand_industry_hospitality() },
+		{ value: 'retail', label: m.brand_industry_retail() },
+		{ value: 'other', label: m.brand_industry_other() }
 	];
 
 	const business = $derived(businessStore.selectedBusiness);
@@ -89,12 +91,10 @@
 			logoFile = null;
 
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Brand details saved successfully.');
+			toast.success(m.brand_details_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -120,11 +120,11 @@
 		if (!file) return;
 
 		if (!ACCEPTED_TYPES.includes(file.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -145,11 +145,11 @@
 		if (!file) return;
 
 		if (!ACCEPTED_TYPES.includes(file.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 
@@ -223,7 +223,7 @@
 		} catch (error) {
 			const axiosError = error as AxiosError<PikslotErrorResponse>;
 
-			toast.error(axiosError.response?.data?.message ?? 'Failed to save. Please try again.');
+			toast.error(axiosError.response?.data?.message ?? m.common_save_failed());
 		}
 	}
 </script>
@@ -232,7 +232,7 @@
 	bind:open={bannerDialogOpen}
 	bind:previewUrl={bannerPreview}
 	initialFile={bannerFile}
-	title="Banner Image"
+	title={m.brand_banner_title()}
 	onSave={bannerOnSave}
 	onClose={() => (bannerFile = null)}
 />
@@ -241,7 +241,7 @@
 	bind:open={logoDialogOpen}
 	bind:previewUrl={logoPreview}
 	initialFile={logoFile}
-	title="Brand Logo"
+	title={m.brand_logo_title()}
 	onSave={logoOnSave}
 	onClose={() => (logoFile = null)}
 />
@@ -250,7 +250,7 @@
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 			<BrandCompletionBadge {business} />
 		</div>
 		<Button
@@ -260,7 +260,7 @@
 			disabled={!isDirty || isSaving}
 			data-testid="save-btn"
 		>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 </div>
@@ -271,7 +271,7 @@
 	<div class="flex flex-col gap-8">
 		<!-- Brand details section -->
 		<section class="flex flex-col gap-5">
-			<h2 class="text-xs font-semibold">Brand details</h2>
+			<h2 class="text-xs font-semibold">{m.brand_details()}</h2>
 
 			<!-- Banner upload -->
 			{#if bannerPreview}
@@ -283,7 +283,7 @@
 				>
 					<img
 						src={bannerPreview}
-						alt="Banner preview"
+						alt={m.brand_banner_alt()}
 						class="h-full w-full rounded-lg border object-cover opacity-100 hover:opacity-60"
 					/>
 				</Button>
@@ -304,7 +304,7 @@
 				>
 					<img
 						src={business.brandDetail.bannerImageUrl}
-						alt="Banner preview"
+						alt={m.brand_banner_alt()}
 						class="h-full w-full rounded-lg border object-cover opacity-100 hover:opacity-60"
 					/>
 				</Button>
@@ -333,7 +333,7 @@
 					/>
 					<Button variant="outline" size="sm" onclick={() => bannerInput?.click()}>
 						<Upload size={14} />
-						Upload banner image
+						{m.brand_upload_banner()}
 					</Button>
 				</div>
 			{/if}
@@ -345,22 +345,20 @@
 				{:else if logoPreview}
 					<img
 						src={logoPreview}
-						alt="Logo preview"
+						alt={m.brand_logo_alt()}
 						class="size-16 rounded-full border object-cover"
 					/>
 				{:else}
 					<Avatar.Root class="size-16 rounded-full border">
-						<Avatar.Image src={business?.brandDetail.brandLogoUrl ?? ''} alt="Brand logo" />
+						<Avatar.Image src={business?.brandDetail.brandLogoUrl ?? ''} alt={m.brand_logo()} />
 						<Avatar.Fallback class="rounded-full bg-muted">
 							<Photo size={20} class="text-muted-foreground" />
 						</Avatar.Fallback>
 					</Avatar.Root>
 				{/if}
 				<div class="flex flex-col gap-1">
-					<span class="text-xs font-medium">Brand logo</span>
-					<span class="text-xs text-muted-foreground"
-						>Select a 200 × 200 px image, up to 10 MB in size</span
-					>
+					<span class="text-xs font-medium">{m.brand_logo_title()}</span>
+					<span class="text-xs text-muted-foreground">{m.brand_logo_hint()}</span>
 					<input
 						bind:this={logoInput}
 						type="file"
@@ -371,21 +369,21 @@
 					/>
 					<Button variant="outline" size="sm" class="mt-1 w-fit" onclick={() => logoInput.click()}>
 						<Upload size={14} />
-						Upload logo
+						{m.brand_upload_logo()}
 					</Button>
 				</div>
 			</div>
 
 			<!-- Business name -->
 			<div class="flex flex-col gap-2">
-				<Label for="business-name">Business name</Label>
+				<Label for="business-name">{m.brand_business_name()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
 					<Input
 						id="business-name"
 						bind:value={businessName}
-						placeholder="Your business name"
+						placeholder={m.brand_business_name_placeholder()}
 						data-testid="business-name"
 					/>
 				{/if}
@@ -393,7 +391,7 @@
 
 			<!-- Booking page URL -->
 			<div class="flex flex-col gap-2">
-				<Label for="booking-url">Your Booking Page URL</Label>
+				<Label for="booking-url">{m.brand_booking_url()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
@@ -416,13 +414,14 @@
 
 			<!-- Industry -->
 			<div class="flex flex-col gap-2">
-				<Label>Industry</Label>
+				<Label>{m.brand_industry()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
 					<Select.Root type="single" bind:value={selectedIndustry}>
 						<Select.Trigger class="w-full" data-testid="industry-select">
-							{INDUSTRIES.find((i) => i.value === selectedIndustry)?.label ?? 'Select an industry'}
+							{INDUSTRIES.find((i) => i.value === selectedIndustry)?.label ??
+								m.brand_select_industry()}
 						</Select.Trigger>
 						<Select.Content>
 							{#each INDUSTRIES as industry (industry.value)}
@@ -435,14 +434,14 @@
 
 			<!-- About -->
 			<div class="flex flex-col gap-2">
-				<Label for="about">About</Label>
+				<Label for="about">{m.brand_about()}</Label>
 				{#if business === null}
 					<Skeleton class="h-24 w-full rounded-md" />
 				{:else}
 					<textarea
 						id="about"
 						bind:value={about}
-						placeholder="Tell the world about your brand"
+						placeholder={m.brand_about_placeholder()}
 						rows={4}
 						class="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-xs outline-none placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
 						data-testid="about"
@@ -459,7 +458,9 @@
 			name: businessName,
 			slug: bookingUrl,
 			about,
-			industryLabel: INDUSTRIES.find((i) => i.value === selectedIndustry)?.label ?? '',
+			industryLabel: selectedIndustry
+				? industryLabel(selectedIndustry, business?.bookingCustomization.language)
+				: '',
 			bannerUrl: bannerPreview,
 			logoUrl: logoPreview
 		}}

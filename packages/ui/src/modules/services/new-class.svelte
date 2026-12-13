@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -35,12 +36,15 @@
 	// ── Schema ───────────────────────────────────────────────────────────────────
 
 	const RegisterClassSchema = z.object({
-		title: z.string().min(1, 'Title is required').max(255, 'Title is too long'),
+		title: z
+			.string()
+			.min(1, { error: () => m.services_validation_title_required() })
+			.max(255, { error: () => m.services_validation_title_long() }),
 		description: z.string().default(''),
-		durationInMins: z.coerce.number().min(1, 'Duration must be at least 1 minute'),
-		seats: z.coerce.number().min(1, 'At least 1 seat is required'),
+		durationInMins: z.coerce.number().min(1, { error: () => m.services_validation_duration() }),
+		seats: z.coerce.number().min(1, { error: () => m.services_validation_seats() }),
 		cost: z.coerce.number().min(0).default(0),
-		businessId: z.string().min(1, 'No business selected'),
+		businessId: z.string().min(1, { error: () => m.services_validation_no_business() }),
 		isHiddenFromBookingPage: z.boolean().default(false)
 	});
 
@@ -88,11 +92,13 @@
 
 	$effect(() => {
 		if (registerMutation.isSuccess) {
-			toast.success('Class created successfully');
+			toast.success(m.services_class_created());
 			goto(resolve('/home/services'));
 		}
 		if (registerMutation.isError) {
-			toast.error(registerMutation.error?.response?.data?.message ?? 'Failed to create class');
+			toast.error(
+				registerMutation.error?.response?.data?.message ?? m.services_class_create_failed()
+			);
 			registerMutation.reset();
 		}
 	});
@@ -141,20 +147,22 @@
 			<button
 				type="button"
 				onclick={onBack}
-				aria-label="Back"
+				aria-label={m.common_back()}
 				class="flex size-8 shrink-0 items-center justify-center border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 			>
 				<ArrowLeft size={18} />
 			</button>
 			<div class="min-w-0">
-				<h1 class="truncate text-base leading-tight font-semibold">New class</h1>
+				<h1 class="truncate text-base leading-tight font-semibold">
+					{m.services_new_class_title()}
+				</h1>
 				<p class="hidden truncate text-xs text-muted-foreground sm:block">
-					Set up a group session customers can join
+					{m.services_new_class_subtitle()}
 				</p>
 			</div>
 		</div>
 		<Button type="submit" size="sm" disabled={!canCreate || registerMutation.isPending}>
-			{registerMutation.isPending ? 'Creating...' : 'Create'}
+			{registerMutation.isPending ? m.common_creating() : m.common_create()}
 		</Button>
 	</div>
 
@@ -163,8 +171,8 @@
 		<div class="mx-auto flex w-full max-w-3xl flex-col gap-6">
 			<!-- Class details heading -->
 			<div>
-				<h3 class="text-base font-semibold">Class details</h3>
-				<p class="text-xs text-muted-foreground">What customers see when they join</p>
+				<h3 class="text-base font-semibold">{m.services_class_details()}</h3>
+				<p class="text-xs text-muted-foreground">{m.services_class_details_hint()}</p>
 			</div>
 
 			<!-- Image upload -->
@@ -173,19 +181,19 @@
 					class="flex size-24 shrink-0 items-center justify-center overflow-hidden border border-dashed bg-muted/50"
 				>
 					{#if imagePreview}
-						<img src={imagePreview} alt="Class" class="h-full w-full object-cover" />
+						<img src={imagePreview} alt={m.services_class()} class="h-full w-full object-cover" />
 					{:else}
 						<Photo size={24} class="text-muted-foreground" />
 					{/if}
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="text-sm font-medium">Class image</span>
-					<span class="text-xs text-muted-foreground">Up to 5 MB in size</span>
+					<span class="text-sm font-medium">{m.services_class_image()}</span>
+					<span class="text-xs text-muted-foreground">{m.services_image_size()}</span>
 					<label>
 						<input type="file" accept="image/*" class="hidden" onchange={handleImageChange} />
 						<Button variant="outline" size="sm" class="mt-1 cursor-pointer gap-2" tabindex={-1}>
 							<Upload size={14} />
-							Upload
+							{m.common_upload()}
 						</Button>
 					</label>
 				</div>
@@ -194,11 +202,11 @@
 			<FieldGroup>
 				<!-- Title -->
 				<Field>
-					<Label for="title">Title <span class="text-destructive">*</span></Label>
+					<Label for="title">{m.common_title()} <span class="text-destructive">*</span></Label>
 					<Input
 						id="title"
 						bind:value={$form.title}
-						placeholder="For example, &quot;Morning Yoga&quot;"
+						placeholder={m.services_class_title_placeholder()}
 						class="focus-visible:ring-primary"
 					/>
 					<FieldError errors={$errors.title?.map((e) => ({ message: e }))} />
@@ -206,11 +214,11 @@
 
 				<!-- Description -->
 				<Field>
-					<Label for="description">Description</Label>
+					<Label for="description">{m.common_description()}</Label>
 					<textarea
 						id="description"
 						bind:value={$form.description}
-						placeholder="Describe your class to Booking Page visitors"
+						placeholder={m.services_class_description_placeholder()}
 						class="flex min-h-24 w-full border border-input bg-transparent px-2.5 py-2 text-xs transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
 					></textarea>
 				</Field>
@@ -219,19 +227,21 @@
 				<div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
 					<!-- Duration -->
 					<Field class="flex-1">
-						<Label for="duration">Duration <span class="text-destructive">*</span></Label>
+						<Label for="duration"
+							>{m.services_duration()} <span class="text-destructive">*</span></Label
+						>
 						<div class="relative">
 							<Input
 								id="duration"
 								type="number"
 								min="1"
 								bind:value={$form.durationInMins}
-								placeholder="Enter duration"
+								placeholder={m.services_duration_placeholder()}
 								class="[appearance:textfield] pr-12 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 							/>
 							<span
 								class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground"
-								>mins</span
+								>{m.common_mins()}</span
 							>
 						</div>
 						<FieldError errors={$errors.durationInMins?.map((e) => ({ message: e }))} />
@@ -239,13 +249,13 @@
 
 					<!-- Seats -->
 					<Field class="flex-1">
-						<Label for="seats">Seats <span class="text-destructive">*</span></Label>
+						<Label for="seats">{m.services_seats()} <span class="text-destructive">*</span></Label>
 						<Input
 							id="seats"
 							type="number"
 							min="1"
 							bind:value={$form.seats}
-							placeholder="Enter seats"
+							placeholder={m.services_seats_placeholder()}
 							class="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 						/>
 						<FieldError errors={$errors.seats?.map((e) => ({ message: e }))} />
@@ -253,7 +263,7 @@
 
 					<!-- Cost -->
 					<Field class="flex-1">
-						<Label for="cost">Cost</Label>
+						<Label for="cost">{m.services_cost()}</Label>
 						<div class="relative">
 							<span
 								class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted-foreground"
@@ -264,7 +274,7 @@
 								type="number"
 								min="0"
 								bind:value={$form.cost}
-								placeholder="Enter cost"
+								placeholder={m.services_cost_placeholder()}
 								class="[appearance:textfield] pl-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 							/>
 						</div>
@@ -275,7 +285,7 @@
 
 			<!-- Class groups combobox -->
 			<div class="flex flex-col gap-1.5">
-				<Label>Class Groups</Label>
+				<Label>{m.services_class_groups_label()}</Label>
 				<Popover.Root bind:open={groupComboOpen}>
 					<Popover.Trigger>
 						{#snippet child({ props })}
@@ -290,7 +300,7 @@
 										: ''}"
 								>
 									{#if selectedGroupIds.size === 0}
-										Select class groups
+										{m.services_select_class_groups()}
 									{:else}
 										{classGroups
 											.filter((g) => selectedGroupIds.has(g.id))
@@ -304,9 +314,9 @@
 					</Popover.Trigger>
 					<Popover.Content class="w-64 p-0" align="start">
 						<Command.Root>
-							<Command.Input placeholder="Search groups..." />
+							<Command.Input placeholder={m.services_search_groups()} />
 							<Command.List>
-								<Command.Empty>No groups found.</Command.Empty>
+								<Command.Empty>{m.services_no_groups()}</Command.Empty>
 								<Command.Group>
 									{#each classGroups as group (group.id)}
 										<Command.Item value={group.name} onSelect={() => toggleGroup(group.id)}>
@@ -330,10 +340,10 @@
 			<div class="flex items-center gap-3 border bg-muted/30 p-4">
 				<Switch id="hidden" bind:checked={$form.isHiddenFromBookingPage} />
 				<div class="flex flex-col">
-					<Label for="hidden" class="cursor-pointer text-sm font-medium">Set to hidden</Label>
-					<span class="text-xs text-muted-foreground"
-						>When set to hidden, a class is not visible on your Booking Page.</span
+					<Label for="hidden" class="cursor-pointer text-sm font-medium"
+						>{m.services_set_hidden()}</Label
 					>
+					<span class="text-xs text-muted-foreground">{m.services_hidden_class_hint()}</span>
 				</div>
 			</div>
 		</div>

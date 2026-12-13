@@ -5,11 +5,13 @@ import {
   IsString,
   ValidateNested,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
-import type {
-  BusinessIndustry,
-  OnboardingCompleteInput,
-  UserRole,
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  SUPPORTED_LANGUAGES,
+  type BusinessIndustry,
+  type OnboardingCompleteInput,
+  type SupportedLanguage,
+  type UserRole,
 } from '@pikslots/shared';
 import {
   PikSlotsEmailValidation,
@@ -89,6 +91,11 @@ export class OnboardingBusinessDto {
   @ApiProperty({ example: 'America/New_York' })
   @PikSlotsTimezoneValidation()
   defaultTimeZone: string;
+
+  @ApiPropertyOptional({ enum: SUPPORTED_LANGUAGES, default: 'en' })
+  @IsOptional()
+  @PikSlotsEnumValidation([...SUPPORTED_LANGUAGES])
+  language?: SupportedLanguage;
 }
 
 export class CompleteOnboardingDto implements OnboardingCompleteInput {

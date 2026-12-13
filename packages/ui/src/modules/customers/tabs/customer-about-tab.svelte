@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { countryLabel } from '../utils/countries';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import BuildingStore from '@tabler/icons-svelte/icons/building-store';
@@ -26,7 +28,7 @@
 	};
 
 	function formatAddress(c: FullCustomerModel): string | null {
-		const parts = [c.address, c.city, c.state, c.country].filter(Boolean);
+		const parts = [c.address, c.city, c.state, countryLabel(c.country)].filter(Boolean);
 		if (!parts.length) return null;
 		const base = parts.join(', ');
 		return c.zipCode ? `${base} - ${c.zipCode}` : base;
@@ -34,7 +36,7 @@
 
 	function copyToClipboard(text: string) {
 		navigator.clipboard.writeText(text);
-		toast.success('Copied to clipboard');
+		toast.success(m.common_copied());
 	}
 </script>
 
@@ -50,7 +52,7 @@
 				class="text-sm text-primary underline underline-offset-2"
 				onclick={() => goto(`/home/customers/${customer.id}/edit`)}
 			>
-				Add phone
+				{m.customers_add_phone()}
 			</button>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{/if}

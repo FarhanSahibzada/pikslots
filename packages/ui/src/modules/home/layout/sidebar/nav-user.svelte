@@ -16,6 +16,7 @@
 	import { disconnectSocket } from '$lib/realtime/socket';
 	import type { UserRole } from '@pikslots/shared';
 	import { toast } from 'svelte-sonner';
+	import { m } from '$lib/paraglide/messages';
 
 	const userProfileQuery = createQuery(() => getUserProfileQueryOptions());
 	const currentUserRole = $derived(authStore.getPayloadData());
@@ -28,7 +29,7 @@
 			disconnectSocket();
 			goto(resolve('/login'));
 		} else {
-			toast.error('Failed to logout');
+			toast.error(m.user_menu_logout_failed());
 		}
 
 		// goto(resolve('/login'));
@@ -98,7 +99,7 @@
 					<DropdownMenu.Group>
 						<DropdownMenu.Item onclick={() => goto(resolve('/home/settings/profile'))}>
 							<UserCircleIcon />
-							Profile
+							{m.user_menu_profile()}
 						</DropdownMenu.Item>
 						{#if isItemAllowed(currentUserRole?.role ?? null)}
 							<!-- <DropdownMenu.Item> -->
@@ -110,7 +111,7 @@
 					<DropdownMenu.Separator />
 					<DropdownMenu.Item onclick={logOut}>
 						<LogoutIcon />
-						Log out
+						{m.user_menu_logout()}
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import BrandBackdrop from '$lib/components/brand-backdrop.svelte';
 	import { brandSurfaceClass } from '$lib/brand/brand';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -108,12 +110,12 @@
 			});
 			toast.success(
 				deleted
-					? `${deleted.name.firstName} ${deleted.name.lastName} has been removed from your team`
-					: 'Team member removed'
+					? m.team_removed_named({ name: `${deleted.name.firstName} ${deleted.name.lastName}` })
+					: m.team_removed()
 			);
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to delete team member');
+			toast.error(error.response?.data?.message ?? m.team_delete_failed());
 		}
 	}));
 
@@ -126,12 +128,14 @@
 			});
 			toast.success(
 				restored
-					? `${restored.name.firstName} ${restored.name.lastName} can log in again`
-					: 'Team member unsuspended'
+					? m.team_unsuspended_named({
+							name: `${restored.name.firstName} ${restored.name.lastName}`
+						})
+					: m.team_unsuspended()
 			);
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to unsuspend team member');
+			toast.error(error.response?.data?.message ?? m.team_unsuspend_failed());
 		}
 	}));
 
@@ -142,10 +146,12 @@
 			await queryClient.invalidateQueries({
 				queryKey: ['users-inside-business', businessStore.selectedBusiness?.id ?? '']
 			});
-			toast.success(invited ? `A new invite has been sent to ${invited.email}` : 'Invite resent');
+			toast.success(
+				invited ? m.team_invite_sent_to({ email: invited.email }) : m.team_invite_resent()
+			);
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to resend invite');
+			toast.error(error.response?.data?.message ?? m.team_resend_failed());
 		}
 	}));
 
@@ -179,9 +185,9 @@
 	/>
 	<ConfirmDialog
 		bind:open={deleteMemberOpen}
-		title="Delete {selected.name.firstName} {selected.name.lastName}?"
-		description="They will be removed from your team and signed out of every device. This action cannot be undone."
-		confirmLabel="Delete"
+		title={m.team_delete_title({ name: `${selected.name.firstName} ${selected.name.lastName}` })}
+		description={m.team_delete_description()}
+		confirmLabel={m.common_delete()}
 		loading={deleteMemberMutation.isPending}
 		onConfirm={() => deleteMemberMutation.mutate({ userId: selected.id })}
 	/>
@@ -195,7 +201,7 @@
 			: 'flex'} w-full shrink-0 flex-col overflow-hidden md:flex md:w-64 md:border-r"
 	>
 		<div class="flex items-center justify-between border-b px-4 py-3">
-			<span class="text-sm font-semibold">Your team</span>
+			<span class="text-sm font-semibold">{m.team_title()}</span>
 			<Button
 				size="icon-sm"
 				class="cursor-pointer rounded-full"
@@ -212,14 +218,14 @@
 					size={14}
 					class="absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
 				/>
-				<Input bind:value={search} placeholder="Search" class="pl-8 text-xs" />
+				<Input bind:value={search} placeholder={m.common_search()} class="pl-8 text-xs" />
 			</div>
 		</div>
 
 		<!-- Members -->
 		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
 			{#if usersQuery.isPending}
-				<p class="px-4 py-3 text-xs text-muted-foreground">Loading...</p>
+				<p class="px-4 py-3 text-xs text-muted-foreground">{m.common_loading()}</p>
 			{:else}
 				{#each filtered as member (member.id)}
 					<button
@@ -253,14 +259,16 @@
 								{member.name.firstName}
 								{member.name.lastName}
 							</span>
-							<span class="truncate text-xs text-muted-foreground">{member.role}</span>
+							<span class="truncate text-xs text-muted-foreground">{roleLabel(member.role)}</span>
 						</div>
 						{#if member.id === currentUserId}
-							<Badge variant="secondary" class="shrink-0 text-xs">You</Badge>
+							<Badge variant="secondary" class="shrink-0 text-xs">{m.team_badge_you()}</Badge>
 						{:else if member.status === 'suspended'}
-							<Badge variant="destructive" class="shrink-0 text-xs">Suspended</Badge>
+							<Badge variant="destructive" class="shrink-0 text-xs"
+								>{m.team_status_suspended()}</Badge
+							>
 						{:else if member.status === 'invited'}
-							<Badge variant="outline" class="shrink-0 text-xs">Invited</Badge>
+							<Badge variant="outline" class="shrink-0 text-xs">{m.team_status_invited()}</Badge>
 						{/if}
 					</button>
 				{/each}
@@ -280,7 +288,7 @@
 			onclick={() => (showDetailOnMobile = false)}
 		>
 			<ArrowLeft size={16} />
-			All members
+			{m.team_all_members()}
 		</button>
 		{#if selected}
 			<div class="{brandSurfaceClass} h-20 sm:h-24" aria-hidden="true">
@@ -308,7 +316,7 @@
 					<span class="text-xs text-muted-foreground">@{selected.username}</span>
 					{#if selected.status === 'suspended'}
 						<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-							<Badge variant="destructive" class="text-xs">Suspended</Badge>
+							<Badge variant="destructive" class="text-xs">{m.team_status_suspended()}</Badge>
 							{#if selected.suspendedReason}
 								<span class="text-xs text-muted-foreground">{selected.suspendedReason}</span>
 							{/if}
@@ -316,7 +324,7 @@
 					{:else if selected.status === 'invited'}
 						<div class="mt-1.5 flex flex-wrap items-center gap-1.5">
 							<Badge variant="outline" class="text-xs">
-								{selected.inviteExpired ? 'Invite expired' : 'Invite pending'}
+								{selected.inviteExpired ? m.team_invite_expired() : m.team_invite_pending()}
 							</Badge>
 						</div>
 					{/if}
@@ -326,7 +334,7 @@
 						<Button
 							variant="outline"
 							size="icon-sm"
-							aria-label="Edit profile"
+							aria-label={m.team_edit_profile()}
 							onclick={() => (editMemberOpen = true)}
 						>
 							<Pencil size={16} />
@@ -350,7 +358,7 @@
 										onclick={() => resendInviteMutation.mutate({ userId: selected.id })}
 									>
 										<MailForward size={16} />
-										Resend invite
+										{m.team_resend_invite()}
 									</DropdownMenu.Item>
 								{/if}
 								{#if selected.status === 'suspended'}
@@ -360,7 +368,7 @@
 										onclick={() => unbanMemberMutation.mutate({ userId: selected.id })}
 									>
 										<UserCheck size={16} />
-										Unsuspend member
+										{m.team_unsuspend()}
 									</DropdownMenu.Item>
 								{:else}
 									<DropdownMenu.Item
@@ -368,7 +376,7 @@
 										onclick={() => (suspendMemberOpen = true)}
 									>
 										<Ban size={16} />
-										Suspend member
+										{m.team_suspend_member()}
 									</DropdownMenu.Item>
 								{/if}
 								<DropdownMenu.Item
@@ -376,7 +384,7 @@
 									onclick={() => (deleteMemberOpen = true)}
 								>
 									<Trash size={16} />
-									Delete member
+									{m.team_delete_member()}
 								</DropdownMenu.Item>
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
@@ -393,49 +401,49 @@
 						value="about"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground  "
 					>
-						About
+						{m.team_tab_about()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="integrations"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground "
 					>
-						Integrations
+						{m.team_tab_integrations()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="services"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground "
 					>
-						Services
+						{m.services_title()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="working-hours"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
 					>
-						Working hours
+						{m.team_tab_working_hours()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="breaks"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
 					>
-						Breaks
+						{m.team_tab_breaks()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="time-off"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
 					>
-						Time off
+						{m.team_tab_time_off()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="updates"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
 					>
-						Updates
+						{m.customers_tab_updates()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="sessions"
 						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
 					>
-						Sessions
+						{m.team_tab_sessions()}
 					</Tabs.Trigger>
 				</Tabs.List>
 
@@ -490,7 +498,7 @@
 			</Tabs.Root>
 		{:else}
 			<div class="flex flex-1 items-center justify-center text-xs text-muted-foreground">
-				Select a team member to view details.
+				{m.team_select_prompt()}
 			</div>
 		{/if}
 	</div>

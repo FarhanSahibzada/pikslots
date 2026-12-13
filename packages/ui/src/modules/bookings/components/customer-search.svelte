@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { CircleCheck, LoaderCircle, Search, X } from '@lucide/svelte';
@@ -64,14 +65,14 @@
 		</InputGroup.Addon>
 		<InputGroup.Input
 			type="text"
-			placeholder="Search by name, email or phone..."
+			placeholder={m.bookings_customer_search_placeholder()}
 			aria-invalid={invalid || undefined}
 			bind:value={search}
 			onfocus={onFocus}
 		/>
 		{#if customerId || search.trim().length > 0}
 			<InputGroup.Addon align="inline-end">
-				<InputGroup.Button size="icon-xs" aria-label="Clear customer" onclick={clear}>
+				<InputGroup.Button size="icon-xs" aria-label={m.bookings_customer_clear()} onclick={clear}>
 					<X />
 				</InputGroup.Button>
 			</InputGroup.Addon>
@@ -82,10 +83,13 @@
 		<div class="mt-1 max-h-52 w-full overflow-y-auto border bg-popover shadow-sm">
 			{#if searchQuery.isPending}
 				<div class="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
-					<LoaderCircle class="size-3.5 animate-spin" /> Searching...
+					<LoaderCircle class="size-3.5 animate-spin" />
+					{m.bookings_customer_searching()}
 				</div>
 			{:else if results.length === 0}
-				<div class="px-3 py-2.5 text-xs text-muted-foreground">No customers found</div>
+				<div class="px-3 py-2.5 text-xs text-muted-foreground">
+					{m.bookings_customer_none_found()}
+				</div>
 			{:else}
 				{#each results as customer (customer.id)}
 					<button

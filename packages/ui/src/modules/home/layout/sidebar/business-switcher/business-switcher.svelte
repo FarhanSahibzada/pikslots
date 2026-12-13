@@ -15,6 +15,7 @@
 	import { getAllBusinessesQueryOptions } from '../../../../api/business/get.all.businesses.query';
 	import { switchBusiness } from '../../../../api/user/switch.business.mutation';
 	import type { SessionModel } from '../../../../api/session/models/session-model';
+	import { m } from '$lib/paraglide/messages';
 
 	let newBusinessDialogOpen = $state(false);
 	let callToGetAllBusinesses = $state(false);
@@ -38,7 +39,7 @@
 			queryClient.invalidateQueries();
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to switch business. Please try again.');
+			toast.error(error.response?.data?.message ?? m.business_switcher_switch_failed());
 		}
 	}));
 
@@ -92,7 +93,9 @@
 					side={sidebar.isMobile ? 'bottom' : 'right'}
 					sideOffset={4}
 				>
-					<DropdownMenu.Label class="text-xs text-muted-foreground">Businesses</DropdownMenu.Label>
+					<DropdownMenu.Label class="text-xs text-muted-foreground"
+						>{m.business_switcher_businesses()}</DropdownMenu.Label
+					>
 					{#each businessesQuery.data as business (business.name)}
 						<DropdownMenu.Item
 							onSelect={() => onBusinessChange(business)}
@@ -109,7 +112,7 @@
 								class="ml-auto size-6 shrink-0 cursor-pointer text-muted-foreground hover:text-foreground"
 								variant="ghost"
 								size="icon"
-								title="Edit business"
+								title={m.business_switcher_edit()}
 								onclick={(e) => e.stopPropagation()}
 							></Button>
 						</DropdownMenu.Item>
@@ -119,7 +122,7 @@
 						<div class="flex size-6 items-center justify-center rounded-md border bg-transparent">
 							<PlusIcon class="size-4" />
 						</div>
-						<div class="font-medium text-muted-foreground">New Business</div>
+						<div class="font-medium text-muted-foreground">{m.business_switcher_new()}</div>
 					</DropdownMenu.Item>
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>

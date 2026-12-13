@@ -14,6 +14,9 @@ import { resolve } from '$app/paths';
 import type { ResolvedPathname } from '$app/types';
 import type { UserRole } from '@pikslots/shared';
 import { customerAccess, privilegedRoles } from './search-pages';
+import { m } from '$lib/paraglide/messages';
+
+// Labels are getters so they are translated when read, not when this module is imported
 
 export const navPrimary: {
 	name: string;
@@ -21,12 +24,51 @@ export const navPrimary: {
 	icon: Icon;
 	roles?: UserRole[];
 }[] = [
-	{ name: 'Home', url: resolve('/home'), icon: IconHome },
-	{ name: 'Bookings', url: resolve('/home/bookings'), icon: IconCalendarCheck },
-	{ name: 'Services', url: resolve('/home/services'), icon: Briefcase },
-	{ name: 'Customers', url: resolve('/home/customers'), icon: UserHeart, roles: customerAccess },
-	{ name: 'Payments', url: resolve('/home/payments'), icon: Cash, roles: privilegedRoles },
-	{ name: 'Integrations', url: resolve('/home/integrations'), icon: Puzzle, roles: privilegedRoles }
+	{
+		get name() {
+			return m.nav_home();
+		},
+		url: resolve('/home'),
+		icon: IconHome
+	},
+	{
+		get name() {
+			return m.nav_bookings();
+		},
+		url: resolve('/home/bookings'),
+		icon: IconCalendarCheck
+	},
+	{
+		get name() {
+			return m.nav_services();
+		},
+		url: resolve('/home/services'),
+		icon: Briefcase
+	},
+	{
+		get name() {
+			return m.nav_customers();
+		},
+		url: resolve('/home/customers'),
+		icon: UserHeart,
+		roles: customerAccess
+	},
+	{
+		get name() {
+			return m.nav_payments();
+		},
+		url: resolve('/home/payments'),
+		icon: Cash,
+		roles: privilegedRoles
+	},
+	{
+		get name() {
+			return m.nav_integrations();
+		},
+		url: resolve('/home/integrations'),
+		icon: Puzzle,
+		roles: privilegedRoles
+	}
 ];
 
 export const navSecondary: {
@@ -42,7 +84,9 @@ export const navSecondary: {
 	showTrailingIcon?: () => boolean;
 }[] = [
 	{
-		title: 'Settings',
+		get title() {
+			return m.nav_settings();
+		},
 		url: resolve('/home/settings/brand/brand-details'),
 		icon: SettingsIcon,
 		onclick: () => settingsStore.toggle(),
@@ -50,13 +94,17 @@ export const navSecondary: {
 		showTrailingIcon: () => settingsStore.open
 	},
 	{
-		title: 'Notifications',
+		get title() {
+			return m.nav_notifications();
+		},
 		url: resolve('/home/notifications'),
 		icon: NotificationIcon,
 		badge: () => notificationsStore.unreadCount
 	},
 	{
-		title: 'Search',
+		get title() {
+			return m.nav_search();
+		},
 		url: '#',
 		icon: SearchIcon,
 		onclick: () => searchStore.openSearch(),

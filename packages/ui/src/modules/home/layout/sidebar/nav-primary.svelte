@@ -5,6 +5,7 @@
 	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
 	import { page } from '$app/stores';
 	import { settingsStore } from '$stores/settings.svelte';
+	import { m } from '$lib/paraglide/messages';
 
 	let { items }: { items: { name: string; url: ResolvedPathname; icon: Icon }[] } = $props();
 
@@ -28,9 +29,9 @@
 </script>
 
 <Sidebar.Group class="group-data-[collapsible=icon]:hidden">
-	<Sidebar.GroupLabel>Manage</Sidebar.GroupLabel>
+	<Sidebar.GroupLabel>{m.nav_manage()}</Sidebar.GroupLabel>
 	<Sidebar.Menu>
-		{#each items as item (item.name)}
+		{#each items as item (item.url)}
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton isActive={isActive(item.url)}>
 					{#snippet child({ props })}

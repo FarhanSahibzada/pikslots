@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import Clock from '@tabler/icons-svelte/icons/clock';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
@@ -77,7 +78,7 @@
 	>
 		<img
 			src={logoOrDefault(business.brandDetail.brandLogoUrl)}
-			alt="{business.name} logo"
+			alt={m.public_logo_alt({ name: business.name })}
 			class="size-full object-cover"
 		/>
 	</div>
@@ -92,7 +93,7 @@
 	{#if business.bookingSetup.bookAppointmentSectionVisible}
 		<Button
 			class="mt-5 h-11 w-full rounded-(--brand-radius) bg-(--brand) text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
-			onclick={onBook}>Book now</Button
+			onclick={onBook}>{m.public_book_now()}</Button
 		>
 	{/if}
 
@@ -127,7 +128,7 @@
 						onclick={() => (contactDialogOpen = true)}
 					>
 						<Headset size={16} class="shrink-0 text-muted-foreground" />
-						<span>Contact us</span>
+						<span>{m.public_contact_us()}</span>
 					</button>
 				{/if}
 			{/if}
@@ -153,7 +154,7 @@
 				onclick={() => (hoursExpanded = !hoursExpanded)}
 			>
 				<span class="flex flex-col">
-					<span class="text-sm font-semibold">Opening hours</span>
+					<span class="text-sm font-semibold">{m.public_opening_hours()}</span>
 					<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
 						<Clock size={13} />
 						{status.label}
@@ -186,7 +187,7 @@
 					href={business.businessLinks.Website}
 					target="_blank"
 					rel="noopener noreferrer"
-					title="Website"
+					title={m.public_website()}
 					class="flex size-9 items-center justify-center rounded-full border bg-muted text-foreground hover:bg-accent"
 				>
 					<Chrome size={18} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import BrandBackdrop from '$lib/components/brand-backdrop.svelte';
 	import { brandSurfaceClass, timeQuotes } from '$lib/brand/brand';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -8,14 +9,20 @@
 	import { authStore } from '$stores/auth.svelte';
 	import { getUserProfileQueryOptions } from '../api/user/get.user.profile.query';
 	import { quickActions } from './nav-menu/quick-actions';
+	import { m } from '$lib/paraglide/messages';
 
 	const userProfileQuery = createQuery(() => getUserProfileQueryOptions());
 	const currentUserRole = $derived(authStore.getPayloadData());
 
 	const now = new Date();
 	const hour = now.getHours();
-	const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-	const today = now.toLocaleDateString(undefined, {
+	const greeting =
+		hour < 12
+			? m.home_greeting_morning
+			: hour < 18
+				? m.home_greeting_afternoon
+				: m.home_greeting_evening;
+	const today = now.toLocaleDateString(intlLocale(), {
 		weekday: 'long',
 		month: 'long',
 		day: 'numeric'
@@ -40,13 +47,14 @@
 				<p class="text-sm text-primary-foreground/70">{today}</p>
 				{#if userProfileQuery.data}
 					<h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
-						{greeting}, {userProfileQuery.data.name.firstName} 👋
+						{greeting({ name: userProfileQuery.data.name.firstName })}
 					</h2>
 				{:else}
 					<Skeleton class="h-9 w-64 bg-primary-foreground/20" />
 				{/if}
 				<p class="max-w-xl text-sm text-primary-foreground/80 sm:text-base">
-					“{quote.text}” <span class="text-primary-foreground/60">— {quote.author}</span>
+					{m.home_quote({ text: quote.text })}
+					<span class="text-primary-foreground/60">— {quote.author}</span>
 				</p>
 			</div>
 

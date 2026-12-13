@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { formatDuration } from '$utils/format-time-duration';
 	import { Dialog } from 'bits-ui';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -29,7 +31,7 @@
 	// ── Schema ───────────────────────────────────────────────────────────────────
 
 	const NewClassGroupSchema = z.object({
-		name: z.string().min(1, 'Title is required')
+		name: z.string().min(1, { error: () => m.services_validation_title_required() })
 	});
 
 	// ── Mutation ─────────────────────────────────────────────────────────────────
@@ -59,7 +61,7 @@
 
 	$effect(() => {
 		if (registerMutation.isSuccess) {
-			toast.success('Class group created');
+			toast.success(m.services_class_group_created());
 			queryClient.invalidateQueries({ queryKey: ['class-groups'] });
 			open = false;
 			reset();
@@ -67,7 +69,7 @@
 		}
 		if (registerMutation.isError) {
 			toast.error(
-				registerMutation.error?.response?.data?.message ?? 'Failed to create class group'
+				registerMutation.error?.response?.data?.message ?? m.services_class_group_create_failed()
 			);
 			registerMutation.reset();
 		}
@@ -115,15 +117,8 @@
 		selectedIds.clear();
 	}
 
-	function formatDuration(mins: number): string {
-		if (mins < 60) return `${mins} mins`;
-		const h = Math.floor(mins / 60);
-		const m = mins % 60;
-		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
-	}
-
 	function formatCost(cost: number): string {
-		return cost === 0 ? 'Free' : `$${(cost / 100).toFixed(2)}`;
+		return cost === 0 ? m.common_free() : `$${(cost / 100).toFixed(2)}`;
 	}
 </script>
 
@@ -150,9 +145,11 @@
 							<FolderPlus class="size-4.5" />
 						</span>
 						<div class="min-w-0">
-							<Dialog.Title class="text-base font-semibold">New class group</Dialog.Title>
+							<Dialog.Title class="text-base font-semibold"
+								>{m.services_new_class_group()}</Dialog.Title
+							>
 							<Dialog.Description class="text-xs text-muted-foreground"
-								>Bundle classes so customers find them faster</Dialog.Description
+								>{m.services_class_group_new_description()}</Dialog.Description
 							>
 						</div>
 					</div>
@@ -160,7 +157,7 @@
 						{#snippet child({ props })}
 							<button
 								type="button"
-								aria-label="Close"
+								aria-label={m.common_close()}
 								class="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 								{...props}
 							>
@@ -173,14 +170,20 @@
 				<div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
 					<!-- Title field -->
 					<Field>
-						<Label class="text-sm font-medium">Title <span class="text-destructive">*</span></Label>
-						<Input bind:value={$form.name} placeholder="Enter group title" class="" />
+						<Label class="text-sm font-medium"
+							>{m.common_title()} <span class="text-destructive">*</span></Label
+						>
+						<Input
+							bind:value={$form.name}
+							placeholder={m.services_group_title_placeholder()}
+							class=""
+						/>
 						<FieldError errors={$errors.name?.map((e) => ({ message: e }))} />
 					</Field>
 
 					<!-- Classes section -->
 					<div class="flex min-h-0 flex-1 flex-col gap-2">
-						<Label class="text-sm font-medium">Classes</Label>
+						<Label class="text-sm font-medium">{m.services_classes()}</Label>
 
 						<!-- Search -->
 						<div class="relative">
@@ -188,14 +191,14 @@
 								size={15}
 								class="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
 							/>
-							<Input bind:value={classSearch} placeholder="Search" class="h-8 pl-9" />
+							<Input bind:value={classSearch} placeholder={m.common_search()} class="h-8 pl-9" />
 						</div>
 
 						<!-- Select all row -->
 						<div class="flex items-center justify-between px-1 py-1">
 							<button type="button" class="flex items-center gap-2.5" onclick={toggleSelectAll}>
 								<Checkbox checked={allSelected} indeterminate={someSelected} class="rounded-sm" />
-								<span class="text-sm">Select all</span>
+								<span class="text-sm">{m.common_select_all()}</span>
 							</button>
 							<span class="text-sm text-muted-foreground"
 								>{selectedIds.size}/{filteredClasses.length}</span
@@ -230,9 +233,9 @@
 
 				<!-- Footer -->
 				<div class="flex items-center justify-end gap-2 border-t bg-muted/30 px-5 py-3">
-					<Button type="button" variant="ghost" onclick={handleCancel}>Cancel</Button>
+					<Button type="button" variant="ghost" onclick={handleCancel}>{m.common_cancel()}</Button>
 					<Button type="submit" disabled={!$form.name.trim() || registerMutation.isPending}>
-						{registerMutation.isPending ? 'Creating...' : 'Create'}
+						{registerMutation.isPending ? m.common_creating() : m.common_create()}
 					</Button>
 				</div>
 			</form>

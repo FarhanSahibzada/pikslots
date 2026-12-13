@@ -1,18 +1,57 @@
+import { m } from '$lib/paraglide/messages';
+
 /** Brand panel surface: bright indigo in light mode, a dark gradient in dark mode. Pair with BrandBackdrop. */
 export const brandSurfaceClass =
 	'relative overflow-hidden bg-primary text-primary-foreground dark:bg-linear-to-br dark:from-card dark:via-background dark:to-background';
 
-export const timeQuotes = [
-	{ text: 'Time is what we want most, but what we use worst.', author: 'William Penn' },
+// Getters, so the quotes are translated when read rather than when this module is imported
+export const timeQuotes: { text: string; author: string }[] = [
 	{
-		text: "The key is not to prioritize what's on your schedule, but to schedule your priorities.",
-		author: 'Stephen R. Covey'
+		get text() {
+			return m.quote_penn_text();
+		},
+		get author() {
+			return m.quote_penn_author();
+		}
 	},
-	{ text: 'Lost time is never found again.', author: 'Benjamin Franklin' },
-	{ text: 'Until we can manage time, we can manage nothing else.', author: 'Peter Drucker' },
 	{
-		text: "The bad news is time flies. The good news is you're the pilot.",
-		author: 'Michael Altshuler'
+		get text() {
+			return m.quote_covey_text();
+		},
+		get author() {
+			return m.quote_covey_author();
+		}
 	},
-	{ text: "Don't watch the clock; do what it does. Keep going.", author: 'Sam Levenson' }
+	{
+		get text() {
+			return m.quote_franklin_text();
+		},
+		get author() {
+			return m.quote_franklin_author();
+		}
+	},
+	{
+		get text() {
+			return m.quote_drucker_text();
+		},
+		get author() {
+			return m.quote_drucker_author();
+		}
+	},
+	{
+		get text() {
+			return m.quote_altshuler_text();
+		},
+		get author() {
+			return m.quote_altshuler_author();
+		}
+	},
+	{
+		get text() {
+			return m.quote_levenson_text();
+		},
+		get author() {
+			return m.quote_levenson_author();
+		}
+	}
 ];

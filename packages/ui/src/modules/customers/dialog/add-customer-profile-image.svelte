@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Dialog from '$lib/components/ui/dialog/index';
 	import { getCroppedFile } from '$stores/utlis/crop-image';
@@ -50,11 +51,11 @@
 		if (!selected) return;
 
 		if (!ACCEPTED_TYPES.includes(selected.type)) {
-			toast.error('Only JPG, JPEG and PNG files are allowed');
+			toast.error(m.image_only_jpg_png());
 			return;
 		}
 		if (selected.size > MAX_SIZE_MB * 1024 * 1024) {
-			toast.error(`File must be under ${MAX_SIZE_MB}MB`);
+			toast.error(m.image_max_size({ size: MAX_SIZE_MB }));
 			return;
 		}
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -103,10 +104,9 @@
 >
 	<Dialog.Content class="gap-0 p-0 sm:max-w-lg">
 		<Dialog.Header class="px-6 pt-6 pb-4">
-			<Dialog.Title>Edit Profile image</Dialog.Title>
+			<Dialog.Title>{m.image_edit_title()}</Dialog.Title>
 			<Dialog.Description class="text-xs">
-				200 × 200 px recommended · JPG, JPEG and PNG · Up to 10MB · Drag to reposition · Scroll to
-				zoom
+				{m.image_edit_description()}
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -128,7 +128,7 @@
 				{/key}
 			{:else}
 				<div class="flex h-full items-center justify-center text-xs text-muted-foreground">
-					No image selected
+					{m.image_none_selected()}
 				</div>
 			{/if}
 		</div>
@@ -139,7 +139,7 @@
 				type="button"
 				onclick={() => (zoom = Math.max(0.5, +(zoom - 0.1).toFixed(1)))}
 				class="text-muted-foreground transition-colors hover:text-foreground"
-				aria-label="Zoom out"
+				aria-label={m.image_zoom_out()}
 			>
 				<Minus size={16} />
 			</button>
@@ -157,7 +157,7 @@
 				type="button"
 				onclick={() => (zoom = Math.min(5, +(zoom + 0.1).toFixed(1)))}
 				class="text-muted-foreground transition-colors hover:text-foreground"
-				aria-label="Zoom in"
+				aria-label={m.image_zoom_in()}
 			>
 				<Plus size={16} />
 			</button>
@@ -169,7 +169,7 @@
 				onclick={() => fileInput.click()}
 			>
 				<ImageUp size={14} />
-				Upload new
+				{m.image_upload_new()}
 			</Button>
 
 			<input
@@ -182,8 +182,10 @@
 		</div>
 
 		<Dialog.Footer class="border-t px-6 py-4">
-			<Button variant="outline" onclick={close}>Cancel</Button>
-			<Button class=" opacity-80 hover:opacity-100" onclick={save} disabled={!file}>Apply</Button>
+			<Button variant="outline" onclick={close}>{m.common_cancel()}</Button>
+			<Button class=" opacity-80 hover:opacity-100" onclick={save} disabled={!file}
+				>{m.common_apply()}</Button
+			>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

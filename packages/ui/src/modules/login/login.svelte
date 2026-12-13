@@ -22,6 +22,7 @@
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { LoginUserFormSchema } from './validations/schema';
 	import { getDeviceInfo } from './utils/device-info';
+	import { m } from '$lib/paraglide/messages';
 
 	const quotes = timeQuotes;
 
@@ -88,14 +89,12 @@
 					authStore.setSession(session);
 				})
 				.catch(() => {
-					toast.error('Something went wrong. Please try again.');
+					toast.error(m.common_something_went_wrong());
 				});
 		}
 		if (loginMutation.isError) {
 			console.log(loginMutation.error.response?.data.message);
-			toast.error(
-				loginMutation.error?.response?.data?.message ?? 'Login failed. Please try again.'
-			);
+			toast.error(loginMutation.error?.response?.data?.message ?? m.login_failed());
 		}
 	});
 </script>
@@ -128,10 +127,10 @@
 				{/key}
 			</div>
 			<div class="flex gap-2">
-				{#each quotes as item, i (item.author)}
+				{#each quotes as _, i (i)}
 					<button
 						type="button"
-						aria-label={`Show quote ${i + 1}`}
+						aria-label={m.login_show_quote({ number: i + 1 })}
 						class="h-1 transition-all duration-300 {i === quoteIndex
 							? 'w-8 bg-primary-foreground'
 							: 'w-4 bg-primary-foreground/30 hover:bg-primary-foreground/60'}"
@@ -142,7 +141,7 @@
 		</div>
 
 		<p class="relative text-xs text-primary-foreground/60">
-			© {new Date().getFullYear()} Pikslots. All rights reserved.
+			{m.common_copyright({ year: new Date().getFullYear() })}
 		</p>
 	</aside>
 
@@ -155,17 +154,19 @@
 				<form class={cn('flex flex-col gap-6')} use:enhance>
 					<FieldGroup>
 						<div class="space-y-2">
-							<p class="text-sm font-medium text-primary dark:text-chart-1">Welcome back</p>
+							<p class="text-sm font-medium text-primary dark:text-chart-1">
+								{m.login_welcome_back()}
+							</p>
 							<h1 data-testid="login-heading" class="text-3xl font-bold tracking-tight">
-								Login to your account
+								{m.login_heading()}
 							</h1>
 							<p data-testid="login-paragraph" class="text-sm text-balance text-muted-foreground">
-								Enter your email below to login to your account
+								{m.login_subheading()}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel for="userNameOrEmail">Username or Email</FieldLabel>
+							<FieldLabel for="userNameOrEmail">{m.login_username_label()}</FieldLabel>
 							<InputGroup.Root>
 								<InputGroup.Addon><UserRound /></InputGroup.Addon>
 								<InputGroup.Input
@@ -185,12 +186,12 @@
 
 						<Field>
 							<div class="flex items-center">
-								<FieldLabel for="password">Password</FieldLabel>
+								<FieldLabel for="password">{m.common_password()}</FieldLabel>
 								<a
 									href={resolve('/forgot-password')}
 									class="ms-auto text-xs text-primary underline-offset-4 hover:underline dark:text-chart-1"
 								>
-									Forgot your password?
+									{m.login_forgot_password()}
 								</a>
 							</div>
 							<InputGroup.Root>
@@ -206,7 +207,7 @@
 								<InputGroup.Addon align="inline-end">
 									<InputGroup.Button
 										size="icon-xs"
-										aria-label={showPassword ? 'Hide password' : 'Show password'}
+										aria-label={showPassword ? m.common_hide_password() : m.common_show_password()}
 										onclick={() => (showPassword = !showPassword)}
 									>
 										{#if showPassword}<EyeOff />{:else}<Eye />{/if}
@@ -231,9 +232,9 @@
 							>
 								{#if loginMutation.isPending}
 									<LoaderCircle class="animate-spin" />
-									Please wait...
+									{m.login_please_wait()}
 								{:else}
-									Login
+									{m.login_submit()}
 									<ArrowRight />
 								{/if}
 							</Button>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import BrandBackdrop from '$lib/components/brand-backdrop.svelte';
 	import { brandSurfaceClass } from '$lib/brand/brand';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -28,13 +30,13 @@
 		} else if (userQuery.isError) {
 			const error = userQuery.error;
 			if (axios.isAxiosError(error)) {
-				toast.error(error.response?.data?.message ?? 'Something went wrong');
+				toast.error(error.response?.data?.message ?? m.common_something_wrong_short());
 			}
 		}
 	});
 
 	function currentTime(): string {
-		return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return new Date().toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 	}
 
 	let time = $state(currentTime());
@@ -74,7 +76,7 @@
 			<Button
 				variant="outline"
 				size="icon-sm"
-				aria-label="Edit profile"
+				aria-label={m.team_edit_profile()}
 				class="mt-3 ml-auto shrink-0"
 				onclick={() =>
 					isPlatformOwner ? (platformOwnerDialogOpen = true) : (editProfileOpen = true)}
@@ -92,25 +94,25 @@
 				class="h-auto max-w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent px-6 pb-0 *:flex-none"
 			>
 				<Tabs.Trigger value="about" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					About
+					{m.team_tab_about()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="integrations" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Integrations
+					{m.team_tab_integrations()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="services" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Services
+					{m.services_title()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="working-hours" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Working hours
+					{m.team_tab_working_hours()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="breaks" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Breaks
+					{m.team_tab_breaks()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="time-off" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Time off
+					{m.team_tab_time_off()}
 				</Tabs.Trigger>
 				<Tabs.Trigger value="updates" class="cursor-pointer px-3 pb-2 text-muted-foreground">
-					Updates
+					{m.customers_tab_updates()}
 				</Tabs.Trigger>
 			</Tabs.List>
 		{/if}

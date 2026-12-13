@@ -118,6 +118,7 @@ export class CompleteOnboardingUseCaseImpl implements CompleteOnBoardingUseCase 
         name: command.business.name,
         industry: command.business.industry,
         defaultTimeZone: command.business.defaultTimeZone,
+        language: command.business.language,
         createdBy: platformOwnerId,
       },
     });

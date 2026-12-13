@@ -26,6 +26,7 @@
 	import { requestInviteOtpMutationOptions } from '../api/user/request.invite.otp.mutation';
 	import { acceptInviteMutationOptions } from '../api/user/accept.invite.mutation';
 	import { toast } from 'svelte-sonner';
+	import { m } from '$lib/paraglide/messages';
 
 	let { token }: { token: string | null } = $props();
 	let linkExpired = $state<boolean>(false);
@@ -47,9 +48,7 @@
 			step = 2;
 		}
 		if (requestOtpMutation.isError) {
-			toast.error(
-				requestOtpMutation.error?.response?.data?.message ?? 'Failed to send OTP. Try again.'
-			);
+			toast.error(requestOtpMutation.error?.response?.data?.message ?? m.invite_send_otp_failed());
 		}
 	});
 
@@ -58,9 +57,7 @@
 			step = 'success';
 		}
 		if (acceptInviteMutation.isError) {
-			toast.error(
-				acceptInviteMutation.error?.response?.data?.message ?? 'Invalid or expired OTP. Try again.'
-			);
+			toast.error(acceptInviteMutation.error?.response?.data?.message ?? m.invite_otp_invalid());
 		}
 	});
 
@@ -201,9 +198,9 @@
 						</svg>
 					</div>
 					<div class="flex flex-col gap-1">
-						<h1 class="text-2xl font-bold">Invite link expired</h1>
+						<h1 class="text-2xl font-bold">{m.invite_expired_title()}</h1>
 						<p class="text-sm text-muted-foreground">
-							This invite link is no longer valid. Please contact support to request a new one.
+							{m.invite_expired_description()}
 						</p>
 					</div>
 				</div>
@@ -215,14 +212,14 @@
 				<form class={cn('flex flex-col gap-6')} use:passwordEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
-							<h1 class="text-2xl font-bold">Set your password</h1>
+							<h1 class="text-2xl font-bold">{m.invite_set_password_title()}</h1>
 							<p class="text-sm text-balance text-muted-foreground">
-								Enter the temporary password from your invite email, then choose a new one.
+								{m.invite_set_password_description()}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel>New password</FieldLabel>
+							<FieldLabel>{m.auth_new_password()}</FieldLabel>
 							<Input
 								type="password"
 								placeholder="••••••••"
@@ -232,7 +229,7 @@
 						</Field>
 
 						<Field>
-							<FieldLabel>Confirm new password</FieldLabel>
+							<FieldLabel>{m.auth_confirm_new_password()}</FieldLabel>
 							<Input
 								type="password"
 								placeholder="••••••••"
@@ -243,7 +240,7 @@
 							/>
 						</Field>
 						<Field>
-							<Button type="submit">Continue</Button>
+							<Button type="submit">{m.invite_continue()}</Button>
 						</Field>
 					</FieldGroup>
 				</form>
@@ -254,14 +251,14 @@
 				<form class={cn('flex flex-col gap-6')} use:otpEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
-							<h1 class="text-2xl font-bold">Verify your identity</h1>
+							<h1 class="text-2xl font-bold">{m.invite_verify_title()}</h1>
 							<p class="text-sm text-balance text-muted-foreground">
-								We sent a 6-digit code to your email. Enter it below to complete setup.
+								{m.invite_verify_description()}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel class="sr-only">One-time code</FieldLabel>
+							<FieldLabel class="sr-only">{m.auth_otp_label()}</FieldLabel>
 							<div class="flex justify-center">
 								<InputOTP bind:value={$otpForm.otp} maxlength={6}>
 									{#snippet children({ cells })}
@@ -290,19 +287,19 @@
 
 						<Field>
 							<Button type="submit" disabled={acceptInviteMutation.isPending}>
-								{acceptInviteMutation.isPending ? 'Verifying…' : 'Verify & finish'}
+								{acceptInviteMutation.isPending ? m.auth_verifying() : m.invite_verify_finish()}
 							</Button>
 						</Field>
 
 						<FieldDescription class="text-center">
-							Didn't receive a code?
+							{m.auth_resend_question()}
 							{#if resendCountdown > 0}
 								<span class="text-muted-foreground">
-									Resend in {resendCountdown}s
+									{m.auth_resend_in({ seconds: resendCountdown })}
 								</span>
 							{:else}
 								<button type="button" class="underline underline-offset-4" onclick={resendOtp}>
-									Resend
+									{m.auth_resend()}
 								</button>
 							{/if}
 						</FieldDescription>
@@ -313,7 +310,7 @@
 								class="text-sm text-muted-foreground underline underline-offset-4"
 								onclick={() => (step = 1)}
 							>
-								Back
+								{m.common_back()}
 							</button>
 						</FieldDescription>
 					</FieldGroup>
@@ -340,13 +337,13 @@
 						</svg>
 					</div>
 					<div class="flex flex-col gap-1">
-						<h1 class="text-2xl font-bold">Welcome to Pikslots!</h1>
+						<h1 class="text-2xl font-bold">{m.invite_welcome_title()}</h1>
 						<p class="text-sm text-muted-foreground">
-							Your account is ready. You'll be redirected to login in {redirectIn}s.
+							{m.invite_welcome_description({ seconds: redirectIn })}
 						</p>
 					</div>
 					<Button variant="outline" class="w-full" onclick={() => goto(resolve('/login'))}>
-						Go to login now
+						{m.common_go_to_login()}
 					</Button>
 				</div>
 			{/if}
