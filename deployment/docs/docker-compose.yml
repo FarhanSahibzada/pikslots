@@ -15,6 +15,9 @@ services:
         # baked into the pages at build time - not read at container start
         DOCS_URL: ${DOCS_URL:-https://docs.pikslots.com}
     image: pikslots-docs:latest
+    # Built from this repository, never pulled: the image is not in any registry. Without
+    # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
+    pull_policy: build
     container_name: pikslots_docs
     restart: unless-stopped
     networks:

@@ -16,6 +16,9 @@ services:
       context: ../..
       dockerfile: packages/api/Dockerfile
     image: pikslots-api:dev
+    # Built from this repository, never pulled: the image is not in any registry. Without
+    # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
+    pull_policy: build
     container_name: pikslots_api
     restart: unless-stopped
     networks:
@@ -78,6 +81,9 @@ services:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
         VITE_APP_ROOT_DOMAIN: ${VITE_APP_ROOT_DOMAIN:-localhost}
     image: pikslots-ui:dev
+    # Built from this repository, never pulled: the image is not in any registry. Without
+    # this, tools that pull before starting a stack (Portainer) fail with "pull access denied".
+    pull_policy: build
     container_name: pikslots_ui
     networks:
       - nginx
