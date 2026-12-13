@@ -14,8 +14,13 @@
 	"nav_dark_mode": "Тёмная тема",
 	"nav_unread_notifications": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} непрочитанное уведомление",
 				"countPlural=few": "{count} непрочитанных уведомления",
@@ -294,8 +299,13 @@
 	"dashboard_chart_description": "Последние 7 дней и неделя вперёд",
 	"dashboard_bookings_count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} запись",
 				"countPlural=few": "{count} записи",
@@ -1184,5 +1194,55 @@
 	"log_entity_customer": "Клиенты",
 	"log_entity_service": "Услуги",
 	"log_entity_timeoff": "Отгулы",
-	"log_entity_user": "Пользователи"
+	"log_entity_user": "Пользователи",
+	"log_desc_booking_updated": "Запись изменена",
+	"log_desc_booking_cancelled": "Запись отменена",
+	"log_desc_brand_details": "Изменены данные бренда",
+	"log_desc_appearance": "Изменён внешний вид",
+	"log_desc_location": "Изменён адрес",
+	"log_desc_general": "Изменены общие настройки",
+	"log_desc_booking_policies": "Изменены правила записи",
+	"log_desc_booking_setup": "Изменена настройка записи",
+	"log_desc_booking_customization": "Изменено оформление страницы записи",
+	"log_desc_visibility": "Изменена видимость страницы записи",
+	"log_desc_team_notifications": "Изменены уведомления команды",
+	"log_desc_customer_notifications": "Изменены уведомления клиентов",
+	"log_desc_notification_customization": "Изменено оформление уведомлений",
+	"log_desc_business_hours": "Изменены часы работы",
+	"log_desc_links": "Изменены ссылки на соцсети",
+	"log_desc_contact_details": "Изменены контактные данные",
+	"log_desc_brand_images": "Изменены изображения бренда",
+	"log_desc_gallery": "Изменены фото в галерее",
+	"log_desc_notification_preferences": "Изменены настройки уведомлений",
+	"log_desc_working_hours": "Изменены рабочие часы",
+	"log_desc_user_unbanned": "С пользователя снята блокировка",
+	"log_desc_user_deleted": "Пользователь удалён",
+	"log_desc_invite_resent": "Приглашение отправлено повторно",
+	"log_desc_timeoff_deleted": "Отгул удалён",
+	"log_desc_class_deleted": "Занятие удалено",
+	"log_desc_service_deleted": "Услуга удалена",
+	"log_desc_customer_deleted": "Клиент удалён",
+	"log_desc_user_banned": "Пользователь заблокирован",
+	"log_desc_booking_created": "Запись {id} создана",
+	"log_desc_business_registered": "Компания «{name}» зарегистрирована",
+	"log_desc_profile_updated": "Профиль изменён: {who}",
+	"log_desc_user_invited": "Приглашён сотрудник: {who}",
+	"log_desc_user_banned_reason": "Пользователь заблокирован: {reason}",
+	"log_desc_user_logged_out": "Пользователь {id} вышел из системы",
+	"log_desc_timeoff_created": "Отгул «{title}» добавлен",
+	"log_desc_timeoff_updated": "Отгул «{title}» изменён",
+	"log_desc_class_created": "Занятие «{title}» создано",
+	"log_desc_class_updated": "Занятие «{title}» изменено",
+	"log_desc_service_created": "Услуга «{title}» создана",
+	"log_desc_service_updated": "Услуга «{title}» изменена",
+	"log_desc_customer_created": "Клиент «{name}» добавлен",
+	"log_desc_customer_updated": "Клиент «{name}» изменён",
+	"log_desc_service_user_assigned": "Пользователь «{user}» назначен на услугу «{service}»",
+	"log_desc_service_user_unassigned": "Пользователь «{user}» снят с услуги «{service}»",
+	"log_desc_invite_accepted": "{who}: приглашение принято",
+	"log_desc_logged_in": "{who}: вход в систему",
+	"log_desc_logged_out": "{who}: выход из системы",
+	"log_desc_reset_code_requested": "{who}: запрошен код для сброса пароля",
+	"log_desc_invite_code_requested": "{who}: запрошен код подтверждения приглашения",
+	"log_desc_password_reset": "{who}: пароль сброшен"
 }

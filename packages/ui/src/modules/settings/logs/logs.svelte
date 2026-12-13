@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
-	import { actionLabel, entityTypeLabel } from './log-labels';
+	import { actionLabel, describeLog, entityTypeLabel } from './log-labels';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -141,6 +141,7 @@
 		const { user } = log;
 		return [
 			actionLabel(log.action),
+			describeLog(log.description),
 			log.description,
 			user?.firstName,
 			user?.lastName,
@@ -274,7 +275,7 @@
 												<meta.icon />
 												{actionLabel(log.action)}
 											</Badge>
-											<p class="text-xs text-muted-foreground">{log.description}</p>
+											<p class="text-xs text-muted-foreground">{describeLog(log.description)}</p>
 										</div>
 									</div>
 								{/each}

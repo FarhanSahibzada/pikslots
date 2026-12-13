@@ -14,8 +14,13 @@
 	"nav_dark_mode": "Dark mode",
 	"nav_unread_notifications": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} unread notification",
 				"countPlural=other": "{count} unread notifications"
@@ -292,8 +297,13 @@
 	"dashboard_chart_description": "The last 7 days and the week ahead",
 	"dashboard_bookings_count": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} booking",
 				"countPlural=other": "{count} bookings"
@@ -319,8 +329,13 @@
 	"common_refresh_and_retry": "Please refresh the website and try again",
 	"duration_hours": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} hr",
 				"countPlural=other": "{count} hrs"
@@ -329,8 +344,13 @@
 	],
 	"duration_minutes": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} min",
 				"countPlural=other": "{count} mins"
@@ -1198,5 +1218,55 @@
 	"log_entity_customer": "Customer",
 	"log_entity_service": "Service",
 	"log_entity_timeoff": "Timeoff",
-	"log_entity_user": "User"
+	"log_entity_user": "User",
+	"log_desc_booking_updated": "Booking was updated",
+	"log_desc_booking_cancelled": "Booking was cancelled",
+	"log_desc_brand_details": "Updated brand details",
+	"log_desc_appearance": "Updated appearance settings",
+	"log_desc_location": "Updated location",
+	"log_desc_general": "Updated general settings",
+	"log_desc_booking_policies": "Updated booking policies",
+	"log_desc_booking_setup": "Updated booking setup",
+	"log_desc_booking_customization": "Updated booking customization",
+	"log_desc_visibility": "Updated booking page visibility",
+	"log_desc_team_notifications": "Updated team notifications",
+	"log_desc_customer_notifications": "Updated customer notifications",
+	"log_desc_notification_customization": "Updated notification customization",
+	"log_desc_business_hours": "Updated business hours",
+	"log_desc_links": "Updated social links",
+	"log_desc_contact_details": "Updated contact details",
+	"log_desc_brand_images": "Updated brand images",
+	"log_desc_gallery": "Updated gallery photos",
+	"log_desc_notification_preferences": "Notification preferences were updated",
+	"log_desc_working_hours": "Working hours were updated",
+	"log_desc_user_unbanned": "User was unbanned",
+	"log_desc_user_deleted": "User was deleted",
+	"log_desc_invite_resent": "Invite was resent",
+	"log_desc_timeoff_deleted": "Timeoff was deleted",
+	"log_desc_class_deleted": "Class was deleted",
+	"log_desc_service_deleted": "Service was deleted",
+	"log_desc_customer_deleted": "Customer was deleted",
+	"log_desc_user_banned": "User was banned",
+	"log_desc_booking_created": "Booking {id} was created",
+	"log_desc_business_registered": "Business '{name}' was registered",
+	"log_desc_profile_updated": "{who}'s profile was updated",
+	"log_desc_user_invited": "{who} was invited",
+	"log_desc_user_banned_reason": "User was banned: {reason}",
+	"log_desc_user_logged_out": "User {id} logged out",
+	"log_desc_timeoff_created": "Timeoff '{title}' was created",
+	"log_desc_timeoff_updated": "Timeoff '{title}' was updated",
+	"log_desc_class_created": "Class '{title}' was created",
+	"log_desc_class_updated": "Class '{title}' was updated",
+	"log_desc_service_created": "Service '{title}' was created",
+	"log_desc_service_updated": "Service '{title}' was updated",
+	"log_desc_customer_created": "Customer '{name}' was created",
+	"log_desc_customer_updated": "Customer '{name}' was updated",
+	"log_desc_service_user_assigned": "User '{user}' was assigned to service '{service}'",
+	"log_desc_service_user_unassigned": "User '{user}' was removed from service '{service}'",
+	"log_desc_invite_accepted": "{who} accepted their invite",
+	"log_desc_logged_in": "{who} logged in",
+	"log_desc_logged_out": "{who} logged out",
+	"log_desc_reset_code_requested": "{who} requested a password reset code",
+	"log_desc_invite_code_requested": "{who} requested an invite verification code",
+	"log_desc_password_reset": "{who} reset their password"
 }

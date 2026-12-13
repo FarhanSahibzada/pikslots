@@ -1,4 +1,5 @@
 import { m } from '$lib/paraglide/messages';
+import { getLocale } from '$lib/paraglide/runtime';
 
 /** Display names of audit log actions. Unknown (newer) actions fall back to a readable form of the key. */
 const ACTION_LABELS: Record<string, () => string> = {
@@ -86,4 +87,90 @@ export function actionLabel(action: string): string {
 
 export function entityTypeLabel(type: string): string {
 	return ENTITY_LABELS[type]?.() ?? type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+/*
+ * The API stores each entry's description as a finished English sentence. The tables below
+ * mirror the sentences it writes (see the `@AuditLog` decorators and audit events in
+ * packages/api) so they can be shown in the app language, keeping names, titles and ids.
+ */
+const FIXED_DESCRIPTIONS: Record<string, () => string> = {
+	'Booking was updated': () => m.log_desc_booking_updated(),
+	'Booking was cancelled': () => m.log_desc_booking_cancelled(),
+	'Updated brand details': () => m.log_desc_brand_details(),
+	'Updated appearance settings': () => m.log_desc_appearance(),
+	'Updated location': () => m.log_desc_location(),
+	'Updated general settings': () => m.log_desc_general(),
+	'Updated booking policies': () => m.log_desc_booking_policies(),
+	'Updated booking setup': () => m.log_desc_booking_setup(),
+	'Updated booking customization': () => m.log_desc_booking_customization(),
+	'Updated booking page visibility': () => m.log_desc_visibility(),
+	'Updated team notifications': () => m.log_desc_team_notifications(),
+	'Updated customer notifications': () => m.log_desc_customer_notifications(),
+	'Updated notification customization': () => m.log_desc_notification_customization(),
+	'Updated business hours': () => m.log_desc_business_hours(),
+	'Updated social links': () => m.log_desc_links(),
+	'Updated contact details': () => m.log_desc_contact_details(),
+	'Updated brand images': () => m.log_desc_brand_images(),
+	'Updated gallery photos': () => m.log_desc_gallery(),
+	'Notification preferences were updated': () => m.log_desc_notification_preferences(),
+	'Working hours were updated': () => m.log_desc_working_hours(),
+	'User was unbanned': () => m.log_desc_user_unbanned(),
+	'User was deleted': () => m.log_desc_user_deleted(),
+	'Invite was resent': () => m.log_desc_invite_resent(),
+	'Timeoff was deleted': () => m.log_desc_timeoff_deleted(),
+	'Class was deleted': () => m.log_desc_class_deleted(),
+	'Service was deleted': () => m.log_desc_service_deleted(),
+	'Customer was deleted': () => m.log_desc_customer_deleted(),
+	'User was banned': () => m.log_desc_user_banned()
+};
+
+// More specific sentences first: the first pattern that matches wins
+const DESCRIPTION_PATTERNS: [pattern: RegExp, render: (values: string[]) => string][] = [
+	[/^Booking (.+) was created$/, (v) => m.log_desc_booking_created({ id: v[0] })],
+	[/^Business '(.+)' was registered$/, (v) => m.log_desc_business_registered({ name: v[0] })],
+	[/^(.+)'s profile was updated$/, (v) => m.log_desc_profile_updated({ who: v[0] })],
+	[/^(.+) was invited$/, (v) => m.log_desc_user_invited({ who: v[0] })],
+	[/^User was banned: (.+)$/, (v) => m.log_desc_user_banned_reason({ reason: v[0] })],
+	[/^User (.+) logged out$/, (v) => m.log_desc_user_logged_out({ id: v[0] })],
+	[/^Timeoff '(.+)' was created$/, (v) => m.log_desc_timeoff_created({ title: v[0] })],
+	[/^Timeoff '(.+)' was updated$/, (v) => m.log_desc_timeoff_updated({ title: v[0] })],
+	[/^Class '(.+)' was created$/, (v) => m.log_desc_class_created({ title: v[0] })],
+	[/^Class '(.+)' was updated$/, (v) => m.log_desc_class_updated({ title: v[0] })],
+	[/^Service '(.+)' was created$/, (v) => m.log_desc_service_created({ title: v[0] })],
+	[/^Service '(.+)' was updated$/, (v) => m.log_desc_service_updated({ title: v[0] })],
+	[/^Customer '(.+)' was created$/, (v) => m.log_desc_customer_created({ name: v[0] })],
+	[/^Customer '(.+)' was updated$/, (v) => m.log_desc_customer_updated({ name: v[0] })],
+	[
+		/^User '(.+)' was assigned to service '(.+)'$/,
+		(v) => m.log_desc_service_user_assigned({ user: v[0], service: v[1] })
+	],
+	[
+		/^User '(.+)' was removed from service '(.+)'$/,
+		(v) => m.log_desc_service_user_unassigned({ user: v[0], service: v[1] })
+	],
+	[/^(.+) accepted their invite$/, (v) => m.log_desc_invite_accepted({ who: v[0] })],
+	[/^(.+) logged in$/, (v) => m.log_desc_logged_in({ who: v[0] })],
+	[/^(.+) logged out$/, (v) => m.log_desc_logged_out({ who: v[0] })],
+	[/^(.+) requested a password reset code$/, (v) => m.log_desc_reset_code_requested({ who: v[0] })],
+	[
+		/^(.+) requested an invite verification code$/,
+		(v) => m.log_desc_invite_code_requested({ who: v[0] })
+	],
+	[/^(.+) reset their password$/, (v) => m.log_desc_password_reset({ who: v[0] })]
+];
+
+/**
+ * Description of a log entry in the app language. English shows the stored sentence as is;
+ * so does any sentence that is not recognised (for example one added to the API later).
+ */
+export function describeLog(description: string): string {
+	if (getLocale() === 'en') return description;
+	const fixed = FIXED_DESCRIPTIONS[description];
+	if (fixed) return fixed();
+	for (const [pattern, render] of DESCRIPTION_PATTERNS) {
+		const match = pattern.exec(description);
+		if (match) return render(match.slice(1));
+	}
+	return description;
 }
