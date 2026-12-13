@@ -8,6 +8,11 @@ const nextConfig = {
   // Each page is written as <path>/index.html, which any static server can serve.
   trailingSlash: true,
   transpilePackages: ["@workspace/ui"],
+  experimental: {
+    // The root layout sits under app/[lang], so the 404 page for unmatched URLs is its own
+    // document: app/global-not-found.tsx, exported as 404.html.
+    globalNotFound: true,
+  },
   turbopack: {
     root: fileURLToPath(new URL("../../../../", import.meta.url)),
   },

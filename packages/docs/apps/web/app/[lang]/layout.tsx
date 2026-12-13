@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Bricolage_Grotesque, Fira_Code, Inter, Roboto } from "next/font/google"
 import { notFound } from "next/navigation"
+import { Analytics } from "@/components/analytics"
 import { I18nProvider } from "@/components/i18n-provider"
 import { Providers } from "@/components/providers"
 import { SearchProvider } from "@/components/search"
@@ -18,6 +19,9 @@ const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-disp
 const mono = Fira_Code({ subsets: ["latin", "cyrillic"], variable: "--font-mono" })
 // Only for the wordmark, which is drawn in Roboto Bold like the product's logo.
 const logo = Roboto({ subsets: ["latin"], weight: "700", variable: "--font-logo" })
+
+// Analytics are left out of development, so local work never shows up in the reports.
+const analytics = process.env.NODE_ENV === "production" && site.analytics.websiteId !== "" ? site.analytics : undefined
 
 type Props = { children: React.ReactNode; params: Promise<{ lang: string }> }
 
@@ -54,7 +58,13 @@ export default async function RootLayout({ children, params }: Props) {
 
   return (
     <html lang={lang} suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable} ${logo.variable}`}>
+      {analytics !== undefined ? (
+        <head>
+          <script defer src={analytics.src} data-website-id={analytics.websiteId} />
+        </head>
+      ) : null}
       <body className="bg-background text-foreground min-h-dvh font-sans antialiased">
+        <Analytics />
         <Providers>
           <I18nProvider locale={lang} dictionary={dictionary}>
             <SearchProvider src={`/${lang}/search.json`}>{children}</SearchProvider>

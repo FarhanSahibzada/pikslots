@@ -38,7 +38,11 @@
     "onThisPage": "On this page",
     "untranslatedTitle": "This page isn't translated yet",
     "untranslatedBody": "You're reading the English version.",
-    "helpTranslate": "Help translate it"
+    "helpTranslate": "Help translate it",
+    "feedbackQuestion": "Was this page helpful?",
+    "feedbackYes": "Yes",
+    "feedbackNo": "No",
+    "feedbackThanks": "Thanks for the feedback."
   },
   "callout": {
     "info": "Note",
@@ -79,21 +83,57 @@
     "startTitle": "Start here",
     "startLead": "Pick the path that matches what you're doing.",
     "cards": {
-      "quickStart": { "title": "Quick start", "body": "Clone, configure and run the whole stack locally." },
-      "architecture": { "title": "Architecture", "body": "The packages, the layers and how a request travels through them." },
-      "backend": { "title": "Backend", "body": "NestJS modules, use cases, Kysely repositories, queues and email." },
-      "frontend": { "title": "Frontend", "body": "SvelteKit routing, rune stores, data fetching and the booking page." },
-      "reference": { "title": "API reference", "body": "Every REST endpoint with parameters, bodies and responses." },
-      "database": { "title": "Database schema", "body": "All 16 tables, their columns and how they relate." },
-      "feature": { "title": "Add a feature", "body": "A change traced from the domain to the UI, step by step." },
-      "deployment": { "title": "Deployment", "body": "Docker images, environment and subdomain routing." }
+      "quickStart": {
+        "title": "Quick start",
+        "body": "Clone, configure and run the whole stack locally."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "body": "The packages, the layers and how a request travels through them."
+      },
+      "backend": {
+        "title": "Backend",
+        "body": "NestJS modules, use cases, Kysely repositories, queues and email."
+      },
+      "frontend": {
+        "title": "Frontend",
+        "body": "SvelteKit routing, rune stores, data fetching and the booking page."
+      },
+      "reference": {
+        "title": "API reference",
+        "body": "Every REST endpoint with parameters, bodies and responses."
+      },
+      "database": {
+        "title": "Database schema",
+        "body": "All 16 tables, their columns and how they relate."
+      },
+      "feature": {
+        "title": "Add a feature",
+        "body": "A change traced from the domain to the UI, step by step."
+      },
+      "deployment": {
+        "title": "Deployment",
+        "body": "Docker images, environment and subdomain routing."
+      }
     },
     "principlesTitle": "How it's built",
     "principles": {
-      "clean": { "title": "A framework-free core", "body": "Business rules live in packages/domain with no NestJS, no SQL and no HTTP in sight." },
-      "result": { "title": "Errors are values", "body": "Use cases return Result<T, E>. Nothing in the domain throws." },
-      "tenant": { "title": "Multi-tenant by design", "body": "Each business has its own subdomain, and every query is scoped to a business." },
-      "typed": { "title": "Typed end to end", "body": "One set of contracts in packages/shared is used by the API and the UI." }
+      "clean": {
+        "title": "A framework-free core",
+        "body": "Business rules live in packages/domain with no NestJS, no SQL and no HTTP in sight."
+      },
+      "result": {
+        "title": "Errors are values",
+        "body": "Use cases return Result<T, E>. Nothing in the domain throws."
+      },
+      "tenant": {
+        "title": "Multi-tenant by design",
+        "body": "Each business has its own subdomain, and every query is scoped to a business."
+      },
+      "typed": {
+        "title": "Typed end to end",
+        "body": "One set of contracts in packages/shared is used by the API and the UI."
+      }
     },
     "footerBuilt": "Open source under the MIT license.",
     "footerLlms": "Docs for LLMs"

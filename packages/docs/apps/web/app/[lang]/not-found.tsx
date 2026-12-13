@@ -6,7 +6,7 @@ import { useI18n } from "@/components/i18n-provider"
 export default function NotFound() {
   const { t, href } = useI18n()
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
+    <div data-not-found className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
       <p className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--brand)] uppercase">
         <span className="size-1.5 bg-[var(--amber)]" aria-hidden />
         {t.notFound.code}

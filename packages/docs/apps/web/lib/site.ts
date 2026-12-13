@@ -13,4 +13,12 @@ export const site = {
   /** Where this app lives in the repository, for "Edit on GitHub" links. */
   editBase: `${GITHUB_REPO}/blob/main/packages/docs/apps/web`,
   license: "MIT",
+  /**
+   * Umami analytics. The script is only added to production builds. The events it records are
+   * listed in lib/analytics.ts. Leave `websiteId` empty to switch analytics off.
+   */
+  analytics: {
+    src: "https://analytics.afaqjaved.com/script.js",
+    websiteId: "254fee82-984f-4dd0-85e0-83e57207d278",
+  },
 }

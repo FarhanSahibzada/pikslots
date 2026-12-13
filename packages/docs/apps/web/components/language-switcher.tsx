@@ -25,6 +25,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           href={switchLocale(pathname, code)}
           hrefLang={code}
           lang={code}
+          data-language={code}
           aria-current={code === locale ? "true" : undefined}
           // Remembered so links without a language code (see LocaleRedirect) keep the reader's choice.
           onClick={() => {

@@ -345,6 +345,32 @@ bunx nx run docs:openapi:sync
 
 The script also tidies the document: it describes the real cookie authentication, marks public routes, gives operations readable ids (which become their URLs), and names and orders the tags. If you add a controller with a new Swagger tag, or an operation without a `summary`, the script stops and tells you what to add to `scripts/sync-openapi.mjs`.
 
+## Analytics
+
+The site uses [Umami](https://umami.is), a privacy-friendly analytics tool: no cookies, no personal data, nothing that identifies a reader. The script is added to production builds only, so local work never shows up in the reports. The address and website id are in `lib/site.ts`; leave `websiteId` empty to switch analytics off.
+
+Umami records page views by itself. On top of that the site sends events, all listed with their properties at the top of `lib/analytics.ts`:
+
+| Group | Events |
+| --- | --- |
+| Reading | `scroll_depth`, `page_feedback`, `code_copy`, `text_copy`, `untranslated_view`, `not_found` |
+| Search | `search_open`, `search_query`, `search_no_results`, `search_select` |
+| Navigation | `nav_click`, `nav_section_toggle`, `toc_click`, `heading_link_click`, `pagination_click`, `link_click`, `get_started_click` |
+| API reference | `endpoint_open`, `code_sample_language`, `tab_select`, `details_toggle` |
+| Leaving and settings | `github_click`, `edit_page_click`, `help_translate_click`, `website_click`, `llms_click`, `outbound_click`, `theme_toggle`, `language_switch`, `mobile_menu_open` |
+
+Pages are reported without their language code, so `/en/docs/quick-start/` and `/ru/docs/quick-start/` count as the same page, and each visit is labelled with its language, theme and whether the reader is new or returning.
+
+Most events come from one listener in `components/analytics.tsx`, so a new page or component is covered without any work. To send an event of your own from a Client Component:
+
+```ts
+import { currentPage, track } from "@/lib/analytics"
+
+track("my_event", { page: currentPage(), detail: "something" })
+```
+
+Three reports worth checking regularly: `search_no_results` (what readers look for and don't find), `page_feedback` with `helpful: false` (pages that need work), and `not_found` (broken links, with the page that linked to them).
+
 ## Checking your work
 
 ```bash

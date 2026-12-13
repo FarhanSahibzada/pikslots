@@ -68,6 +68,7 @@ export function DocsSidebar({ items }: { items: NavItem[] }) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             aria-label={t.nav.openNavigation}
+            data-menu-toggle
             className="text-muted-foreground hover:text-foreground inline-flex size-10 items-center justify-center"
           >
             <Menu className="size-[18px]" />

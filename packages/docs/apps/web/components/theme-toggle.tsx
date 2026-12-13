@@ -28,6 +28,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           role="radio"
           aria-checked={current === value}
           aria-label={label}
+          data-theme={value}
           onClick={() => setTheme(value)}
           className={cn(
             "inline-flex h-6 w-7 items-center justify-center transition-colors",

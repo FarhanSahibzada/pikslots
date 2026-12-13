@@ -4,6 +4,7 @@ import { Docs } from "@ariadocs/components"
 import type { TocItem } from "@ariadocs/core"
 import type { Dictionary } from "@/lib/dictionary"
 import type { PageLink } from "@/lib/navigation"
+import { PageFeedback } from "./page-feedback"
 import { PageNav } from "./page-footer"
 
 /** An MDX page: section label, title row, content, previous/next, and the table of contents. */
@@ -37,13 +38,13 @@ export function MdxPage({
     <div className="mx-auto flex max-w-[76rem] justify-center gap-14 px-5 pt-10 pb-24 sm:px-10 lg:pt-14">
       <article className="w-full max-w-3xl min-w-0">
         {untranslated ? (
-          <div className="mb-8 flex gap-3 border border-[var(--brand-line)] bg-[var(--brand-soft)] p-4 text-sm">
+          <div data-untranslated className="mb-8 flex gap-3 border border-[var(--brand-line)] bg-[var(--brand-soft)] p-4 text-sm">
             <Languages className="mt-0.5 size-4 shrink-0 text-[var(--brand)]" />
             <p>
               <strong className="font-medium">{t.untranslatedTitle}.</strong>{" "}
               <span className="text-muted-foreground">{t.untranslatedBody}</span>{" "}
               {editUrl !== undefined ? (
-                <a href={editUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-[var(--brand)] underline underline-offset-4">
+                <a href={editUrl} target="_blank" rel="noopener noreferrer" data-track="help-translate" className="font-medium text-[var(--brand)] underline underline-offset-4">
                   {t.helpTranslate}
                 </a>
               ) : null}
@@ -63,6 +64,7 @@ export function MdxPage({
               href={editUrl}
               target="_blank"
               rel="noopener noreferrer"
+              data-track="edit-page"
               className="text-muted-foreground hover:text-foreground text-[13px] transition-colors"
             >
               {t.editOnGithub}
@@ -71,6 +73,7 @@ export function MdxPage({
         </div>
         {description !== undefined ? <Docs.Page.Description>{description}</Docs.Page.Description> : null}
         <Docs.Page.Content>{children}</Docs.Page.Content>
+        <PageFeedback />
         <PageNav previous={previous} next={next} labels={{ previous: t.previous, next: t.next }} />
       </article>
       <aside className="sticky top-14 hidden h-fit w-52 shrink-0 xl:block">

@@ -18,7 +18,7 @@ export function PageNav({
   return (
     <nav aria-label="Pagination" className="not-prose mt-16 grid gap-3 sm:grid-cols-2">
       {previous !== undefined ? (
-        <Link href={previous.href} className={card}>
+        <Link href={previous.href} data-pagination="previous" className={card}>
           <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">{labels.previous}</span>
           <span className="flex items-center gap-2 font-medium">
             <ArrowLeft className="size-4 text-[var(--brand)] transition-transform group-hover:-translate-x-0.5" />
@@ -29,7 +29,7 @@ export function PageNav({
         <span className="hidden sm:block" />
       )}
       {next !== undefined ? (
-        <Link href={next.href} className={`${card} items-end text-right`}>
+        <Link href={next.href} data-pagination="next" className={`${card} items-end text-right`}>
           <span className="text-muted-foreground font-mono text-[11px] tracking-[0.08em] uppercase">{labels.next}</span>
           <span className="flex items-center gap-2 font-medium">
             {next.title}

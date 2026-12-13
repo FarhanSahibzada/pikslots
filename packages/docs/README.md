@@ -91,6 +91,10 @@ It ships in English. To add Russian or another language, follow **Guides → Tra
 2. Copy `dictionaries/en.json`, translate it, and register it in `apps/web/lib/dictionary.ts`.
 3. Create `contents/<code>/` and translate pages into it one at a time.
 
+## Analytics
+
+Production builds load [Umami](https://umami.is) (no cookies, no personal data). Besides page views, the site reports how the docs are used: searches and searches with no results, "Was this page helpful?" answers, code copies, scroll depth, navigation, API reference usage, outbound links and 404s. The full list of events is at the top of `apps/web/lib/analytics.ts`; the script address and website id are in `apps/web/lib/site.ts` (an empty `websiteId` switches analytics off).
+
 ## Design
 
 The theme mirrors the product and the marketing site: indigo primary, amber accent, purple-tinted neutrals and square corners. Tokens are in `apps/web/app/site.css`; fonts are set in `apps/web/app/[lang]/layout.tsx` (Inter, Bricolage Grotesque for headings, Fira Code, and Roboto Bold for the wordmark).

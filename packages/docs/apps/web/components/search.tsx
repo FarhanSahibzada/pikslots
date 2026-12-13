@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useRouter } from "next/navigation"
 import { CornerDownLeft, FileText, Hash, Search } from "lucide-react"
 import { cn, MethodBadge } from "@ariadocs/components"
+import { clip, currentPage, neutralPath, track } from "@/lib/analytics"
 import { format } from "@/lib/dictionary"
 import type { SearchEntry } from "@/lib/search-index"
 import { useI18n } from "./i18n-provider"
@@ -38,7 +39,10 @@ export function SearchProvider({ src, children }: { src: string; children: React
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault()
-        setOpen((value) => !value)
+        setOpen((value) => {
+          if (!value) track("search_open", { source: "shortcut", page: currentPage() })
+          return !value
+        })
       }
     }
     window.addEventListener("keydown", onKey)
@@ -56,7 +60,16 @@ export function SearchProvider({ src, children }: { src: string; children: React
     }
   }, [open, src])
 
-  const context = useMemo(() => ({ open: () => setOpen(true), warm: () => void loadIndex(src) }), [src])
+  const context = useMemo(
+    () => ({
+      open: () => {
+        track("search_open", { source: "button", page: currentPage() })
+        setOpen(true)
+      },
+      warm: () => void loadIndex(src),
+    }),
+    [src]
+  )
 
   return (
     <SearchContext.Provider value={context}>
@@ -140,12 +153,30 @@ function SearchDialog({ entries, loading, onClose }: { entries: SearchEntry[]; l
   }, [entries, terms])
 
   useEffect(() => setActive(0), [query])
+
+  // Record a query once the reader pauses on it, not every keystroke.
+  useEffect(() => {
+    const text = query.trim().toLowerCase()
+    if (loading || text.length < 2) return
+    const timer = window.setTimeout(() => {
+      track("search_query", { query: clip(text, 60), results: results.length })
+      if (results.length === 0) track("search_no_results", { query: clip(text, 60) })
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [query, results.length, loading])
   useEffect(() => {
     listRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" })
   }, [active])
 
   const go = (entry?: SearchEntry) => {
     if (entry === undefined) return
+    const [path = "", hash] = entry.href.split("#")
+    track("search_select", {
+      query: clip(query.trim().toLowerCase(), 60),
+      to: `${neutralPath(path)}${hash === undefined ? "" : `#${hash}`}`,
+      kind: entry.kind,
+      position: results.indexOf(entry) + 1,
+    })
     onClose()
     router.push(entry.href)
   }
