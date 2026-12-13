@@ -20,6 +20,7 @@
 	import { completeOnboardingMutationOptions } from '../api/onboarding/complete.onboarding.mutation';
 	import type { OnboardingCompleteInput } from '@pikslots/shared';
 	import { GetOnboardingStatusQueryOptions } from '../api/onboarding/get.onboarding.status.query';
+	import { m } from '$lib/paraglide/messages';
 
 	let isComplete = $state(false);
 
@@ -38,18 +39,18 @@
 	const features = [
 		{
 			icon: CalendarCheck,
-			title: 'Bookings on autopilot',
-			description: 'Customers book 24/7 while you focus on the work.'
+			title: m.onboarding_feature_bookings_title(),
+			description: m.onboarding_feature_bookings_description()
 		},
 		{
 			icon: Globe,
-			title: 'Your own booking page',
-			description: 'A branded link you can share anywhere, live in minutes.'
+			title: m.onboarding_feature_page_title(),
+			description: m.onboarding_feature_page_description()
 		},
 		{
 			icon: UsersRound,
-			title: 'Built for your whole team',
-			description: 'Staff schedules, breaks and services in one place.'
+			title: m.onboarding_feature_team_title(),
+			description: m.onboarding_feature_team_description()
 		}
 	];
 
@@ -98,7 +99,7 @@
 				await goto(resolve('/login'));
 			},
 			onError: (error) => {
-				toast.error(error?.response?.data?.message ?? 'Onboarding failed. Please try again.');
+				toast.error(error?.response?.data?.message ?? m.onboarding_failed());
 			}
 		});
 	}
@@ -116,10 +117,10 @@
 		<div class="relative space-y-10">
 			<div class="space-y-4">
 				<h1 class="text-4xl leading-tight font-bold tracking-tight text-balance xl:text-5xl">
-					Fill your calendar, not your inbox.
+					{m.onboarding_hero_title()}
 				</h1>
 				<p class="max-w-md text-base text-primary-foreground/75">
-					Create your workspace and start taking online bookings today.
+					{m.onboarding_hero_description()}
 				</p>
 			</div>
 
@@ -141,7 +142,7 @@
 		</div>
 
 		<p class="relative text-xs text-primary-foreground/60">
-			© {new Date().getFullYear()} Pikslots. All rights reserved.
+			{m.common_copyright({ year: new Date().getFullYear() })}
 		</p>
 	</aside>
 
@@ -159,13 +160,13 @@
 							<ShieldAlert class="size-8 text-destructive" />
 						</div>
 						<div class="space-y-2">
-							<h1 class="text-2xl font-bold">Onboarding is already complete</h1>
+							<h1 class="text-2xl font-bold">{m.onboarding_already_complete_title()}</h1>
 							<p class="text-sm text-muted-foreground">
-								This workspace is already set up. Redirecting you to login...
+								{m.onboarding_already_complete_description()}
 							</p>
 						</div>
 						<Button variant="outline" class="w-full" onclick={() => goto(resolve('/login'))}>
-							Go to login now
+							{m.common_go_to_login()}
 						</Button>
 					</div>
 				{:else if OnboardingStatusQuery.isPending}
@@ -183,19 +184,23 @@
 							</span>
 						</div>
 						<div class="space-y-2">
-							<h1 class="text-3xl font-bold tracking-tight">Welcome aboard!</h1>
+							<h1 class="text-3xl font-bold tracking-tight">{m.onboarding_welcome_title()}</h1>
 							<p class="text-sm text-muted-foreground">
-								Your workspace is ready. Taking you to login in a few seconds...
+								{m.onboarding_welcome_description()}
 							</p>
 						</div>
-						<Button class="w-full" onclick={() => goto(resolve('/login'))}>Go to login now</Button>
+						<Button class="w-full" onclick={() => goto(resolve('/login'))}
+							>{m.common_go_to_login()}</Button
+						>
 					</div>
 				{:else}
 					<div class="mb-8 space-y-2">
-						<p class="text-sm font-medium text-primary dark:text-chart-1">Get started</p>
-						<h1 class="text-3xl font-bold tracking-tight">Create your workspace</h1>
+						<p class="text-sm font-medium text-primary dark:text-chart-1">
+							{m.onboarding_get_started()}
+						</p>
+						<h1 class="text-3xl font-bold tracking-tight">{m.onboarding_title()}</h1>
 						<p class="text-sm text-muted-foreground">
-							Set up your account and business in one go. You can change everything later.
+							{m.onboarding_description()}
 						</p>
 					</div>
 					<OnboardingStep
@@ -204,11 +209,11 @@
 						isSubmitting={completeOnboardingMutation.isPending}
 					/>
 					<p class="mt-6 text-center text-sm text-muted-foreground">
-						Already set up?
+						{m.onboarding_already_set_up()}
 						<a
 							href={resolve('/login')}
 							class="font-medium text-primary underline-offset-4 hover:underline dark:text-chart-1"
-							>Log in</a
+							>{m.onboarding_log_in()}</a
 						>
 					</p>
 				{/if}

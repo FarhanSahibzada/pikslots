@@ -26,9 +26,16 @@
 	import { verifyPasswordResetOtpMutationOptions } from '../api/user/verify.password.reset.otp.mutation';
 	import { resetPasswordMutationOptions } from '../api/user/reset.password.mutation';
 	import { toast } from 'svelte-sonner';
+	import { m } from '$lib/paraglide/messages';
+	import { splitAround } from '$lib/i18n/locale';
 
 	let step = $state<'email' | 'otp' | 'password' | 'success'>('email');
 	let resetToken = $state<string | null>(null);
+
+	// The email is rendered as its own (bold) element in the middle of the sentence
+	const [checkEmailBefore, checkEmailAfter] = splitAround((email) =>
+		m.forgot_check_email_description({ email })
+	);
 
 	// ── Mutations ───────────────────────────────────────────────────────────────
 
@@ -44,8 +51,7 @@
 					step = 'otp';
 					startCountdown();
 				},
-				onError: (error) =>
-					toast.error(error.response?.data?.message ?? 'Failed to send code. Try again.')
+				onError: (error) => toast.error(error.response?.data?.message ?? m.forgot_send_failed())
 			}
 		);
 	}
@@ -91,7 +97,7 @@
 						},
 						onError: (error) => {
 							$otpForm.otp = '';
-							toast.error(error.response?.data?.message ?? 'Invalid or expired code. Try again.');
+							toast.error(error.response?.data?.message ?? m.forgot_code_invalid());
 						}
 					}
 				);
@@ -121,7 +127,7 @@
 							step = 'success';
 						},
 						onError: (error) => {
-							toast.error(error.response?.data?.message ?? 'Failed to reset password. Try again.');
+							toast.error(error.response?.data?.message ?? m.forgot_reset_failed());
 							// The token is single use / short lived — start over from the email step
 							if (error.response?.status === 401) {
 								resetToken = null;
@@ -194,14 +200,14 @@
 				<form class={cn('flex flex-col gap-6')} use:emailEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
-							<h1 class="text-2xl font-bold">Forgot your password?</h1>
+							<h1 class="text-2xl font-bold">{m.login_forgot_password()}</h1>
 							<p class="text-sm text-balance text-muted-foreground">
-								Enter the email on your account and we'll send you a 6-digit code to reset it.
+								{m.forgot_description()}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel for="email">Email</FieldLabel>
+							<FieldLabel for="email">{m.forgot_email_label()}</FieldLabel>
 							<Input
 								data-testid="forgot-password-email"
 								id="email"
@@ -214,13 +220,15 @@
 
 						<Field>
 							<Button type="submit" disabled={forgotPasswordMutation.isPending}>
-								{forgotPasswordMutation.isPending ? 'Sending…' : 'Send code'}
+								{forgotPasswordMutation.isPending ? m.forgot_sending() : m.forgot_send_code()}
 							</Button>
 						</Field>
 
 						<FieldDescription class="text-center">
-							Remembered it?
-							<a href={resolve('/login')} class="underline underline-offset-4">Back to login</a>
+							{m.forgot_remembered()}
+							<a href={resolve('/login')} class="underline underline-offset-4"
+								>{m.forgot_back_to_login()}</a
+							>
 						</FieldDescription>
 					</FieldGroup>
 				</form>
@@ -231,15 +239,15 @@
 				<form class={cn('flex flex-col gap-6')} use:otpEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
-							<h1 class="text-2xl font-bold">Check your email</h1>
+							<h1 class="text-2xl font-bold">{m.forgot_check_email_title()}</h1>
 							<p class="text-sm text-balance text-muted-foreground">
-								If an account exists for <span class="font-medium">{$emailForm.email}</span>, we
-								sent it a 6-digit code.
+								{checkEmailBefore}<span class="font-medium">{$emailForm.email}</span
+								>{checkEmailAfter}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel class="sr-only">One-time code</FieldLabel>
+							<FieldLabel class="sr-only">{m.auth_otp_label()}</FieldLabel>
 							<div class="flex justify-center">
 								<InputOTP bind:value={$otpForm.otp} maxlength={6}>
 									{#snippet children({ cells })}
@@ -268,19 +276,19 @@
 
 						<Field>
 							<Button type="submit" disabled={verifyOtpMutation.isPending}>
-								{verifyOtpMutation.isPending ? 'Verifying…' : 'Verify code'}
+								{verifyOtpMutation.isPending ? m.auth_verifying() : m.forgot_verify_code()}
 							</Button>
 						</Field>
 
 						<FieldDescription class="text-center">
-							Didn't receive a code?
+							{m.auth_resend_question()}
 							{#if resendCountdown > 0}
 								<span class="text-muted-foreground">
-									Resend in {resendCountdown}s
+									{m.auth_resend_in({ seconds: resendCountdown })}
 								</span>
 							{:else}
 								<button type="button" class="underline underline-offset-4" onclick={resendCode}>
-									Resend
+									{m.auth_resend()}
 								</button>
 							{/if}
 						</FieldDescription>
@@ -291,7 +299,7 @@
 								class="text-sm text-muted-foreground underline underline-offset-4"
 								onclick={() => (step = 'email')}
 							>
-								Use a different email
+								{m.forgot_use_different_email()}
 							</button>
 						</FieldDescription>
 					</FieldGroup>
@@ -303,14 +311,14 @@
 				<form class={cn('flex flex-col gap-6')} use:passwordEnhance>
 					<FieldGroup>
 						<div class="flex flex-col items-center gap-1 text-center">
-							<h1 class="text-2xl font-bold">Choose a new password</h1>
+							<h1 class="text-2xl font-bold">{m.forgot_new_password_title()}</h1>
 							<p class="text-sm text-balance text-muted-foreground">
-								You'll be signed out of every other device once it's changed.
+								{m.forgot_new_password_description()}
 							</p>
 						</div>
 
 						<Field>
-							<FieldLabel>New password</FieldLabel>
+							<FieldLabel>{m.auth_new_password()}</FieldLabel>
 							<Input
 								type="password"
 								placeholder="••••••••"
@@ -320,7 +328,7 @@
 						</Field>
 
 						<Field>
-							<FieldLabel>Confirm new password</FieldLabel>
+							<FieldLabel>{m.auth_confirm_new_password()}</FieldLabel>
 							<Input
 								type="password"
 								placeholder="••••••••"
@@ -333,7 +341,7 @@
 
 						<Field>
 							<Button type="submit" disabled={resetPasswordMutation.isPending}>
-								{resetPasswordMutation.isPending ? 'Saving…' : 'Reset password'}
+								{resetPasswordMutation.isPending ? m.forgot_saving() : m.forgot_reset_password()}
 							</Button>
 						</Field>
 					</FieldGroup>
@@ -360,13 +368,13 @@
 						</svg>
 					</div>
 					<div class="flex flex-col gap-1">
-						<h1 class="text-2xl font-bold">Password updated</h1>
+						<h1 class="text-2xl font-bold">{m.forgot_success_title()}</h1>
 						<p class="text-sm text-muted-foreground">
-							You can now log in with your new password. Redirecting in {redirectIn}s.
+							{m.forgot_success_description({ seconds: redirectIn })}
 						</p>
 					</div>
 					<Button variant="outline" class="w-full" onclick={() => goto(resolve('/login'))}>
-						Go to login now
+						{m.common_go_to_login()}
 					</Button>
 				</div>
 			{/if}

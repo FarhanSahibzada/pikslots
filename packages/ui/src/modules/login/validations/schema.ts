@@ -1,6 +1,7 @@
 import z from 'zod';
+import { m } from '$lib/paraglide/messages';
 
 export const LoginUserFormSchema = z.object({
-	userNameOrEmail: z.string().min(1, 'UserName or Email is Required'),
-	password: z.string().min(8, 'Password must be atleast 8 characters')
+	userNameOrEmail: z.string().min(1, { error: () => m.login_username_required() }),
+	password: z.string().min(8, { error: () => m.login_password_min() })
 });

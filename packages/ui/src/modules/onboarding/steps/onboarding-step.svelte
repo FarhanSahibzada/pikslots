@@ -4,6 +4,7 @@
 	import { onboardingSchema, industries, type OnboardingFormValues } from '../utils/schema';
 	import { getTimezones, timezoneLabel } from '../utils/timezone';
 	import { untrack } from 'svelte';
+	import { m } from '$lib/paraglide/messages';
 	import { FieldGroup, Field, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
@@ -119,31 +120,31 @@
 
 <form method="POST" use:enhance class="flex flex-col gap-6">
 	<FieldGroup class="gap-5">
-		{@render sectionHeading(1, 'Your account', "You'll use these details to sign in")}
+		{@render sectionHeading(1, m.onboarding_account_title(), m.onboarding_account_description())}
 
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field>
-				<FieldLabel for="first_name">First name</FieldLabel>
+				<FieldLabel for="first_name">{m.onboarding_first_name()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><UserRound /></InputGroup.Addon>
 					<InputGroup.Input
 						id="first_name"
 						name="first_name"
 						bind:value={$formData.first_name}
-						placeholder="Jane"
+						placeholder={m.onboarding_first_name_placeholder()}
 					/>
 				</InputGroup.Root>
 				<FieldError errors={$errors.first_name?.map((e) => ({ message: e }))} />
 			</Field>
 			<Field>
-				<FieldLabel for="last_name">Last name</FieldLabel>
+				<FieldLabel for="last_name">{m.onboarding_last_name()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><UserRound /></InputGroup.Addon>
 					<InputGroup.Input
 						id="last_name"
 						name="last_name"
 						bind:value={$formData.last_name}
-						placeholder="Doe"
+						placeholder={m.onboarding_last_name_placeholder()}
 					/>
 				</InputGroup.Root>
 				<FieldError errors={$errors.last_name?.map((e) => ({ message: e }))} />
@@ -152,7 +153,7 @@
 
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field>
-				<FieldLabel for="email">Work email</FieldLabel>
+				<FieldLabel for="email">{m.onboarding_work_email()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><Mail /></InputGroup.Addon>
 					<InputGroup.Input
@@ -167,7 +168,8 @@
 			</Field>
 			<Field>
 				<FieldLabel for="phone"
-					>Phone <span class="font-normal text-muted-foreground">(optional)</span></FieldLabel
+					>{m.onboarding_phone()}
+					<span class="font-normal text-muted-foreground">{m.common_optional()}</span></FieldLabel
 				>
 				<InputGroup.Root>
 					<InputGroup.Addon><Phone /></InputGroup.Addon>
@@ -185,7 +187,7 @@
 
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field>
-				<FieldLabel for="username">Username</FieldLabel>
+				<FieldLabel for="username">{m.onboarding_username()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><AtSign /></InputGroup.Addon>
 					<InputGroup.Input
@@ -198,7 +200,7 @@
 				<FieldError errors={$errors.username?.map((e) => ({ message: e }))} />
 			</Field>
 			<Field>
-				<FieldLabel for="password">Password</FieldLabel>
+				<FieldLabel for="password">{m.common_password()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><Lock /></InputGroup.Addon>
 					<InputGroup.Input
@@ -206,12 +208,12 @@
 						name="password"
 						type={showPassword ? 'text' : 'password'}
 						bind:value={$formData.password}
-						placeholder="At least 8 characters"
+						placeholder={m.onboarding_password_placeholder()}
 					/>
 					<InputGroup.Addon align="inline-end">
 						<InputGroup.Button
 							size="icon-xs"
-							aria-label={showPassword ? 'Hide password' : 'Show password'}
+							aria-label={showPassword ? m.common_hide_password() : m.common_show_password()}
 							onclick={() => (showPassword = !showPassword)}
 						>
 							{#if showPassword}<EyeOff />{:else}<Eye />{/if}
@@ -223,12 +225,16 @@
 		</div>
 
 		<div class="border-t pt-6">
-			{@render sectionHeading(2, 'Your business', 'This is how customers will find and book you')}
+			{@render sectionHeading(
+				2,
+				m.onboarding_business_title(),
+				m.onboarding_business_description()
+			)}
 		</div>
 
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field>
-				<FieldLabel for="biz_name">Business name</FieldLabel>
+				<FieldLabel for="biz_name">{m.new_business_name_label()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><Building2 /></InputGroup.Addon>
 					<InputGroup.Input
@@ -242,7 +248,7 @@
 				<FieldError errors={$errors.name?.map((e) => ({ message: e }))} />
 			</Field>
 			<Field>
-				<FieldLabel for="slug">Booking page</FieldLabel>
+				<FieldLabel for="slug">{m.onboarding_booking_page()}</FieldLabel>
 				<InputGroup.Root>
 					<InputGroup.Addon><Globe /></InputGroup.Addon>
 					<InputGroup.Input
@@ -263,7 +269,7 @@
 
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field>
-				<FieldLabel for="industry">Industry</FieldLabel>
+				<FieldLabel for="industry">{m.new_business_industry_label()}</FieldLabel>
 				<Select type="single" bind:value={$formData.industry}>
 					<SelectTrigger id="industry" class="w-full">
 						<span class="flex items-center gap-2">
@@ -272,7 +278,7 @@
 								{industries.find((i) => i.value === $formData.industry)?.label ??
 									$formData.industry}
 							{:else}
-								<span class="text-muted-foreground">Select an industry</span>
+								<span class="text-muted-foreground">{m.new_business_industry_placeholder()}</span>
 							{/if}
 						</span>
 					</SelectTrigger>
@@ -285,7 +291,7 @@
 				<FieldError errors={$errors.industry?.map((e) => ({ message: e }))} />
 			</Field>
 			<Field>
-				<FieldLabel for="timezone">Default timezone</FieldLabel>
+				<FieldLabel for="timezone">{m.new_business_timezone_label()}</FieldLabel>
 				<Select type="single" bind:value={$formData.default_time_zone} bind:open={timezoneOpen}>
 					<SelectTrigger id="timezone" class="w-full">
 						<span class="flex min-w-0 items-center gap-2">
@@ -293,7 +299,7 @@
 							{#if $formData.default_time_zone}
 								<span class="truncate">{timezoneLabel($formData.default_time_zone)}</span>
 							{:else}
-								<span class="text-muted-foreground">Select a timezone</span>
+								<span class="text-muted-foreground">{m.onboarding_timezone_placeholder()}</span>
 							{/if}
 						</span>
 					</SelectTrigger>
@@ -302,7 +308,7 @@
 							<Input
 								bind:ref={tzSearchInput}
 								type="text"
-								placeholder="Search timezones..."
+								placeholder={m.onboarding_timezone_search()}
 								bind:value={tzSearch}
 								class="h-7"
 								onkeydown={(e) => {
@@ -319,13 +325,15 @@
 							/>
 						</div>
 						<SelectGroup>
-							<SelectGroupHeading>All timezones</SelectGroupHeading>
+							<SelectGroupHeading>{m.onboarding_all_timezones()}</SelectGroupHeading>
 							{#if filteredTimezones.length}
 								{#each filteredTimezones as tz, i (i)}
 									<SelectItem value={tz}>{timezoneLabel(tz)}</SelectItem>
 								{/each}
 							{:else}
-								<div class="px-3 py-2 text-xs text-muted-foreground">No timezones found</div>
+								<div class="px-3 py-2 text-xs text-muted-foreground">
+									{m.onboarding_no_timezones()}
+								</div>
 							{/if}
 						</SelectGroup>
 					</SelectContent>
@@ -338,9 +346,9 @@
 			<Button type="submit" size="lg" class="w-full" disabled={isBusy}>
 				{#if isBusy}
 					<LoaderCircle class="animate-spin" />
-					Creating your workspace...
+					{m.onboarding_creating()}
 				{:else}
-					Create my workspace
+					{m.onboarding_submit()}
 					<ArrowRight />
 				{/if}
 			</Button>

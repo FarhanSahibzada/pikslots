@@ -1,25 +1,36 @@
 import { z } from 'zod';
 import type { BusinessIndustry } from '@pikslots/shared';
+import { m } from '$lib/paraglide/messages';
 
 export const ownerSchema = z.object({
 	username: z
 		.string()
-		.min(3, 'Username must be at least 3 characters')
-		.max(30, 'Username must be at most 30 characters')
-		.regex(/^[a-zA-Z0-9_]+$/, 'Username can only contain letters, numbers, and underscores'),
+		.min(3, { error: () => m.onboarding_username_min() })
+		.max(30, { error: () => m.onboarding_username_max() })
+		.regex(/^[a-zA-Z0-9_]+$/, { error: () => m.onboarding_username_invalid() }),
 	password: z
 		.string()
-		.min(8, 'Password must be at least 8 characters')
-		.max(100, 'Password is too long'),
-	first_name: z.string().min(1, 'First name is required').max(50),
-	last_name: z.string().min(1, 'Last name is required').max(50),
-	email: z.string().email('Please enter a valid email address	'),
+		.min(8, { error: () => m.auth_password_min() })
+		.max(100, { error: () => m.onboarding_password_max() }),
+	first_name: z
+		.string()
+		.min(1, { error: () => m.onboarding_first_name_required() })
+		.max(50),
+	last_name: z
+		.string()
+		.min(1, { error: () => m.onboarding_last_name_required() })
+		.max(50),
+	email: z.string().email({ error: () => m.auth_email_invalid() }),
 	phone: z.preprocess(
 		(value) => (value === null || value === '' ? undefined : value),
 		z
 			.number()
-			.refine((value) => value.toString().length >= 10, 'Phone number must be at least 10 digits!')
-			.refine((value) => value.toString().length <= 15, 'Phone number must be at most 15 digits!')
+			.refine((value) => value.toString().length >= 10, {
+				error: () => m.onboarding_phone_min()
+			})
+			.refine((value) => value.toString().length <= 15, {
+				error: () => m.onboarding_phone_max()
+			})
 			.optional()
 	)
 });
@@ -40,14 +51,17 @@ const BUSINESS_INDUSTRIES = [
 ] as const satisfies readonly BusinessIndustry[];
 
 export const businessSchema = z.object({
-	name: z.string().min(1, 'Business name is required').max(100),
+	name: z
+		.string()
+		.min(1, { error: () => m.new_business_name_required() })
+		.max(100),
 	slug: z
 		.string()
-		.min(3, 'Slug must be at least 3 characters')
-		.max(50, 'Slug must be at most 50 characters')
-		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase letters, numbers, and hyphens'),
+		.min(3, { error: () => m.onboarding_slug_min() })
+		.max(50, { error: () => m.onboarding_slug_max() })
+		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { error: () => m.onboarding_slug_invalid() }),
 	industry: z.enum(BUSINESS_INDUSTRIES),
-	default_time_zone: z.string().min(1, 'Please select a timezone')
+	default_time_zone: z.string().min(1, { error: () => m.onboarding_timezone_required() })
 });
 
 export type BusinessFormValues = z.infer<typeof businessSchema>;
@@ -64,15 +78,66 @@ export const loginSchema = z.object({
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
+// Labels are getters so they are translated when read, not when this module is imported
 export const industries: { value: BusinessIndustry; label: string }[] = [
-	{ value: 'salon_and_beauty', label: 'Salon & Beauty' },
-	{ value: 'health_and_wellness', label: 'Health & Wellness' },
-	{ value: 'fitness', label: 'Fitness' },
-	{ value: 'medical', label: 'Medical' },
-	{ value: 'education', label: 'Education' },
-	{ value: 'legal', label: 'Legal' },
-	{ value: 'financial', label: 'Financial' },
-	{ value: 'hospitality', label: 'Hospitality' },
-	{ value: 'retail', label: 'Retail' },
-	{ value: 'other', label: 'Other' }
+	{
+		value: 'salon_and_beauty',
+		get label() {
+			return m.industry_salon_and_beauty();
+		}
+	},
+	{
+		value: 'health_and_wellness',
+		get label() {
+			return m.industry_health_and_wellness();
+		}
+	},
+	{
+		value: 'fitness',
+		get label() {
+			return m.industry_fitness();
+		}
+	},
+	{
+		value: 'medical',
+		get label() {
+			return m.industry_medical();
+		}
+	},
+	{
+		value: 'education',
+		get label() {
+			return m.industry_education();
+		}
+	},
+	{
+		value: 'legal',
+		get label() {
+			return m.industry_legal();
+		}
+	},
+	{
+		value: 'financial',
+		get label() {
+			return m.industry_financial();
+		}
+	},
+	{
+		value: 'hospitality',
+		get label() {
+			return m.industry_hospitality();
+		}
+	},
+	{
+		value: 'retail',
+		get label() {
+			return m.industry_retail();
+		}
+	},
+	{
+		value: 'other',
+		get label() {
+			return m.industry_other();
+		}
+	}
 ];
