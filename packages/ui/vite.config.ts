@@ -11,6 +11,9 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
+			// Same layout in dev, build and the `i18n:compile` CLI, so running `check` or `build`
+			// next to a dev server does not swap the generated files under it.
+			outputStructure: 'message-modules',
 			// The app language comes from the business (see $lib/i18n/locale.ts) and is cached in
 			// localStorage; before login the browser language is used.
 			strategy: ['localStorage', 'preferredLanguage', 'baseLocale']

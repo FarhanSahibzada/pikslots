@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 
@@ -17,8 +18,8 @@
 		open = $bindable(),
 		title,
 		description,
-		confirmLabel = 'Delete',
-		cancelLabel = 'Cancel',
+		confirmLabel = m.common_delete(),
+		cancelLabel = m.common_cancel(),
 		loading = false,
 		onConfirm,
 		onCancel
@@ -46,7 +47,7 @@
 				{cancelLabel}
 			</Button>
 			<Button variant="destructive" size="sm" onclick={onConfirm} disabled={loading}>
-				{loading ? 'Deleting...' : confirmLabel}
+				{loading ? m.common_deleting() : confirmLabel}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

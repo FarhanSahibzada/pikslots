@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { formatIsoInTimezone } from '@pikslots/datetime';
 	import type { BookingItemResponse } from '@pikslots/shared';
@@ -6,7 +8,7 @@
 	import { businessStore } from '$stores/business.svelte';
 	import { getBookingsByBusinessForCustomerQueryOptions } from '../../api/booking/get.bookings.by.business.for.customer.query';
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
-	import { LABEL_COLORS } from '../../bookings/components/labels';
+	import { LABEL_COLORS, labelText } from '../../bookings/components/labels';
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
 	import ViewBookingDialog, { type BookingEvent } from '../../bookings/dialogs/view.booking.svelte';
 
@@ -31,7 +33,7 @@
 	// Snapshot "now" once; the tab is not expected to tick live.
 	const nowIso = new Date().toISOString();
 	const todayKey = $derived(dayKey(nowIso));
-	const currentYear = $derived(formatIsoInTimezone(nowIso, timezone, 'yyyy'));
+	const currentYear = $derived(year(nowIso));
 
 	// Bookings grouped by calendar day (business timezone), oldest first,
 	// with a "today" row always present so the list has a visible anchor.
@@ -76,7 +78,7 @@
 			host: teamMember(booking.userId).name,
 			guests: [{ name: `${customer.firstName} ${customer.lastName}` }],
 			bookingId: booking.bookingId,
-			source: 'Booked from Web App',
+			source: m.bookings_source_web_app(),
 			color: booking.serviceSnapshot.colorCode || '#0d9488',
 			label: booking.label ?? undefined,
 			notes: booking.notes ?? undefined,
@@ -93,14 +95,20 @@
 		return formatIsoInTimezone(iso, timezone, 'yyyy-MM-dd');
 	}
 
-	function format(iso: string, fmt: string): string {
-		return formatIsoInTimezone(iso, timezone, fmt);
+	function year(iso: string): string {
+		return formatIsoInTimezone(iso, timezone, 'yyyy');
 	}
 
+	function display(iso: string, options: Intl.DateTimeFormatOptions): string {
+		return formatInTimeZone(iso, timezone, options);
+	}
+
+	const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+
 	function teamMember(userId: string | null): { name: string; initial: string } {
-		if (!userId) return { name: 'Unassigned', initial: '?' };
+		if (!userId) return { name: m.customers_unassigned(), initial: '?' };
 		const user = users.find((u) => u.id === userId);
-		if (!user) return { name: 'Unknown', initial: '?' };
+		if (!user) return { name: m.common_unknown(), initial: '?' };
 		return {
 			name: `${user.name.firstName} ${user.name.lastName}`,
 			initial: user.name.firstName.charAt(0).toUpperCase()
@@ -115,12 +123,12 @@
 				? 'rounded-md bg-foreground font-medium text-background'
 				: ''}"
 		>
-			{format(group.iso, 'd')}
+			{display(group.iso, { day: 'numeric' })}
 		</span>
 		<span>
-			{format(group.iso, 'MMM, EEE')}
-			{#if format(group.iso, 'yyyy') !== currentYear}
-				<span class="text-xs text-muted-foreground">{format(group.iso, 'yyyy')}</span>
+			{display(group.iso, { month: 'short' })}, {display(group.iso, { weekday: 'short' })}
+			{#if year(group.iso) !== currentYear}
+				<span class="text-xs text-muted-foreground">{year(group.iso)}</span>
 			{/if}
 		</span>
 	</div>
@@ -144,7 +152,7 @@
 			class="w-36 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
 			class:line-through={cancelled}
 		>
-			{format(booking.bookingStartTime, 'h:mm a')} – {format(booking.bookingEndTime, 'h:mm a')}
+			{display(booking.bookingStartTime, TIME)} – {display(booking.bookingEndTime, TIME)}
 		</div>
 
 		<div class="flex min-w-0 flex-1 items-center gap-3 pl-6">
@@ -165,7 +173,7 @@
 						class="size-1.5 rounded-full"
 						style="background-color: {LABEL_COLORS[booking.label] ?? 'var(--primary)'}"
 					></span>
-					{booking.label}
+					{labelText(booking.label)}
 				</span>
 			{/if}
 		</div>
@@ -187,9 +195,9 @@
 />
 
 {#if bookingsQuery.isPending}
-	<p class="text-sm text-muted-foreground">Loading appointments…</p>
+	<p class="text-sm text-muted-foreground">{m.customers_appointments_loading()}</p>
 {:else if bookingsQuery.isError}
-	<p class="text-sm text-destructive">Could not load appointments.</p>
+	<p class="text-sm text-destructive">{m.customers_appointments_error()}</p>
 {:else}
 	<div class="overflow-x-auto">
 		<div class="min-w-180">
@@ -198,7 +206,9 @@
 					<div class="flex items-center gap-4 border-b px-1 py-4 last:border-b-0">
 						{@render dateCell(group)}
 						<p class="pl-2 text-sm text-muted-foreground">
-							{bookings.length === 0 ? 'No appointments yet' : 'No appointments today'}
+							{bookings.length === 0
+								? m.customers_appointments_none()
+								: m.customers_appointments_none_today()}
 						</p>
 					</div>
 				{:else}
