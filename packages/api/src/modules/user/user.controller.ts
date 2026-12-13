@@ -18,8 +18,8 @@ import {
 import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
-import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
-import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 import { mapUserError } from './errors/user.errors.map';
 import { SESSION_EXPIRED_MESSAGE, USER_ENDPOINTS } from '@pikslots/shared';
 import { LoginUserDto } from './dto/login.user.dto';

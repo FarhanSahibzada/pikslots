@@ -7,7 +7,7 @@ import { IServiceUserAssignmentRepository } from '@pikslots/domain';
 import { SERVICE_USER_ASSIGNMENT_EVENTS } from './events';
 import { UserModule } from '../user/user.module';
 import { ServiceModule } from '../service/service.module';
-import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [UserModule, ServiceModule],

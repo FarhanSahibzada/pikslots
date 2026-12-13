@@ -19,8 +19,8 @@ import { RolesGuard } from 'src/shared/security/guards/roles.guard';
 import { Roles } from 'src/shared/security/guards/roles.decorator';
 import { SERVICE_USER_ASSIGNMENT_ENDPOINTS } from '@pikslots/shared';
 import { mapServiceUserAssignmentError } from './errors/service.user.assignment.errors.map';
-import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
-import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
 import {

@@ -7,7 +7,7 @@ import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import type { AuditLogJobName } from 'src/shared/queue/jobs';
 import type { SecurityContext } from 'src/shared/security/context/security.context';
 import { AuditLogInterceptor } from './audit.log.interceptor';
-import type { AuditLogOptions } from '../decorators/audit.log.decorator';
+import type { AuditLogOptions } from './audit.log.decorator';
 
 const handler = () => undefined;
 

@@ -4,7 +4,7 @@ import { ServiceUseCasesFactory } from './factory/service.usecases.factory';
 import { SERVICE_USECASES } from './usecases';
 import { ServiceRepositoryImpl } from './repository/service.repository.impl';
 import { IServiceRepository } from '@pikslots/domain';
-import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
   imports: [],

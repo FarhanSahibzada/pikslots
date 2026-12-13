@@ -35,8 +35,8 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 import { PikslotsBaseResponse } from 'src/shared/types/base.response';
 import { TimeoffUsecasesFactory } from './factory/timeoff.usecases.factory';
 import { mapTimeoffError } from './errors/timeoff.error.map';
-import { AuditLog } from '../audit-log/decorators/audit.log.decorator';
-import { AuditLogInterceptor } from '../audit-log/interceptors/audit.log.interceptor';
+import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 
 @Controller('')

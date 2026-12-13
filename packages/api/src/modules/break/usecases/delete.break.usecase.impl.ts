@@ -15,7 +15,7 @@ import {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { resolveTargetAccess } from 'src/modules/user/internal/resolve.target.access';
+import { resolveTargetAccess } from 'src/shared/security/access/resolve.target.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',

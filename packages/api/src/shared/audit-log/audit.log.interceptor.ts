@@ -19,7 +19,7 @@ import {
   type AuditLogOptions,
   type AuditLogResolvable,
   type AuditLogResolverContext,
-} from '../decorators/audit.log.decorator';
+} from './audit.log.decorator';
 
 /**
  * Publishes an audit event to the BullMQ `audit.log` queue after a handler
