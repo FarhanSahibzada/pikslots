@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -12,9 +13,9 @@
 	type Filter = 'all' | 'unread' | 'read';
 
 	const filters: { value: Filter; label: string }[] = [
-		{ value: 'all', label: 'All' },
-		{ value: 'unread', label: 'Unread' },
-		{ value: 'read', label: 'Read' }
+		{ value: 'all', label: m.common_all() },
+		{ value: 'unread', label: m.notifications_filter_unread() },
+		{ value: 'read', label: m.notifications_filter_read() }
 	];
 
 	let filter = $state<Filter>('all');
@@ -45,9 +46,9 @@
 <div class="mx-auto flex w-full max-w-3xl flex-col gap-5">
 	<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 		<div class="flex flex-col gap-0.5">
-			<h1 class="text-lg font-semibold">Notifications</h1>
+			<h1 class="text-lg font-semibold">{m.notifications_title()}</h1>
 			<p class="text-xs text-muted-foreground">
-				See what's happening across your business in one place.
+				{m.notifications_subtitle()}
 			</p>
 		</div>
 		<Button
@@ -58,7 +59,7 @@
 			onclick={markAllAsRead}
 		>
 			<Checks class="size-4" />
-			Mark all as read
+			{m.notifications_mark_all_read()}
 		</Button>
 	</div>
 
@@ -87,12 +88,14 @@
 		<div class="py-8">
 			<PikslotEmpty
 				icon={Bell}
-				title={filter === 'unread' ? "You're all caught up" : 'Nothing here right now'}
+				title={filter === 'unread'
+					? m.notifications_empty_unread_title()
+					: m.notifications_empty_title()}
 				description={filter === 'unread'
-					? 'You have no unread notifications. New updates will appear here.'
+					? m.notifications_empty_unread_description()
 					: filter === 'read'
-						? 'Notifications you have already read will appear here.'
-						: 'Bookings, team changes and payments will show up here as they happen.'}
+						? m.notifications_empty_read_description()
+						: m.notifications_empty_all_description()}
 			/>
 		</div>
 	{:else}
@@ -117,7 +120,9 @@
 							<span class="text-sm font-medium">{notification.title}</span>
 							<Badge variant="outline">{meta.label}</Badge>
 							{#if !notification.read}
-								<span class="size-2 rounded-full bg-primary dark:bg-chart-1" aria-label="Unread"
+								<span
+									class="size-2 rounded-full bg-primary dark:bg-chart-1"
+									aria-label={m.notifications_unread()}
 								></span>
 							{/if}
 						</div>
