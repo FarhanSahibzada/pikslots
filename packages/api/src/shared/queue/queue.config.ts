@@ -14,6 +14,7 @@ export const QUEUE_CONFIG = BullModule.forRootAsync({
       host: config.get('REDIS_HOST'),
       port: config.get('REDIS_PORT'),
       password: config.get('REDIS_PASSWORD'),
+      db: config.get('REDIS_DB'),
     },
     defaultJobOptions: {
       removeOnComplete: true,

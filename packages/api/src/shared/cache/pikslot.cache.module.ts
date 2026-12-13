@@ -16,7 +16,7 @@ import { CACHE } from './cache.tokens';
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
         const secondary = createKeyv(
-          `redis://:${config.get('REDIS_PASSWORD')}@${config.get('REDIS_HOST')}:${config.get('REDIS_PORT')}`,
+          `redis://:${config.get('REDIS_PASSWORD')}@${config.get('REDIS_HOST')}:${config.get('REDIS_PORT')}/${config.get('REDIS_DB')}`,
           { namespace: 'cache' },
         );
         return new Cacheable({ secondary, ttl: '4h' });

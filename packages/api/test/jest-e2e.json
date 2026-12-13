@@ -4,6 +4,8 @@
   "testEnvironment": "node",
   "testRegex": ".e2e-test.ts$",
   "maxWorkers": 1,
+  "globalSetup": "<rootDir>/config/global-setup.ts",
+  "globalTeardown": "<rootDir>/config/global-teardown.ts",
   "setupFiles": ["<rootDir>/config/load-test-env.ts"],
   "transform": {
     "^.+\\.(t|j)s$": [

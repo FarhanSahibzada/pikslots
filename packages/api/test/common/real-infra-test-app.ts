@@ -23,6 +23,7 @@ import { SessionCacheService } from '../../src/shared/cache/session/session.cach
 import { PikslotEmailService } from '../../src/shared/email/pikslot.email.service';
 import { validationExceptionFactory } from '../../src/shared/pipes/validation.exception.factory';
 import type { Env } from '../../src/shared/config/env';
+import { httpFailureTrace } from './http-failure-trace';
 
 export interface RealInfraTestApp {
   app: INestApplication<App>;
@@ -71,6 +72,8 @@ export async function createRealInfraTestApp(): Promise<RealInfraTestApp> {
   // (refreshUserSession's req.cookies?.jid) would 401 unconditionally
   // regardless of what the client actually sent.
   app.use(cookieParser());
+  // See http-failure-trace.ts — writes every 4xx/5xx response to a log file.
+  app.use(httpFailureTrace);
   await app.init();
 
   return {

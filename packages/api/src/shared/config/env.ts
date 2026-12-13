@@ -77,6 +77,13 @@ export class Env {
   @IsNumber()
   REDIS_PORT: number;
 
+  /** Logical Redis database. The e2e suite uses its own so it can be wiped
+   * without touching the cache, sessions and queues of a local dev server. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  REDIS_DB: number = 0;
+
   @IsString()
   MAIL_HOST: string;
 

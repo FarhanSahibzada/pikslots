@@ -52,6 +52,7 @@ export class DeleteTimeoffUseCaseImpl implements DeleteTimeoffUseCase {
       this.securityContext,
       found.value.userId,
     );
+
     if (!access.ok) return err(access.error);
 
     if (
