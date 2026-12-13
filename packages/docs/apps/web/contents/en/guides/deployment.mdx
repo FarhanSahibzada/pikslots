@@ -194,4 +194,4 @@ curl https://api.example.com/health
 | Site | How it is deployed |
 | --- | --- |
 | Marketing site (`packages/site`) | `deployment/site/docker-compose.yml` builds a small static image. Set `SITE_URL` at build time. |
-| Docs (`packages/docs`) | A Next.js app: `bunx nx run docs:build`, then `bunx nx run docs:start`. Set `DOCS_URL` to its public origin at build time. |
+| Docs (`packages/docs`) | `deployment/docs/docker-compose.yml` builds a static image of about 45 MB: the exported pages and a small static web server. Set `DOCS_URL` at build time. It joins the `nginx` network as `pikslots_docs` on port 80. |

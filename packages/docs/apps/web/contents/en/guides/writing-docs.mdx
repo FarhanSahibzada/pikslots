@@ -32,6 +32,8 @@ packages/docs/apps/web/
 │   └── navigation.ts           Builds the sidebar
 ├── app/[lang]/                 Routes. Every URL starts with a language code.
 └── scripts/sync-openapi.mjs    Refreshes the API reference
+
+packages/docs/Dockerfile        Builds the static image; see Deployment
 ```
 
 ## Adding a page
@@ -348,7 +350,7 @@ The script also tidies the document: it describes the real cookie authentication
 ```bash
 bunx nx run docs:lint
 bunx nx run docs:typecheck
-bunx nx run docs:build        # builds every page; a broken MDX file fails here
+bunx nx run docs:build        # exports every page to out/; a broken MDX file fails here
 ```
 
 <Callout type="tip" title="MDX is stricter than Markdown">

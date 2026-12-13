@@ -1,0 +1,45 @@
+# Docs site (packages/docs): a static build served by a single small container.
+#
+# Usage (from this directory):
+#   docker compose up -d --build
+#
+# To build for another origin (canonical URLs, hreflang links and llms.txt are derived from it):
+#   DOCS_URL=https://docs-staging.pikslots.com docker compose up -d --build
+
+services:
+  pikslots_docs:
+    build:
+      context: ../..
+      dockerfile: packages/docs/Dockerfile
+      args:
+        # baked into the pages at build time - not read at container start
+        DOCS_URL: ${DOCS_URL:-https://docs.pikslots.com}
+    image: pikslots-docs:latest
+    container_name: pikslots_docs
+    restart: unless-stopped
+    networks:
+      - nginx
+    # The reverse proxy reaches the docs at http://pikslots_docs:80 on the nginx network.
+    # Uncomment to open it on the host directly:
+    # ports:
+    #   - '8082:80'
+
+    # The container only reads files and answers requests, so it gets nothing else.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  nginx:
+    external: true

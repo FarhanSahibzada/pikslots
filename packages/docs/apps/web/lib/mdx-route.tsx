@@ -84,7 +84,7 @@ export function createMdxRoute() {
     const { lang, slug: segments = [] } = await params
     if (!isLocale(lang)) return {}
     const slug = segments.join("/")
-    const path = `${DOCS_BASE}${slug === "" ? "" : `/${slug}`}`
+    const path = `${DOCS_BASE}/${slug === "" ? "" : `${slug}/`}`
     try {
       const { value } = await resolve(lang, (candidate) => getDocs(candidate).getFrontmatter<Frontmatter>({ slug }))
       return {

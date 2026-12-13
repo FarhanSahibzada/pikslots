@@ -8,11 +8,31 @@ import { format } from "@/lib/dictionary"
 import type { SearchEntry } from "@/lib/search-index"
 import { useI18n } from "./i18n-provider"
 
-const SearchContext = createContext<() => void>(() => {})
+/** Downloaded once per page load, the first time search is opened or its button is hovered. */
+let cache: { src: string; entries: Promise<SearchEntry[]> } | undefined
 
-/** Holds the ⌘K dialog; any `SearchButton` below can open it. */
-export function SearchProvider({ entries, children }: { entries: SearchEntry[]; children: ReactNode }) {
+function loadIndex(src: string): Promise<SearchEntry[]> {
+  if (cache?.src !== src) {
+    const entries = fetch(src)
+      .then((response) => (response.ok ? (response.json() as Promise<SearchEntry[]>) : []))
+      .catch(() => {
+        cache = undefined // let the next open try again
+        return [] as SearchEntry[]
+      })
+    cache = { src, entries }
+  }
+  return cache.entries
+}
+
+const SearchContext = createContext<{ open: () => void; warm: () => void }>({ open: () => {}, warm: () => {} })
+
+/**
+ * Holds the ⌘K dialog; any `SearchButton` below can open it. `src` is the language's static
+ * search index (/en/search.json), fetched on demand so pages stay small.
+ */
+export function SearchProvider({ src, children }: { src: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const [entries, setEntries] = useState<SearchEntry[] | undefined>(undefined)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -25,16 +45,29 @@ export function SearchProvider({ entries, children }: { entries: SearchEntry[]; 
     return () => window.removeEventListener("keydown", onKey)
   }, [])
 
+  useEffect(() => {
+    if (!open) return
+    let current = true
+    void loadIndex(src).then((loaded) => {
+      if (current) setEntries(loaded)
+    })
+    return () => {
+      current = false
+    }
+  }, [open, src])
+
+  const context = useMemo(() => ({ open: () => setOpen(true), warm: () => void loadIndex(src) }), [src])
+
   return (
-    <SearchContext.Provider value={() => setOpen(true)}>
+    <SearchContext.Provider value={context}>
       {children}
-      {open ? <SearchDialog entries={entries} onClose={() => setOpen(false)} /> : null}
+      {open ? <SearchDialog entries={entries ?? []} loading={entries === undefined} onClose={() => setOpen(false)} /> : null}
     </SearchContext.Provider>
   )
 }
 
 export function SearchButton({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const open = useContext(SearchContext)
+  const { open, warm } = useContext(SearchContext)
   const { t } = useI18n()
 
   if (compact) {
@@ -43,6 +76,8 @@ export function SearchButton({ compact = false, className }: { compact?: boolean
         type="button"
         aria-label={t.search.label}
         onClick={open}
+        onPointerEnter={warm}
+        onFocus={warm}
         className={cn(
           "text-muted-foreground hover:text-foreground inline-flex size-10 items-center justify-center transition-colors",
           className
@@ -57,6 +92,8 @@ export function SearchButton({ compact = false, className }: { compact?: boolean
     <button
       type="button"
       onClick={open}
+      onPointerEnter={warm}
+      onFocus={warm}
       className={cn(
         "text-muted-foreground hover:text-foreground bg-background flex h-9 w-full items-center gap-2 border px-2.5 text-[13px] transition-colors hover:border-[var(--brand-line)]",
         className
@@ -71,7 +108,7 @@ export function SearchButton({ compact = false, className }: { compact?: boolean
 
 const KIND_RANK = { page: 0, endpoint: 1, heading: 2 } as const
 
-function SearchDialog({ entries, onClose }: { entries: SearchEntry[]; onClose: () => void }) {
+function SearchDialog({ entries, loading, onClose }: { entries: SearchEntry[]; loading: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("")
   const [active, setActive] = useState(0)
   const router = useRouter()
@@ -146,8 +183,14 @@ function SearchDialog({ entries, onClose }: { entries: SearchEntry[]; onClose: (
           <p className="text-muted-foreground px-5 pt-3 font-mono text-[10px] tracking-[0.12em] uppercase">{t.search.suggested}</p>
         ) : null}
         <ul ref={listRef} className="max-h-[55vh] overflow-y-auto p-2">
-          {results.length === 0 ? (
-            <li className="text-muted-foreground px-3 py-8 text-center text-sm">{format(t.search.noResults, { query })}</li>
+          {loading ? (
+            <li className="text-muted-foreground px-3 py-8 text-center text-sm" aria-busy="true">
+              …
+            </li>
+          ) : results.length === 0 ? (
+            <li className="text-muted-foreground px-3 py-8 text-center text-sm">
+              {terms.length === 0 ? "" : format(t.search.noResults, { query })}
+            </li>
           ) : (
             results.map((entry, index) => (
               <li key={entry.href} data-index={index}>

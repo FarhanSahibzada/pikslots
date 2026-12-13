@@ -68,8 +68,9 @@ function stripFrontmatter(source: string): string {
   return source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "").trim()
 }
 
+/** Absolute URL. Pages end with a slash, like the exported files; `.txt` files don't. */
 function url(href: string): string {
-  return `${site.url}${href}`
+  return `${site.url}${href}${href.includes(".") || href.endsWith("/") ? "" : "/"}`
 }
 
 function header(): string {

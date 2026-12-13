@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "NODE_ENV=production next build",
-    "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
-    "openapi:sync": "node scripts/sync-openapi.mjs"
+    "openapi:sync": "node scripts/sync-openapi.mjs",
+    "preview": "bunx serve out",
+    "precompress": "node scripts/precompress.mjs out"
   },
   "dependencies": {
     "@ariadocs/components": "workspace:*",
@@ -39,6 +40,7 @@
     "targets": {
       "build": {
         "outputs": [
+          "{projectRoot}/out",
           "{projectRoot}/.next/!(cache)/**/*",
           "{projectRoot}/.next/!(cache)"
         ]

@@ -16,8 +16,8 @@ bunx nx run docs:dev -- -p 3001     # http://localhost:3001 (the API uses 3000)
 | Command | Does |
 | --- | --- |
 | `bunx nx run docs:dev` | Start the site in watch mode. Builds the vendored packages first. |
-| `bunx nx run docs:build` | Production build. Every page is rendered, so a broken MDX file fails here. |
-| `bunx nx run docs:start` | Serve the production build |
+| `bunx nx run docs:build` | Export the site to `apps/web/out`. Every page is rendered, so a broken MDX file fails here. |
+| `bunx nx run docs:preview` | Serve the export locally |
 | `bunx nx run docs:lint` | ESLint |
 | `bunx nx run docs:typecheck` | TypeScript |
 | `bunx nx run docs:openapi:sync` | Refresh the API reference from a running API |
@@ -36,12 +36,33 @@ packages/docs/
 │   ├── app/[lang]/             Routes: home, /docs, /reference
 │   ├── components/             Layout, MDX blocks and diagrams
 │   ├── lib/                    Languages, navigation, search index, llms.txt
-│   ├── scripts/sync-openapi.mjs
-│   └── proxy.ts                Sends URLs without a language code to the reader's language
+│   └── scripts/                sync-openapi, and the image's precompress and dedupe steps
+├── Dockerfile                  Builds the static image (context: the repository root)
+├── sws.toml                    Settings of the static server inside the image
 └── packages/                   Vendored Ariadocs libraries the site is built on
     ├── lib-mdx, lib-openapi, lib-components, lib-core
     └── ui, eslint-config, typescript-config
 ```
+
+## Deploying
+
+The site is a **static export**: `next build` writes plain files to `apps/web/out`, and there is no Node.js server in production. The Docker image is those files plus one small static web server ([static-web-server](https://static-web-server.net)), about 45 MB, with no shell, Node or Bun inside.
+
+```bash
+cd deployment/docs
+docker compose up -d --build                                       # builds for https://docs.pikslots.com
+DOCS_URL=https://docs-staging.pikslots.com docker compose up -d --build
+```
+
+The container joins the external `nginx` network and listens on port 80 as `pikslots_docs`; point the reverse proxy at `http://pikslots_docs:80`. `GET /health` answers 200 for uptime checks.
+
+What the image build does to keep it small and fast:
+
+- Text files are Brotli-compressed once, at the highest level, and served as they are.
+- Identical files are stored once. Next.js repeats each shared layout's data in every page's folder; `scripts/dedupe.mjs` turns the copies into hard links.
+- Hashed assets in `/_next/static/` are cached for a year; pages are always revalidated, so a deploy shows at once.
+
+Because nothing runs on the server, a URL without a language code (`/`, `/docs/...`) is a tiny static page that picks the reader's language in the browser (`components/locale-redirect.tsx`). Anything that needs a request at runtime (Next.js proxy, redirects, headers, cookies, server actions) is not available.
 
 ## Writing
 

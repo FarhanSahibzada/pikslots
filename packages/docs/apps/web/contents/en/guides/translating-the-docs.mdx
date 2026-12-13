@@ -146,7 +146,7 @@ For a language in another script, add its subset to the font definitions in `app
 ## How readers reach a language
 
 - Every URL carries its language: `/en/docs/…`, `/ru/docs/…`.
-- A URL without one, such as `/` or an old `/docs/…` link, is redirected by `proxy.ts`. It uses the reader's saved choice if they've used the switcher, then the browser's `Accept-Language`, then English.
+- A URL without one, such as `/` or `/docs/…`, is a small static page that redirects in the browser (`components/locale-redirect.tsx`). It uses the reader's saved choice if they've used the switcher, then the browser's languages, then English. The site is a static export, so this can't happen on the server.
 - The switcher links to the same page in the other language and remembers the choice in a cookie.
 - Each page declares its alternates (`hreflang`), so search engines show the right version.
 - Search is per language: it indexes the translated titles and headings where they exist.

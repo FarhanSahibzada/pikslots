@@ -6,7 +6,6 @@ import { Providers } from "@/components/providers"
 import { SearchProvider } from "@/components/search"
 import { getDictionary } from "@/lib/dictionary"
 import { isLocale, locales } from "@/lib/i18n"
-import { getSearchIndex } from "@/lib/search-index"
 import { site } from "@/lib/site"
 import "@workspace/ui/globals.css"
 import "@ariadocs/components/styles.css"
@@ -52,14 +51,13 @@ export default async function RootLayout({ children, params }: Props) {
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const dictionary = getDictionary(lang)
-  const searchIndex = await getSearchIndex(lang)
 
   return (
     <html lang={lang} suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable} ${logo.variable}`}>
       <body className="bg-background text-foreground min-h-dvh font-sans antialiased">
         <Providers>
           <I18nProvider locale={lang} dictionary={dictionary}>
-            <SearchProvider entries={searchIndex}>{children}</SearchProvider>
+            <SearchProvider src={`/${lang}/search.json`}>{children}</SearchProvider>
           </I18nProvider>
         </Providers>
       </body>

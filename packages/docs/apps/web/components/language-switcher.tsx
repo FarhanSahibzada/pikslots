@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Languages } from "lucide-react"
 import { cn } from "@ariadocs/components"
-import { localeNames, locales, switchLocale } from "@/lib/i18n"
+import { LOCALE_COOKIE, localeNames, locales, switchLocale } from "@/lib/i18n"
 import { useI18n } from "./i18n-provider"
 
 /**
@@ -26,9 +26,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           hrefLang={code}
           lang={code}
           aria-current={code === locale ? "true" : undefined}
-          // Remembered by proxy.ts, so links without a language code keep the visitor's choice.
+          // Remembered so links without a language code (see LocaleRedirect) keep the reader's choice.
           onClick={() => {
-            document.cookie = `docs-locale=${code}; path=/; max-age=31536000; samesite=lax`
+            document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`
           }}
           className={cn(
             "px-1.5 py-0.5 transition-colors",
