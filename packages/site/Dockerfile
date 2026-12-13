@@ -20,6 +20,15 @@ COPY packages/domain/package.json packages/domain/package.json
 COPY packages/datetime/package.json packages/datetime/package.json
 COPY packages/shared/package.json packages/shared/package.json
 COPY packages/site/package.json packages/site/package.json
+COPY packages/docs/package.json packages/docs/package.json
+COPY packages/docs/apps/web/package.json packages/docs/apps/web/package.json
+COPY packages/docs/packages/eslint-config/package.json packages/docs/packages/eslint-config/package.json
+COPY packages/docs/packages/typescript-config/package.json packages/docs/packages/typescript-config/package.json
+COPY packages/docs/packages/ui/package.json packages/docs/packages/ui/package.json
+COPY packages/docs/packages/lib-core/package.json packages/docs/packages/lib-core/package.json
+COPY packages/docs/packages/lib-openapi/package.json packages/docs/packages/lib-openapi/package.json
+COPY packages/docs/packages/lib-mdx/package.json packages/docs/packages/lib-mdx/package.json
+COPY packages/docs/packages/lib-components/package.json packages/docs/packages/lib-components/package.json
 RUN --mount=type=cache,target=/root/.bun/install/cache \
     bun install --frozen-lockfile --filter site --ignore-scripts
 
