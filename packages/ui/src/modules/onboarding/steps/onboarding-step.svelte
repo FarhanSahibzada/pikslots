@@ -5,6 +5,7 @@
 	import { getTimezones, timezoneLabel } from '../utils/timezone';
 	import { untrack } from 'svelte';
 	import { m } from '$lib/paraglide/messages';
+	import { LANGUAGE_OPTIONS } from '$lib/i18n/languages';
 	import { FieldGroup, Field, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as InputGroup from '$lib/components/ui/input-group/index.js';
@@ -24,6 +25,7 @@
 		Eye,
 		EyeOff,
 		Globe,
+		Languages,
 		LoaderCircle,
 		Lock,
 		Mail,
@@ -341,6 +343,25 @@
 				<FieldError errors={$errors.default_time_zone?.map((e) => ({ message: e }))} />
 			</Field>
 		</div>
+
+		<Field>
+			<FieldLabel for="language">{m.new_business_language_label()}</FieldLabel>
+			<Select type="single" bind:value={$formData.language}>
+				<SelectTrigger id="language" class="w-full" data-testid="onboarding-language">
+					<span class="flex items-center gap-2">
+						<Languages class="size-4 text-muted-foreground" />
+						{LANGUAGE_OPTIONS.find((l) => l.value === $formData.language)?.label}
+					</span>
+				</SelectTrigger>
+				<SelectContent>
+					{#each LANGUAGE_OPTIONS as language (language.value)}
+						<SelectItem value={language.value}>{language.label}</SelectItem>
+					{/each}
+				</SelectContent>
+			</Select>
+			<p class="text-xs text-muted-foreground">{m.new_business_language_hint()}</p>
+			<FieldError errors={$errors.language?.map((e) => ({ message: e }))} />
+		</Field>
 
 		<Field class="pt-2">
 			<Button type="submit" size="lg" class="w-full" disabled={isBusy}>

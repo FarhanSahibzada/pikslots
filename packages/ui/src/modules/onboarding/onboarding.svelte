@@ -21,6 +21,7 @@
 	import type { OnboardingCompleteInput } from '@pikslots/shared';
 	import { GetOnboardingStatusQueryOptions } from '../api/onboarding/get.onboarding.status.query';
 	import { m } from '$lib/paraglide/messages';
+	import { currentLanguage } from '$lib/i18n/languages';
 
 	let isComplete = $state(false);
 
@@ -33,7 +34,8 @@
 		name: '',
 		slug: '',
 		industry: '' as OnboardingFormValues['industry'],
-		default_time_zone: ''
+		default_time_zone: '',
+		language: currentLanguage()
 	};
 
 	const features = [
@@ -82,7 +84,8 @@
 				slug: values.slug,
 				name: values.name,
 				industry: values.industry,
-				defaultTimeZone: values.default_time_zone
+				defaultTimeZone: values.default_time_zone,
+				language: values.language
 			}
 		};
 	}

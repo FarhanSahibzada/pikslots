@@ -17,6 +17,7 @@ export interface OnboardingBusinessInput {
   name: string;
   industry: BusinessIndustry;
   defaultTimeZone: string;
+  language?: string;
 }
 
 export interface CompleteOnBoardingCommand {

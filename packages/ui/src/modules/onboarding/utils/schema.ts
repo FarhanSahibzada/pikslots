@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { BusinessIndustry } from '@pikslots/shared';
+import { SUPPORTED_LANGUAGES } from '@pikslots/shared';
 import { m } from '$lib/paraglide/messages';
 
 export const ownerSchema = z.object({
@@ -61,7 +62,8 @@ export const businessSchema = z.object({
 		.max(50, { error: () => m.onboarding_slug_max() })
 		.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { error: () => m.onboarding_slug_invalid() }),
 	industry: z.enum(BUSINESS_INDUSTRIES),
-	default_time_zone: z.string().min(1, { error: () => m.onboarding_timezone_required() })
+	default_time_zone: z.string().min(1, { error: () => m.onboarding_timezone_required() }),
+	language: z.enum(SUPPORTED_LANGUAGES)
 });
 
 export type BusinessFormValues = z.infer<typeof businessSchema>;

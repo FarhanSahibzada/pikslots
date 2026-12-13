@@ -34,6 +34,7 @@ export interface CreateOnboarding {
     name: string;
     industry: BusinessIndustry;
     defaultTimeZone: string;
+    language?: string;
     createdBy: string;
   };
 }

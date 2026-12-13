@@ -13,6 +13,7 @@
 	import { registerBusinessMutationOptions } from '../../../../api/business/register.business.mutation';
 	import { CreateBusinessFormSchema } from './validations/schema';
 	import { m } from '$lib/paraglide/messages';
+	import { LANGUAGE_OPTIONS, currentLanguage } from '$lib/i18n/languages';
 
 	let {
 		refetchAllBusiness,
@@ -36,7 +37,8 @@
 		businessName: '',
 		slug: '',
 		industry: '' as BusinessIndustry,
-		defaultTimeZone: ''
+		defaultTimeZone: '',
+		language: currentLanguage()
 	};
 
 	const registerMutation = createMutation(registerBusinessMutationOptions);
@@ -57,6 +59,7 @@
 						slug: form.data.slug,
 						name: form.data.businessName,
 						industry: form.data.industry,
+						language: form.data.language,
 						...(form.data.defaultTimeZone ? { defaultTimeZone: form.data.defaultTimeZone } : {})
 					});
 				}
@@ -142,6 +145,22 @@
 					</FieldLabel>
 					<Input bind:value={$businessForm.defaultTimeZone} placeholder="America/New_York" />
 					<FieldError errors={$businessErrors.defaultTimeZone?.map((e) => ({ message: e }))} />
+				</Field>
+
+				<Field>
+					<FieldLabel>{m.new_business_language_label()}</FieldLabel>
+					<Select.Root type="single" bind:value={$businessForm.language}>
+						<Select.Trigger class="w-full">
+							{LANGUAGE_OPTIONS.find((l) => l.value === $businessForm.language)?.label}
+						</Select.Trigger>
+						<Select.Content>
+							{#each LANGUAGE_OPTIONS as language (language.value)}
+								<Select.Item value={language.value}>{language.label}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+					<p class="text-xs text-muted-foreground">{m.new_business_language_hint()}</p>
+					<FieldError errors={$businessErrors.language?.map((e) => ({ message: e }))} />
 				</Field>
 			</FieldGroup>
 

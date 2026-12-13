@@ -1343,5 +1343,9 @@
 	"public_other_group": "OTHER",
 	"preview_business_name_placeholder": "Your business name",
 	"preview_aria": "Booking page preview for {name}",
-	"preview_your_business": "your business"
+	"preview_your_business": "your business",
+	"language_native_en": "English",
+	"language_native_ru": "Русский",
+	"new_business_language_label": "Language",
+	"new_business_language_hint": "Used for the app and your booking page. You can change either one later in settings."
 }

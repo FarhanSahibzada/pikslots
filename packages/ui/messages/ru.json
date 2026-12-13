@@ -1329,5 +1329,9 @@
 	"public_other_group": "ДРУГОЕ",
 	"preview_business_name_placeholder": "Название вашей компании",
 	"preview_aria": "Предпросмотр страницы записи: {name}",
-	"preview_your_business": "ваша компания"
+	"preview_your_business": "ваша компания",
+	"language_native_en": "English",
+	"language_native_ru": "Русский",
+	"new_business_language_label": "Язык",
+	"new_business_language_hint": "Используется в приложении и на странице записи. Позже каждый из них можно изменить в настройках."
 }
