@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
+	import { formatDuration } from '$utils/format-time-duration';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -180,10 +183,10 @@
 			queryClient.invalidateQueries({ queryKey: ['service-groups'] });
 			if (selectedGroupId === deleteGroupId) selectedGroupId = null;
 			deleteGroupId = null;
-			toast.success(`"${deleteGroupName}" deleted`);
+			toast.success(m.common_deleted_named({ name: deleteGroupName }));
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to delete service group');
+			toast.error(error.response?.data?.message ?? m.services_delete_group_failed());
 		}
 	}));
 
@@ -192,10 +195,10 @@
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['services'] });
 			deleteServiceId = null;
-			toast.success(`"${deleteServiceTitle}" deleted`);
+			toast.success(m.common_deleted_named({ name: deleteServiceTitle }));
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to delete service');
+			toast.error(error.response?.data?.message ?? m.services_delete_service_failed());
 		}
 	}));
 
@@ -205,10 +208,10 @@
 			queryClient.invalidateQueries({ queryKey: ['class-groups'] });
 			if (selectedClassGroupId === deleteClassGroupId) selectedClassGroupId = null;
 			deleteClassGroupId = null;
-			toast.success(`"${deleteClassGroupName}" deleted`);
+			toast.success(m.common_deleted_named({ name: deleteClassGroupName }));
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to delete class group');
+			toast.error(error.response?.data?.message ?? m.services_delete_class_group_failed());
 		}
 	}));
 
@@ -217,10 +220,10 @@
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ['classes'] });
 			deleteClassId = null;
-			toast.success(`"${deleteClassTitle}" deleted`);
+			toast.success(m.common_deleted_named({ name: deleteClassTitle }));
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to delete class');
+			toast.error(error.response?.data?.message ?? m.services_delete_class_failed());
 		}
 	}));
 
@@ -285,13 +288,6 @@
 
 	// ── Helpers ─────────────────────────────────────────────────────────────────
 
-	function formatDuration(mins: number): string {
-		if (mins < 60) return `${mins} mins`;
-		const h = Math.floor(mins / 60);
-		const m = mins % 60;
-		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
-	}
-
 	function openTeamMember(userId: string) {
 		goto(`${resolve('/home/settings/team')}?userId=${encodeURIComponent(userId)}`);
 	}
@@ -300,9 +296,9 @@
 		if (!bookingUrl) return;
 		try {
 			await navigator.clipboard.writeText(bookingUrl);
-			toast.success('Booking page link copied');
+			toast.success(m.services_booking_link_copied());
 		} catch {
-			toast.error('Failed to copy link');
+			toast.error(m.services_copy_link_failed());
 		}
 	}
 </script>
@@ -318,8 +314,8 @@
 
 <ConfirmDialog
 	open={!!deleteGroupId}
-	title="Delete service group?"
-	description={`"${deleteGroupName}" will be permanently deleted along with all its service assignments. This cannot be undone.`}
+	title={m.services_delete_group_title()}
+	description={m.services_delete_group_description({ name: deleteGroupName })}
 	loading={deleteServiceGroupMutation.isPending}
 	onConfirm={() => deleteServiceGroupMutation.mutate(deleteGroupId!)}
 	onCancel={() => (deleteGroupId = null)}
@@ -327,8 +323,8 @@
 
 <ConfirmDialog
 	open={!!deleteServiceId}
-	title="Delete service?"
-	description={`"${deleteServiceTitle}" will be permanently deleted. This cannot be undone.`}
+	title={m.services_delete_service_title()}
+	description={m.services_delete_item_description({ name: deleteServiceTitle })}
 	loading={deleteServiceMutation.isPending}
 	onConfirm={() => deleteServiceMutation.mutate(deleteServiceId!)}
 	onCancel={() => (deleteServiceId = null)}
@@ -336,8 +332,8 @@
 
 <ConfirmDialog
 	open={!!deleteClassGroupId}
-	title="Delete class group?"
-	description={`"${deleteClassGroupName}" will be permanently deleted along with all its class assignments. This cannot be undone.`}
+	title={m.services_delete_class_group_title()}
+	description={m.services_delete_class_group_description({ name: deleteClassGroupName })}
 	loading={deleteClassGroupMutation.isPending}
 	onConfirm={() => deleteClassGroupMutation.mutate(deleteClassGroupId!)}
 	onCancel={() => (deleteClassGroupId = null)}
@@ -345,8 +341,8 @@
 
 <ConfirmDialog
 	open={!!deleteClassId}
-	title="Delete class?"
-	description={`"${deleteClassTitle}" will be permanently deleted. This cannot be undone.`}
+	title={m.services_delete_class_title()}
+	description={m.services_delete_item_description({ name: deleteClassTitle })}
 	loading={deleteClassMutation.isPending}
 	onConfirm={() => deleteClassMutation.mutate(deleteClassId!)}
 	onCancel={() => (deleteClassId = null)}
@@ -356,9 +352,9 @@
 	<div class="flex h-full min-h-0 flex-1 items-center justify-center">
 		<PikslotEmpty
 			icon={Briefcase}
-			title="No services yet — let's change that!"
-			description="Add your first service so clients can start booking with you."
-			buttonLabel="Add Service"
+			title={m.services_empty_title()}
+			description={m.services_empty_description()}
+			buttonLabel={m.services_add_service()}
 			onclick={() => goto(resolve('/home/services/new'))}
 		/>
 	</div>
@@ -367,7 +363,7 @@
 		<!-- ── Left: groups sidebar ──────────────────────────────────────────── -->
 		<div class="flex w-full shrink-0 flex-col border-b md:w-64 md:border-r md:border-b-0">
 			<div class="flex items-center justify-between border-b px-4 py-3">
-				<span class="text-sm font-semibold">Groups</span>
+				<span class="text-sm font-semibold">{m.services_groups()}</span>
 			</div>
 
 			<div class="flex flex-1 flex-col overflow-y-auto">
@@ -381,7 +377,8 @@
 									selectedGroupId = null;
 									rightPanelView = 'services';
 								}}
-								class="text-sm font-medium">Services ({filteredServices.length ?? 0})</button
+								class="text-sm font-medium"
+								>{m.services_count({ count: filteredServices.length ?? 0 })}</button
 							>
 							<button
 								type="button"
@@ -424,7 +421,7 @@
 													onclick={() => {
 														editingGroup = group;
 														editGroupDialogOpen = true;
-													}}><Pencil /> Edit</DropdownMenu.Item
+													}}><Pencil /> {m.common_edit()}</DropdownMenu.Item
 												>
 												<DropdownMenu.Separator />
 												<DropdownMenu.Item
@@ -432,7 +429,7 @@
 													onclick={() => {
 														deleteGroupId = group.id;
 														deleteGroupName = group.name;
-													}}><Trash />Delete</DropdownMenu.Item
+													}}><Trash />{m.common_delete()}</DropdownMenu.Item
 												>
 											</DropdownMenu.Content>
 										</DropdownMenu.Root>
@@ -445,7 +442,7 @@
 								class="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs text-muted-foreground hover:text-foreground"
 							>
 								<Plus size={13} />
-								New service group
+								{m.services_new_group()}
 							</button>
 						</Accordion.Content>
 					</Accordion.Item>
@@ -459,7 +456,8 @@
 									selectedClassGroupId = null;
 									rightPanelView = 'classes';
 								}}
-								class="text-sm font-medium">Classes ({classesQuery.data?.length ?? 0})</button
+								class="text-sm font-medium"
+								>{m.services_classes_count({ count: classesQuery.data?.length ?? 0 })}</button
 							>
 							<button
 								type="button"
@@ -502,7 +500,7 @@
 													onclick={() => {
 														editingClassGroup = group;
 														editClassGroupDialogOpen = true;
-													}}><Pencil /> Edit</DropdownMenu.Item
+													}}><Pencil /> {m.common_edit()}</DropdownMenu.Item
 												>
 												<DropdownMenu.Separator />
 												<DropdownMenu.Item
@@ -510,7 +508,7 @@
 													onclick={() => {
 														deleteClassGroupId = group.id;
 														deleteClassGroupName = group.name;
-													}}><Trash />Delete</DropdownMenu.Item
+													}}><Trash />{m.common_delete()}</DropdownMenu.Item
 												>
 											</DropdownMenu.Content>
 										</DropdownMenu.Root>
@@ -523,7 +521,7 @@
 								class="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs text-muted-foreground hover:text-foreground"
 							>
 								<Plus size={13} />
-								New class group
+								{m.services_new_class_group()}
 							</button>
 						</Accordion.Content>
 					</Accordion.Item>
@@ -536,14 +534,14 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between border-b px-5 py-3">
 				<h2 class="text-base font-semibold">
-					{rightPanelView === 'services' ? 'Services' : 'Classes'}
+					{rightPanelView === 'services' ? m.services_title() : m.services_classes()}
 				</h2>
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger>
 						{#snippet child({ props })}
 							<Button size="sm" class="gap-1.5" {...props}>
 								<Plus size={15} />
-								Add
+								{m.common_add()}
 							</Button>
 						{/snippet}
 					</DropdownMenu.Trigger>
@@ -553,14 +551,14 @@
 							onclick={() => goto(resolve('/home/services/new'))}
 						>
 							<IconBriefcase size={15} class="text-muted-foreground" />
-							Service
+							{m.services_service()}
 						</DropdownMenu.Item>
 						<DropdownMenu.Item
 							class="cursor-pointer gap-2"
 							onclick={() => goto(resolve('/home/services/classes/new'))}
 						>
 							<School size={15} class="text-muted-foreground" />
-							Class
+							{m.services_class()}
 						</DropdownMenu.Item>
 					</DropdownMenu.Content>
 				</DropdownMenu.Root>
@@ -583,18 +581,18 @@
 												{@const u = users.find((m) => m.id === currentUserId)}
 												{u ? u.name.firstName[0] + u.name.lastName[0] : '?'}
 											{:else}
-												All
+												{m.common_all()}
 											{/if}
 										</Avatar.Fallback>
 									</Avatar.Root>
 									{#if selectedUserId}
 										{@const u = users.find((m) => m.id === selectedUserId)}
-										{u ? u.name.firstName + ' ' + u.name.lastName : 'Staff'}
+										{u ? u.name.firstName + ' ' + u.name.lastName : m.services_staff()}
 									{:else if isRestrictedRole && currentUserId !== null}
 										{@const u = users.find((m) => m.id === currentUserId)}
-										{u ? u.name.firstName + ' ' + u.name.lastName : 'staff'}
+										{u ? u.name.firstName + ' ' + u.name.lastName : m.services_staff()}
 									{:else}
-										All staff
+										{m.services_all_staff()}
 									{/if}
 									<ChevronDown size={12} class="text-muted-foreground" />
 								</Button>
@@ -602,7 +600,7 @@
 						</DropdownMenu.Trigger>
 						<DropdownMenu.Content align="start" class="w-44">
 							<DropdownMenu.Item onclick={() => (selectedUserId = null)}
-								>All staff</DropdownMenu.Item
+								>{m.services_all_staff()}</DropdownMenu.Item
 							>
 							{#each users as user (user.id)}
 								<DropdownMenu.Item onclick={() => (selectedUserId = user.id)}>
@@ -622,7 +620,7 @@
 					/>
 					<Input
 						bind:value={search}
-						placeholder={rightPanelView === 'services' ? 'Services' : 'Classes'}
+						placeholder={rightPanelView === 'services' ? m.services_title() : m.services_classes()}
 						class="h-8 pl-8 text-xs"
 					/>
 				</div>
@@ -660,7 +658,7 @@
 									</button>
 								{/snippet}
 							</Tooltip.Trigger>
-							<Tooltip.Content>Copy booking URL</Tooltip.Content>
+							<Tooltip.Content>{m.services_copy_booking_url()}</Tooltip.Content>
 						</Tooltip.Root>
 					</Tooltip.Provider>
 				</div>
@@ -671,14 +669,14 @@
 				{#if rightPanelView === 'services'}
 					{#if servicesQuery.isPending || (isRestrictedRole && servicesByCurrentUserQuery.isPending) || (selectedGroupId && servicesByGroupQuery.isPending) || (selectedUserId && servicesByUserQuery.isPending)}
 						<div class="flex flex-1 items-center justify-center">
-							<p class="text-sm text-muted-foreground">Loading...</p>
+							<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 						</div>
 					{:else if selectedGroupId && filteredServices.length === 0}
 						<PikslotEmpty
 							icon={InfoCircle}
-							title="No services in this group"
-							description="This group has no services yet. Assign services to this group to see them here."
-							buttonLabel="Assign Services"
+							title={m.services_group_empty_title()}
+							description={m.services_group_empty_description()}
+							buttonLabel={m.services_assign_services()}
 							onclick={() => {
 								if (serviceGroupsQuery.isSuccess) {
 									editingGroup = serviceGroupsQuery.data?.filter(
@@ -692,16 +690,15 @@
 						<div class="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
 							<InfoCircle size={36} class="text-muted-foreground" />
 							<div class="flex flex-col gap-1">
-								<p class="text-sm font-medium">No services assigned to you yet</p>
+								<p class="text-sm font-medium">{m.services_none_assigned_title()}</p>
 								<p class="text-xs text-muted-foreground">
-									You don't have any services assigned to your account. Contact your business owner
-									or an admin to get assigned to a service.
+									{m.services_none_assigned_description()}
 								</p>
 							</div>
 						</div>
 					{:else if filteredServices.length === 0}
 						<div class="flex flex-1 items-center justify-center">
-							<p class="text-sm text-muted-foreground">No services found.</p>
+							<p class="text-sm text-muted-foreground">{m.services_none_found()}</p>
 						</div>
 					{:else}
 						{#each filteredServices as service (service.id)}
@@ -756,7 +753,9 @@
 															<button
 																type="button"
 																{...props}
-																aria-label="View {member.firstName} {member.lastName}"
+																aria-label={m.services_view_member({
+																	name: `${member.firstName} ${member.lastName}`
+																})}
 																onclick={(e) => {
 																	e.stopPropagation();
 																	openTeamMember(member.id);
@@ -786,7 +785,7 @@
 														<div class="flex flex-col">
 															<span class="font-medium">{member.firstName} {member.lastName}</span>
 															{#if member.role}
-																<span class="opacity-70">{member.role}</span>
+																<span class="opacity-70">{roleLabel(member.role)}</span>
 															{/if}
 														</div>
 													</Tooltip.Content>
@@ -834,7 +833,7 @@
 												goto(resolve('/home/services/[serviceId]/edit', { serviceId: service.id }))}
 										>
 											<Pencil size={14} class="text-muted-foreground" />
-											Edit
+											{m.common_edit()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Item
 											class="cursor-pointer gap-2"
@@ -844,12 +843,12 @@
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
-											Preview
+											{m.common_preview()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item class="cursor-pointer gap-2">
 											<Qrcode size={14} class="text-muted-foreground" />
-											QR Code
+											{m.common_qr_code()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Item
 											class="cursor-pointer gap-2"
@@ -859,7 +858,7 @@
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />
-											Share
+											{m.common_share()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item
@@ -868,7 +867,7 @@
 											onclick={(e) => e.stopPropagation()}
 										>
 											<EyeOff size={14} class="text-muted-foreground" />
-											<span class="flex-1">Set to hidden</span>
+											<span class="flex-1">{m.services_set_hidden()}</span>
 											<Switch
 												checked={service.isHiddenFromBookingPage}
 												onclick={(e: MouseEvent) => e.stopPropagation()}
@@ -876,7 +875,7 @@
 										</DropdownMenu.Item>
 										<DropdownMenu.Item class="cursor-pointer gap-2">
 											<Copy size={14} class="text-muted-foreground" />
-											Duplicate
+											{m.common_duplicate()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item
@@ -888,7 +887,7 @@
 											}}
 										>
 											<Trash size={14} />
-											Delete
+											{m.common_delete()}
 										</DropdownMenu.Item>
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>
@@ -899,14 +898,14 @@
 					<!-- Classes view -->
 					{#if classesQuery.isPending || (selectedClassGroupId && classesByGroupQuery.isPending)}
 						<div class="flex flex-1 items-center justify-center">
-							<p class="text-sm text-muted-foreground">Loading...</p>
+							<p class="text-sm text-muted-foreground">{m.common_loading()}</p>
 						</div>
 					{:else if selectedClassGroupId && filteredClasses.length === 0}
 						<PikslotEmpty
 							icon={InfoCircle}
-							title="No classes in this group"
-							description="This group has no classes yet. Assign classes to this group to see them here."
-							buttonLabel="Assign Classes"
+							title={m.services_class_group_empty_title()}
+							description={m.services_class_group_empty_description()}
+							buttonLabel={m.services_assign_classes()}
 							onclick={() => {
 								if (classGroupsQuery.isSuccess) {
 									editingClassGroup = classGroupsQuery.data?.filter(
@@ -918,7 +917,7 @@
 						/>
 					{:else if filteredClasses.length === 0}
 						<div class="flex flex-1 items-center justify-center">
-							<p class="text-sm text-muted-foreground">No classes found.</p>
+							<p class="text-sm text-muted-foreground">{m.services_classes_none_found()}</p>
 						</div>
 					{:else}
 						{#each filteredClasses as cls (cls.id)}
@@ -962,7 +961,7 @@
 									}}
 								>
 									<Link size={12} />
-									Copy link
+									{m.common_copy_link()}
 								</Button>
 
 								<!-- More options -->
@@ -981,7 +980,7 @@
 												goto(resolve('/home/services/classes/[classId]/edit', { classId: cls.id }))}
 										>
 											<Pencil size={14} class="text-muted-foreground" />
-											Edit
+											{m.common_edit()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Item
 											class="cursor-pointer gap-2"
@@ -991,12 +990,12 @@
 											}}
 										>
 											<ExternalLink size={14} class="text-muted-foreground" />
-											Preview
+											{m.common_preview()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item class="cursor-pointer gap-2">
 											<Qrcode size={14} class="text-muted-foreground" />
-											QR Code
+											{m.common_qr_code()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Item
 											class="cursor-pointer gap-2"
@@ -1006,7 +1005,7 @@
 											}}
 										>
 											<Share size={14} class="text-muted-foreground" />
-											Share
+											{m.common_share()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item
@@ -1015,7 +1014,7 @@
 											onclick={(e) => e.stopPropagation()}
 										>
 											<EyeOff size={14} class="text-muted-foreground" />
-											<span class="flex-1">Set to hidden</span>
+											<span class="flex-1">{m.services_set_hidden()}</span>
 											<Switch
 												checked={cls.isHiddenFromBookingPage}
 												onclick={(e: MouseEvent) => e.stopPropagation()}
@@ -1023,7 +1022,7 @@
 										</DropdownMenu.Item>
 										<DropdownMenu.Item class="cursor-pointer gap-2">
 											<Copy size={14} class="text-muted-foreground" />
-											Duplicate
+											{m.common_duplicate()}
 										</DropdownMenu.Item>
 										<DropdownMenu.Separator />
 										<DropdownMenu.Item
@@ -1035,7 +1034,7 @@
 											}}
 										>
 											<Trash size={14} />
-											Delete
+											{m.common_delete()}
 										</DropdownMenu.Item>
 									</DropdownMenu.Content>
 								</DropdownMenu.Root>

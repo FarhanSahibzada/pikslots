@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { formatDuration } from '$utils/format-time-duration';
 	import { Dialog } from 'bits-ui';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -32,7 +34,7 @@
 	// ── Schema ───────────────────────────────────────────────────────────────────
 
 	const EditClassGroupSchema = z.object({
-		name: z.string().min(1, 'Title is required')
+		name: z.string().min(1, { error: () => m.services_validation_title_required() })
 	});
 
 	// ── Queries ──────────────────────────────────────────────────────────────────
@@ -82,7 +84,7 @@
 
 	$effect(() => {
 		if (editMutation.isSuccess) {
-			toast.success('Class group updated');
+			toast.success(m.services_class_group_updated());
 			queryClient.invalidateQueries({ queryKey: ['class-groups'] });
 			queryClient.invalidateQueries({
 				queryKey: ['class-group-assignments', 'by-group', group?.id]
@@ -91,7 +93,9 @@
 			editMutation.reset();
 		}
 		if (editMutation.isError) {
-			toast.error(editMutation.error?.response?.data?.message ?? 'Failed to update class group');
+			toast.error(
+				editMutation.error?.response?.data?.message ?? m.services_class_group_update_failed()
+			);
 			editMutation.reset();
 		}
 	});
@@ -131,15 +135,8 @@
 		open = false;
 	}
 
-	function formatDuration(mins: number): string {
-		if (mins < 60) return `${mins} mins`;
-		const h = Math.floor(mins / 60);
-		const m = mins % 60;
-		return m > 0 ? `${h} hr ${m} mins` : `${h} hr`;
-	}
-
 	function formatCost(cost: number): string {
-		return cost === 0 ? 'Free' : `$${(cost / 100).toFixed(2)}`;
+		return cost === 0 ? m.common_free() : `$${(cost / 100).toFixed(2)}`;
 	}
 </script>
 
@@ -161,9 +158,11 @@
 							<FolderCog class="size-4.5" />
 						</span>
 						<div class="min-w-0">
-							<Dialog.Title class="text-base font-semibold">Edit class group</Dialog.Title>
+							<Dialog.Title class="text-base font-semibold"
+								>{m.services_class_group_edit_title()}</Dialog.Title
+							>
 							<Dialog.Description class="text-xs text-muted-foreground"
-								>Rename the group or change its classes</Dialog.Description
+								>{m.services_class_group_edit_description()}</Dialog.Description
 							>
 						</div>
 					</div>
@@ -171,7 +170,7 @@
 						{#snippet child({ props })}
 							<button
 								type="button"
-								aria-label="Close"
+								aria-label={m.common_close()}
 								class="flex size-8 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
 								{...props}
 							>
@@ -184,14 +183,20 @@
 				<div class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
 					<!-- Name field -->
 					<Field>
-						<Label class="text-sm font-medium">Title <span class="text-destructive">*</span></Label>
-						<Input bind:value={$form.name} placeholder="Enter group title" class="" />
+						<Label class="text-sm font-medium"
+							>{m.common_title()} <span class="text-destructive">*</span></Label
+						>
+						<Input
+							bind:value={$form.name}
+							placeholder={m.services_group_title_placeholder()}
+							class=""
+						/>
 						<FieldError errors={$errors.name?.map((e) => ({ message: e }))} />
 					</Field>
 
 					<!-- Classes section -->
 					<div class="flex min-h-0 flex-1 flex-col gap-2">
-						<Label class="text-sm font-medium">Classes</Label>
+						<Label class="text-sm font-medium">{m.services_classes()}</Label>
 
 						<!-- Search -->
 						<div class="relative">
@@ -199,14 +204,14 @@
 								size={15}
 								class="absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
 							/>
-							<Input bind:value={classSearch} placeholder="Search" class="h-8 pl-9" />
+							<Input bind:value={classSearch} placeholder={m.common_search()} class="h-8 pl-9" />
 						</div>
 
 						<!-- Select all row -->
 						<div class="flex items-center justify-between px-1 py-1">
 							<button type="button" class="flex items-center gap-2.5" onclick={toggleSelectAll}>
 								<Checkbox checked={allSelected} indeterminate={someSelected} class="rounded-sm" />
-								<span class="text-sm">Select all</span>
+								<span class="text-sm">{m.common_select_all()}</span>
 							</button>
 							<span class="text-sm text-muted-foreground"
 								>{selectedIds.size}/{filteredClasses.length}</span
@@ -216,7 +221,9 @@
 						<!-- Class list -->
 						<div class="flex flex-col gap-1.5">
 							{#if classesByGroupQuery.isPending}
-								<p class="px-1 py-2 text-xs text-muted-foreground">Loading classes...</p>
+								<p class="px-1 py-2 text-xs text-muted-foreground">
+									{m.services_loading_classes()}
+								</p>
 							{:else}
 								{#each filteredClasses as cls (cls.id)}
 									<button
@@ -245,9 +252,9 @@
 
 				<!-- Footer -->
 				<div class="flex items-center justify-end gap-2 border-t bg-muted/30 px-5 py-3">
-					<Button type="button" variant="ghost" onclick={handleCancel}>Cancel</Button>
+					<Button type="button" variant="ghost" onclick={handleCancel}>{m.common_cancel()}</Button>
 					<Button type="submit" disabled={!$form.name.trim() || editMutation.isPending}>
-						{editMutation.isPending ? 'Saving...' : 'Save'}
+						{editMutation.isPending ? m.common_saving() : m.common_save()}
 					</Button>
 				</div>
 			</form>
