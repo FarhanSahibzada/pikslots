@@ -12,6 +12,7 @@
 	import { zod4 as zod } from 'sveltekit-superforms/adapters';
 	import { registerBusinessMutationOptions } from '../../../../api/business/register.business.mutation';
 	import { CreateBusinessFormSchema } from './validations/schema';
+	import { m } from '$lib/paraglide/messages';
 
 	let {
 		refetchAllBusiness,
@@ -19,16 +20,16 @@
 	}: { open: boolean; refetchAllBusiness: () => void } = $props();
 
 	const INDUSTRIES: { value: BusinessIndustry; label: string }[] = [
-		{ value: 'salon_and_beauty', label: 'Salon & Beauty' },
-		{ value: 'health_and_wellness', label: 'Health & Wellness' },
-		{ value: 'fitness', label: 'Fitness' },
-		{ value: 'medical', label: 'Medical' },
-		{ value: 'education', label: 'Education' },
-		{ value: 'legal', label: 'Legal' },
-		{ value: 'financial', label: 'Financial' },
-		{ value: 'hospitality', label: 'Hospitality' },
-		{ value: 'retail', label: 'Retail' },
-		{ value: 'other', label: 'Other' }
+		{ value: 'salon_and_beauty', label: m.industry_salon_and_beauty() },
+		{ value: 'health_and_wellness', label: m.industry_health_and_wellness() },
+		{ value: 'fitness', label: m.industry_fitness() },
+		{ value: 'medical', label: m.industry_medical() },
+		{ value: 'education', label: m.industry_education() },
+		{ value: 'legal', label: m.industry_legal() },
+		{ value: 'financial', label: m.industry_financial() },
+		{ value: 'hospitality', label: m.industry_hospitality() },
+		{ value: 'retail', label: m.industry_retail() },
+		{ value: 'other', label: m.industry_other() }
 	];
 
 	const EMPTY_FORM = {
@@ -65,13 +66,13 @@
 
 	$effect(() => {
 		if (registerMutation.isSuccess) {
-			toast.success('Business created successfully');
+			toast.success(m.new_business_created());
 			open = false;
 			resetForm();
 			refetchAllBusiness();
 		}
 		if (registerMutation.isError) {
-			toast.error(registerMutation.error?.message ?? 'Failed to create business');
+			toast.error(registerMutation.error?.message ?? m.new_business_create_failed());
 		}
 	});
 
@@ -94,8 +95,8 @@
 		escapeKeydownBehavior="ignore"
 	>
 		<Sheet.Header class="px-6 pt-6">
-			<Sheet.Title>New Business</Sheet.Title>
-			<Sheet.Description>Set up a new business. You'll be its owner.</Sheet.Description>
+			<Sheet.Title>{m.new_business_title()}</Sheet.Title>
+			<Sheet.Description>{m.new_business_description()}</Sheet.Description>
 		</Sheet.Header>
 
 		<Separator />
@@ -104,23 +105,26 @@
 		<form use:businessEnhance class="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
 			<FieldGroup>
 				<Field>
-					<FieldLabel>Business name</FieldLabel>
-					<Input bind:value={$businessForm.businessName} placeholder="Joe's Barbershop" />
+					<FieldLabel>{m.new_business_name_label()}</FieldLabel>
+					<Input
+						bind:value={$businessForm.businessName}
+						placeholder={m.new_business_name_placeholder()}
+					/>
 					<FieldError errors={$businessErrors.businessName?.map((e) => ({ message: e }))} />
 				</Field>
 
 				<Field>
-					<FieldLabel>Slug</FieldLabel>
+					<FieldLabel>{m.new_business_slug_label()}</FieldLabel>
 					<Input bind:value={$businessForm.slug} placeholder="joes-barbershop" />
 					<FieldError errors={$businessErrors.slug?.map((e) => ({ message: e }))} />
 				</Field>
 
 				<Field>
-					<FieldLabel>Industry</FieldLabel>
+					<FieldLabel>{m.new_business_industry_label()}</FieldLabel>
 					<Select.Root type="single" bind:value={$businessForm.industry}>
 						<Select.Trigger class="w-full">
 							{INDUSTRIES.find((i) => i.value === $businessForm.industry)?.label ??
-								'Select an industry'}
+								m.new_business_industry_placeholder()}
 						</Select.Trigger>
 						<Select.Content>
 							{#each INDUSTRIES as item (item.value)}
@@ -133,8 +137,8 @@
 
 				<Field>
 					<FieldLabel>
-						Default timezone
-						<span class="ml-1 text-xs text-muted-foreground">(optional)</span>
+						{m.new_business_timezone_label()}
+						<span class="ml-1 text-xs text-muted-foreground">{m.common_optional()}</span>
 					</FieldLabel>
 					<Input bind:value={$businessForm.defaultTimeZone} placeholder="America/New_York" />
 					<FieldError errors={$businessErrors.defaultTimeZone?.map((e) => ({ message: e }))} />
@@ -143,7 +147,7 @@
 
 			<div class="border-t px-0 py-4">
 				<Button type="submit" class="w-full" disabled={registerMutation.isPending}>
-					{registerMutation.isPending ? 'Creating...' : 'Create Business'}
+					{registerMutation.isPending ? m.new_business_creating() : m.new_business_create()}
 				</Button>
 			</div>
 		</form>

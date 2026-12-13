@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import { LoaderCircle, CalendarX } from '@lucide/svelte';
 
 	export type Slot = { startTime: string; endTime: string };
@@ -24,7 +25,7 @@
 	function formatTime(iso: string): string {
 		const date = new Date(iso);
 		if (!iso || isNaN(date.getTime())) return '';
-		return new Intl.DateTimeFormat('en-US', {
+		return new Intl.DateTimeFormat(intlLocale(), {
 			hour: 'numeric',
 			minute: '2-digit',
 			timeZone: timezone

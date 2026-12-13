@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import * as Popover from '$lib/components/ui/popover/index.js';
@@ -227,7 +228,7 @@
 
 	/** Formats a DateValue into a human-readable date string (e.g. "Mon, 12 Oct 2026"). */
 	function formatDate(value: DateValue) {
-		return value.toDate(getLocalTimeZone()).toLocaleDateString('en-GB', {
+		return value.toDate(getLocalTimeZone()).toLocaleDateString(intlLocale('en-GB'), {
 			weekday: 'short',
 			day: 'numeric',
 			month: 'short',

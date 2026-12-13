@@ -12,6 +12,7 @@
 	import { setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
 	import { getUserProfile } from '../modules/api/user/get.user.profile.query';
 	import { notificationsStore } from '$stores/notifications.svelte';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	let { children } = $props();
 
@@ -31,6 +32,7 @@
 
 	$effect(() => {
 		themeStore.init();
+		document.documentElement.lang = getLocale();
 		getCurrentSession()
 			.then((session) => {
 				authStore.setSession(session);

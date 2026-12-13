@@ -11,13 +11,55 @@
 	import { quickActions } from '../../nav-menu/quick-actions';
 	import { settingsStore } from '$stores/settings.svelte.js';
 	import AdjustmentsHorizontal from '@tabler/icons-svelte/icons/adjustments-horizontal';
+	import { m } from '$lib/paraglide/messages';
+	import { getLocale } from '$lib/paraglide/runtime';
 
 	const inSettings = $derived($page.url.pathname.startsWith('/home/settings'));
 
+	// Titles are keyed by the last URL segment
+	const pageTitles: Record<string, () => string> = {
+		home: m.nav_home,
+		bookings: m.nav_bookings,
+		services: m.nav_services,
+		customers: m.nav_customers,
+		payments: m.nav_payments,
+		integrations: m.nav_integrations,
+		notifications: m.nav_notifications,
+		settings: m.nav_settings,
+		new: m.page_title_new,
+		edit: m.page_title_edit,
+		'your-brand': m.settings_your_brand,
+		'brand-details': m.settings_brand_details,
+		appearance: m.settings_appearance,
+		contact: m.page_title_contact,
+		location: m.settings_location,
+		'business-hours': m.settings_business_hours,
+		links: m.page_title_links,
+		profile: m.page_title_profile,
+		team: m.page_title_team,
+		general: m.settings_general,
+		'booking-policies': m.settings_booking_policies,
+		'booking-setup': m.settings_booking_setup,
+		customization: m.settings_customization,
+		'booking-page-visibility': m.settings_booking_page_visibility,
+		'your-notifications': m.settings_your_notifications,
+		'team-notifications': m.settings_team_notifications,
+		'customer-notifications': m.settings_customer_notifications,
+		logs: m.page_title_logs,
+		'booking-page-payments': m.page_title_booking_page_payments,
+		'payment-integrations': m.page_title_payment_integrations,
+		'payments-history': m.page_title_payments_history,
+		reports: m.page_title_reports,
+		reviews: m.page_title_reviews,
+		security: m.page_title_security
+	};
+
 	const pageTitle = $derived.by(() => {
 		const segments = $page.url.pathname.split('/').filter(Boolean);
-		if (segments[1] === 'notifications' && segments.length > 2) return 'Notification';
-		return segments.pop()?.replace(/-/g, ' ') ?? 'Home';
+		if (segments[1] === 'notifications' && segments.length > 2) return m.header_notification();
+		const segment = segments.pop();
+		if (!segment) return m.nav_home();
+		return pageTitles[segment]?.() ?? segment.replace(/-/g, ' ');
 	});
 
 	const currentUserRole = $derived(authStore.getPayloadData());
@@ -37,7 +79,15 @@
 	<div class="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
 		<Sidebar.Trigger class="-ms-1" />
 		<Separator orientation="vertical" class="mx-2 data-[orientation=vertical]:h-4" />
-		<h1 class="truncate text-base font-semibold tracking-tight capitalize">{pageTitle}</h1>
+		<!-- Title Case is an English convention; other languages keep the message's own casing -->
+		<h1
+			class={[
+				'truncate text-base font-semibold tracking-tight',
+				getLocale() === 'en' && 'capitalize'
+			]}
+		>
+			{pageTitle}
+		</h1>
 
 		{#if inSettings}
 			<Button
@@ -47,7 +97,7 @@
 				onclick={() => (settingsStore.mobileOpen = true)}
 			>
 				<AdjustmentsHorizontal class="size-4" />
-				Menu
+				{m.header_menu()}
 			</Button>
 		{/if}
 

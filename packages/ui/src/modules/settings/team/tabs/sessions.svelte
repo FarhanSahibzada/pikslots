@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import Trash from '@tabler/icons-svelte/icons/trash';
@@ -22,7 +23,7 @@
 	const sessions = $derived(sessionsQuery.data ?? []);
 
 	function formatDate(value: string): string {
-		return new Date(value).toLocaleString(undefined, {
+		return new Date(value).toLocaleString(intlLocale(), {
 			dateStyle: 'medium',
 			timeStyle: 'short'
 		});

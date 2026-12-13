@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import BrandBackdrop from '$lib/components/brand-backdrop.svelte';
 	import { brandSurfaceClass } from '$lib/brand/brand';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -34,7 +35,7 @@
 	});
 
 	function currentTime(): string {
-		return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+		return new Date().toLocaleTimeString(intlLocale(), { hour: '2-digit', minute: '2-digit' });
 	}
 
 	let time = $state(currentTime());

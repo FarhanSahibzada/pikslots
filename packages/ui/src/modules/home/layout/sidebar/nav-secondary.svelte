@@ -9,6 +9,7 @@
 	import { browser } from '$app/environment';
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
+	import { m } from '$lib/paraglide/messages';
 
 	let {
 		items,
@@ -39,7 +40,7 @@
 <Sidebar.Group {...restProps}>
 	<Sidebar.GroupContent>
 		<Sidebar.Menu>
-			{#each items as item (item.title)}
+			{#each items as item, index (index)}
 				<Sidebar.MenuItem>
 					<Sidebar.MenuButton isActive={isActive(item.url)}>
 						{#snippet child({ props })}
@@ -49,7 +50,7 @@
 									<span>{item.title}</span>
 									{#if item.badge && item.badge() > 0}
 										<Badge
-											aria-label="{item.badge()} unread notifications"
+											aria-label={m.nav_unread_notifications({ count: item.badge() })}
 											class="ml-auto h-5 min-w-5 justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white"
 										>
 											{item.badge()}
@@ -76,7 +77,7 @@
 									<span>{item.title}</span>
 									{#if item.badge && item.badge() > 0}
 										<Badge
-											aria-label="{item.badge()} unread notifications"
+											aria-label={m.nav_unread_notifications({ count: item.badge() })}
 											class="ml-auto h-5 min-w-5 justify-center rounded-full bg-red-600 px-1.5 text-[10px] font-semibold text-white"
 										>
 											{item.badge()}

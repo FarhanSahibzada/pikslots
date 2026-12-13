@@ -1,4 +1,5 @@
 import z from 'zod';
+import { m } from '$lib/paraglide/messages';
 
 const INDUSTRIES = [
 	'salon_and_beauty',
@@ -14,11 +15,11 @@ const INDUSTRIES = [
 ] as const;
 
 export const CreateBusinessFormSchema = z.object({
-	businessName: z.string().min(1, 'Business name is required'),
+	businessName: z.string().min(1, { error: () => m.new_business_name_required() }),
 	slug: z
 		.string()
-		.min(1, 'Slug is required')
-		.regex(/^[a-z0-9-]+$/, 'Slug can only contain lowercase letters, numbers and hyphens'),
-	industry: z.enum(INDUSTRIES, { error: 'Please select an industry' }),
+		.min(1, { error: () => m.new_business_slug_required() })
+		.regex(/^[a-z0-9-]+$/, { error: () => m.new_business_slug_invalid() }),
+	industry: z.enum(INDUSTRIES, { error: () => m.new_business_industry_required() }),
 	defaultTimeZone: z.string().optional()
 });

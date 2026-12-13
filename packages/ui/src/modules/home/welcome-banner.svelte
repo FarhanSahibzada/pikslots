@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { intlLocale } from '$lib/i18n/locale';
 	import BrandBackdrop from '$lib/components/brand-backdrop.svelte';
 	import { brandSurfaceClass, timeQuotes } from '$lib/brand/brand';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -15,7 +16,7 @@
 	const now = new Date();
 	const hour = now.getHours();
 	const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-	const today = now.toLocaleDateString(undefined, {
+	const today = now.toLocaleDateString(intlLocale(), {
 		weekday: 'long',
 		month: 'long',
 		day: 'numeric'

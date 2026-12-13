@@ -1,3 +1,4 @@
+import { intlLocale } from '$lib/i18n/locale';
 import type { Icon } from '@tabler/icons-svelte';
 import type { ResolvedPathname } from '$app/types';
 
@@ -57,11 +58,11 @@ export function formatRelativeTime(iso: string): string {
 	const days = Math.round(hours / 24);
 	if (days < 7) return `${days}d ago`;
 
-	return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+	return new Date(iso).toLocaleDateString(intlLocale('en-GB'), { day: 'numeric', month: 'short' });
 }
 
 export function formatFullTime(iso: string): string {
-	return new Date(iso).toLocaleString('en-GB', {
+	return new Date(iso).toLocaleString(intlLocale('en-GB'), {
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});
