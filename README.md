@@ -10,10 +10,11 @@ Multi-tenant from day one, type-safe end to end.
 </p>
 
 <p>
+  <a href="https://pikslots.com"><b>Website</b></a> ·
+  <a href="https://docs.pikslots.com"><b>Documentation</b></a> ·
   <a href="#-quick-start"><b>Quick Start</b></a> ·
-  <a href="docs/README.md"><b>Documentation</b></a> ·
-  <a href="docs/architecture.md"><b>Architecture</b></a> ·
-  <a href="docs/api-endpoints.md"><b>API Reference</b></a> ·
+  <a href="https://docs.pikslots.com/docs/architecture/overview"><b>Architecture</b></a> ·
+  <a href="https://docs.pikslots.com/reference"><b>API Reference</b></a> ·
   <a href="#-contributing"><b>Contributing</b></a>
 </p>
 
@@ -61,7 +62,7 @@ Every business gets its own workspace and its own booking page at `{slug}.yourdo
 </tr>
 <tr>
 <td align="center"><sub><b>Team calendar</b>: month, week and list views across every staff member</sub></td>
-<td align="center"><sub><b>Sign in</b>: JWT auth with refresh tokens and password reset</sub></td>
+<td align="center"><sub><b>Sign in</b>: cookie sessions and password reset</sub></td>
 </tr>
 </table>
 
@@ -69,159 +70,14 @@ Every business gets its own workspace and its own booking page at `{slug}.yourdo
 
 ## ✨ Features
 
-<table>
-<tr>
-<td width="50%" valign="top">
+- **Booking.** Public booking pages per business and per team member, services and service groups, free-slot calculation, and a team calendar with month, week and list views.
+- **Schedules.** Working hours, weekly breaks and time off per team member.
+- **Customers.** Profiles, search, booking history and CSV export.
+- **Team.** Email invitations, six roles from Platform Owner to No Access, suspension, and per-member notification preferences.
+- **Business settings.** Branding, location, hours, links, booking policies, contact fields and label overrides.
+- **Notifications.** Real-time in-app notifications over WebSockets, booking emails and appointment reminders.
 
-### 🗓️ Booking & Scheduling
-- Public, per-tenant booking pages
-- Services, service groups, classes and class groups
-- Staff assignment per service, chosen by the customer or by the business
-- Multi-service bookings and rescheduling controls
-- Working hours, breaks, and time off per team member
-- Day, week and list calendar views
-
-</td>
-<td width="50%" valign="top">
-
-### ⚙️ Booking Policies
-- Lead time and scheduling-window rules
-- Cancellation policies
-- Optional customer login before booking
-- Standard and custom contact fields, each optional or required
-- Language, 12/24h clock, week start, label overrides
-- Terms & conditions and a post-booking redirect
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🎨 Branding
-- Logo and banner uploads (S3-compatible storage)
-- Color themes and button shapes
-- Light, dark or system mode
-- Show or hide Pikslots branding
-
-</td>
-<td width="50%" valign="top">
-
-### 👥 Teams & Roles
-- Invite team members by email
-- Six roles: Platform Owner, Business Owner, Admin, Enhanced, Standard, No Access
-- Role-based guards on every API endpoint ([see the permission matrix](#-roles--permissions))
-- Per-member notification, reminder, and sound preferences
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🔔 Notifications
-- Real-time in-app notifications over WebSockets (Socket.IO with a Redis adapter)
-- Transactional email through background jobs (BullMQ)
-- Booking alerts for the team and confirmations for customers
-
-</td>
-<td width="50%" valign="top">
-
-### 🛡️ Platform
-- JWT auth with access and refresh tokens, plus password reset
-- Guided onboarding for new businesses
-- Subscription tiers (free, starter, pro, enterprise) with a 14-day trial
-- Audit logs, soft deletes, and full audit fields
-- OpenAPI docs served with a Scalar UI
-
-</td>
-</tr>
-</table>
-
----
-
-## 🔐 Roles & Permissions
-
-Every team member has exactly one role. Roles form a strict ladder, and a member can only manage people **below** them on it:
-
-<p align="center">
-  <b>👑 Platform Owner</b> &nbsp;➜&nbsp; <b>🏢 Business Owner</b> &nbsp;➜&nbsp; <b>🛡️ Admin</b> &nbsp;➜&nbsp; <b>⭐ Enhanced</b> &nbsp;➜&nbsp; <b>👤 Standard</b> &nbsp;➜&nbsp; <b>🚫 No Access</b>
-</p>
-
-<table>
-  <thead>
-    <tr>
-      <th align="left">Permission</th>
-      <th align="center">👑<br/>Platform<br/>Owner</th>
-      <th align="center">🏢<br/>Business<br/>Owner</th>
-      <th align="center">🛡️<br/>Admin</th>
-      <th align="center">⭐<br/>Enhanced</th>
-      <th align="center">👤<br/>Standard</th>
-      <th align="center">🚫<br/>No Access</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td colspan="7"><b>🌍 Scope</b></td></tr>
-    <tr><td><b>Businesses they can work in</b></td><td align="center"><b>All businesses</b></td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td><td align="center">Own business</td></tr>
-    <tr><td colspan="7"><b>🧑‍💼 Team &amp; Users</b></td></tr>
-    <tr><td>View the team list</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
-    <tr><td>Invite team members</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>Edit profile, avatar &amp; working hours</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
-    <tr><td>Change a member's role <sup>1</sup></td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>Suspend, unsuspend &amp; delete members</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">Lower roles only</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>View a member's active sessions</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>Switch between businesses</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td colspan="7"><b>🗓️ Schedules</b></td></tr>
-    <tr><td>Create, edit &amp; delete breaks</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
-    <tr><td>Create, edit &amp; delete time off</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
-    <tr><td>Assign services to members</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">Self + lower roles</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td colspan="7"><b>💈 Services &amp; Classes</b> <sub>(incl. service groups and class groups)</sub></td></tr>
-    <tr><td>View</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
-    <tr><td>Create, edit &amp; delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td colspan="7"><b>🧑‍🤝‍🧑 Customers</b></td></tr>
-    <tr><td>View, add &amp; edit</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
-    <tr><td>Delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td colspan="7"><b>📅 Bookings</b></td></tr>
-    <tr><td>View, create &amp; edit</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Own only</td><td align="center">No</td></tr>
-    <tr><td>Delete</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td colspan="7"><b>🏢 Business &amp; Settings</b></td></tr>
-    <tr><td>Register new businesses &amp; list all businesses</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>View business details</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td></tr>
-    <tr><td>Branding, booking setup, hours, links &amp; notification settings</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>View audit logs</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">Yes</td><td align="center">No</td><td align="center">No</td><td align="center">No</td></tr>
-    <tr><td>Own notifications &amp; preferences</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">Own only</td><td align="center">No</td></tr>
-  </tbody>
-</table>
-
-<table>
-<tr>
-<td valign="top">
-
-**Legend**
-
-| Term                   | Meaning                                                 |
-| ---------------------- | ------------------------------------------------------- |
-| **Yes**                | Allowed for everyone in their scope                     |
-| **Self + lower roles** | Themselves and any role below them                      |
-| **Lower roles only**   | Roles below them, never themselves                      |
-| **Own only**           | Only their own records                                  |
-| **No**                 | Not allowed                                             |
-| **All businesses**     | Can switch into and manage any business on the platform |
-| **Own business**       | Locked to the business they belong to                   |
-
-</td>
-<td valign="top">
-
-**Ground rules**
-
-- The **Platform Owner** runs the whole platform: they can switch into any business and manage it. Every other role is locked to **their own business** and never sees another one.
-- Nobody can act on someone with the **same or a higher** role. A Business Owner can never edit, suspend or reschedule a Platform Owner, even after the Platform Owner switches into their business.
-- The business a change applies to is always taken from the **affected member's record**, never from the request.
-- **No Access** members cannot sign in. Their calendar is managed by the people above them.
-
-</td>
-</tr>
-</table>
-
-<sub><sup>1</sup> The new role must also be one the editor is allowed to invite. Profile edits currently accept <b>Enhanced</b> or <b>Standard</b> as the new role.</sub>
+See [pikslots.com](https://pikslots.com) for the product tour, [Roles and permissions](https://docs.pikslots.com/docs/architecture/roles-and-permissions) for who can do what, and [Known limitations](https://docs.pikslots.com/docs/reference/known-limitations) for what isn't finished yet.
 
 ---
 
@@ -241,10 +97,7 @@ cp .env.example .env
 # 3. Start Postgres, Redis and Mailpit
 bun run docker:up
 
-# 4. Run database migrations
-bunx nx run api:migration:latest
-
-# 5. Start everything in dev mode
+# 4. Start the API and the dashboard (migrations run when the API boots)
 bun run dev
 ```
 
@@ -254,153 +107,31 @@ Then open:
 | ----------------------- | -------------------------------------------------------- |
 | 🖥️ Dashboard (UI)       | [http://localhost:5173](http://localhost:5173)           |
 | ⚡ API                  | [http://localhost:3000](http://localhost:3000)           |
-| 📖 API Docs (Scalar)    | [http://localhost:3000/api](http://localhost:3000/api)   |
+| 📖 API Docs             | [http://localhost:3000/api](http://localhost:3000/api)   |
 | 📬 Mailpit (dev inbox)  | [http://localhost:8025](http://localhost:8025)           |
 
+On a fresh database the login screen takes you to onboarding, where you create the platform owner and the first business.
+
 > [!TIP]
-> To seed a platform owner and a demo business, and for the full list of environment variables, see **[DEVELOPMENT.md](DEVELOPMENT.md)**.
+> The full **[Quick start](https://docs.pikslots.com/docs/get-started/quick-start)** covers seeding demo data and image uploads. See also **[Configuration](https://docs.pikslots.com/docs/get-started/configuration)** for every environment variable and **[Commands](https://docs.pikslots.com/docs/get-started/commands)** for the scripts.
 
 ---
 
 ## 🏗️ Architecture
 
-Pikslots follows **Clean Architecture**. Business rules live in a framework-free `domain` package, the API and UI are delivery layers around it, and `shared` holds the Zod contracts both sides use.
+Pikslots is a TypeScript monorepo (Nx + Bun workspaces) that follows **Clean Architecture**. Business rules live in a framework-free `domain` package, the API and UI are delivery layers around it, and `shared` holds the Zod contracts both sides use.
 
-```mermaid
-flowchart LR
-    subgraph Clients
-        C[Customer<br/><i>slug.domain.com</i>]
-        B[Business team<br/><i>app.domain.com</i>]
-    end
+| Package                                  | Description                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`packages/api`](packages/api)           | NestJS REST API on PostgreSQL (Kysely), Redis, BullMQ and Socket.IO                  |
+| [`packages/ui`](packages/ui)             | SvelteKit static app: the business dashboard and the public booking pages            |
+| [`packages/domain`](packages/domain)     | Pure TypeScript entities, use cases and repository interfaces, with no framework     |
+| [`packages/shared`](packages/shared)     | Zod schemas and types for API contracts, shared by `api` and `ui`                    |
+| [`packages/datetime`](packages/datetime) | Date, time and timezone utilities for slot calculation                               |
+| [`packages/docs`](packages/docs)         | The documentation site at [docs.pikslots.com](https://docs.pikslots.com)                                   |
+| [`packages/site`](packages/site)         | The marketing site at [pikslots.com](https://pikslots.com)                           |
 
-    subgraph UI["packages/ui — SvelteKit"]
-        UIApp[Dashboard + Booking pages]
-    end
-
-    subgraph API["packages/api — NestJS"]
-        Ctrl[Controllers & Guards]
-        WS[Realtime Gateway]
-        Jobs[BullMQ Workers]
-    end
-
-    subgraph Core
-        Domain["packages/domain<br/>Entities · Use cases · Repos"]
-        Shared["packages/shared<br/>Zod schemas · Types"]
-        DT["packages/datetime<br/>Timezone-safe helpers"]
-    end
-
-    C --> UIApp
-    B --> UIApp
-    UIApp -- REST / Axios --> Ctrl
-    UIApp -- Socket.IO --> WS
-    Ctrl --> Domain
-    Jobs --> Domain
-    Domain --> PG[(PostgreSQL)]
-    Jobs --> R[(Redis)]
-    WS --> R
-    Jobs --> M[SMTP]
-    Ctrl --> S3[(S3 Storage)]
-    UIApp -.-> Shared
-    Ctrl -.-> Shared
-```
-
-### 📦 Packages
-
-| Package                                  | Description                                                                                        |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [`packages/api`](packages/api)           | NestJS REST API, organized by feature module (booking, business, service, class, customer, …)      |
-| [`packages/ui`](packages/ui)             | SvelteKit static app holding the business dashboard and public booking pages                       |
-| [`packages/domain`](packages/domain)     | Pure TypeScript entities, use cases, repository interfaces and domain events, with no framework    |
-| [`packages/shared`](packages/shared)     | Zod schemas and types for API contracts, shared by `api` and `ui`                                  |
-| [`packages/datetime`](packages/datetime) | Date, time and timezone utilities for slot calculation                                             |
-
-### 🧩 Design principles
-
-- **Use-case driven.** Each business operation is a single, isolated use-case class.
-- **Repository pattern.** Data access sits behind interfaces, implemented with [Kysely](https://kysely.dev) for type-safe SQL.
-- **Validate at the edges.** Zod schemas guard every boundary, so types flow from database to UI.
-- **Multi-tenant by design.** Tenants are resolved by subdomain, and every query is scoped to a business.
-
----
-
-## 🧰 Tech Stack
-
-<table>
-<tr><th>Backend</th><th>Frontend</th><th>Infrastructure</th></tr>
-<tr>
-<td valign="top">
-
-- NestJS 11
-- PostgreSQL + Kysely
-- Redis + BullMQ
-- Socket.IO
-- JWT + bcrypt
-- Nodemailer
-- AWS S3 SDK
-- Swagger / Scalar
-
-</td>
-<td valign="top">
-
-- SvelteKit (static)
-- Tailwind CSS v4
-- shadcn-svelte + Bits UI
-- TanStack Svelte Query
-- Superforms + Zod
-- FullCalendar
-- Layerchart
-- dnd-kit-svelte
-
-</td>
-<td valign="top">
-
-- Nx 22 monorepo
-- Bun workspaces
-- Docker Compose
-- RustFS (S3-compatible)
-- Mailpit
-- GitHub Actions CI
-- Jest · Vitest · Playwright
-- ESLint · Prettier · Husky
-
-</td>
-</tr>
-</table>
-
----
-
-## 🛠️ Useful Commands
-
-```bash
-bun run dev            # Run the API and the UI with hot reload
-bun run build          # Build all packages
-bun run lint           # Lint everything
-bun run format         # Format everything
-bun run test           # Unit tests
-bun run test-e2e       # End-to-end tests
-bun run all            # format → lint → test → e2e
-
-bun run docker:up      # Start Postgres, Redis, Mailpit
-bun run docker:down    # Stop them
-
-bunx nx run api:migration:create   # New migration
-bunx nx run api:migration:latest   # Apply pending migrations
-bunx nx run api:migration:down     # Roll back the last migration
-```
-
----
-
-## 📚 Documentation
-
-| Guide                                                 | What's inside                                   |
-| ----------------------------------------------------- | ----------------------------------------------- |
-| [Getting Started](docs/guides/getting-started.md)     | Local setup, prerequisites, installation        |
-| [Architecture](docs/architecture.md)                  | Diagrams, patterns and design decisions         |
-| [Backend Guide](docs/guides/backend-guide.md)         | API modules, auth, database access              |
-| [Frontend Guide](docs/guides/frontend-guide.md)       | Routing, state, data fetching                   |
-| [Adding a Feature](docs/guides/adding-a-feature.md)   | Walkthrough from domain to UI                   |
-| [API Endpoints](docs/api-endpoints.md)                | REST endpoint reference                         |
-| [Database Schema](docs/database-schema.md)            | Tables, columns, relationships, migrations      |
+The [architecture overview](https://docs.pikslots.com/docs/architecture/overview) has the diagrams and the reasoning behind the design, and the [API reference](https://docs.pikslots.com/reference) lists every endpoint.
 
 ---
 
@@ -409,11 +140,11 @@ bunx nx run api:migration:down     # Roll back the last migration
 Contributions are welcome, whether they are bug reports, feature ideas, docs, or code.
 
 1. Fork the repo and create a branch: `git checkout -b feature/my-feature`
-2. Make your changes, following the existing architecture (see [Adding a Feature](docs/guides/adding-a-feature.md))
+2. Make your changes, following the existing architecture (see [Adding a feature](https://docs.pikslots.com/docs/guides/adding-a-feature))
 3. Run `bun run all` and make sure format, lint and tests pass
 4. Open a pull request against `main`
 
-CI runs the format check, lint, unit tests and end-to-end tests on every pull request.
+The [contributing guide](https://docs.pikslots.com/docs/guides/contributing) has the details.
 
 ---
 
