@@ -1,1 +1,5 @@
-<p class="py-4 text-xs text-muted-foreground">No services configured.</p>
+<script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+</script>
+
+<p class="py-4 text-xs text-muted-foreground">{m.team_no_services()}</p>

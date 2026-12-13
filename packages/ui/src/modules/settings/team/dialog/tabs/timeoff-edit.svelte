@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import AddTimeoff from '../add-timeoff.svelte';
 	import EditTimeoff from '../edit-timeoff.svelte';
@@ -7,7 +9,7 @@
 	import Trash from '@tabler/icons-svelte/icons/trash';
 	import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
-	import { diffInCalendarDays, formatIsoInTimezone } from '@pikslots/datetime';
+	import { diffInCalendarDays } from '@pikslots/datetime';
 	import type { FindTimeoffByIdResponse } from '@pikslots/shared';
 	import { getTimeoffsByUserQueryOptions } from '../../../../api/timeoff/get.timeoffs.by.user.query';
 	import { deleteTimeoffMutationOptions } from '../../../../api/timeoff/delete.timeoff.mutation';
@@ -46,18 +48,18 @@
 		allDay: boolean;
 		timeZone: string;
 	}) {
-		const startDateStr = formatIsoInTimezone(entry.startDateTime, entry.timeZone);
+		const startDateStr = formatInTimeZone(entry.startDateTime, entry.timeZone, DATE, 'en-GB');
 
 		if (entry.allDay) {
 			const days = diffInCalendarDays(entry.startDateTime, entry.endDateTime, entry.timeZone);
 			if (days <= 1) return startDateStr;
-			const endDateStr = formatIsoInTimezone(entry.endDateTime, entry.timeZone);
+			const endDateStr = formatInTimeZone(entry.endDateTime, entry.timeZone, DATE, 'en-GB');
 			return `${startDateStr} - ${endDateStr}`;
 		}
 
-		const endDateStr = formatIsoInTimezone(entry.endDateTime, entry.timeZone);
-		const startTimeStr = formatIsoInTimezone(entry.startDateTime, entry.timeZone, 'h:mm a');
-		const endTimeStr = formatIsoInTimezone(entry.endDateTime, entry.timeZone, 'h:mm a');
+		const endDateStr = formatInTimeZone(entry.endDateTime, entry.timeZone, DATE, 'en-GB');
+		const startTimeStr = formatInTimeZone(entry.startDateTime, entry.timeZone, TIME);
+		const endTimeStr = formatInTimeZone(entry.endDateTime, entry.timeZone, TIME);
 
 		return startDateStr === endDateStr
 			? `${startDateStr}, ${startTimeStr} - ${endTimeStr}`
@@ -68,17 +70,20 @@
 		deleteMutation.mutate(id, {
 			onSuccess: () => {
 				queryClient.invalidateQueries({ queryKey: ['users-inside-business'] });
-				toast.success('Time off removed');
+				toast.success(m.timeoff_removed());
 			},
 			onError: () => {
-				toast.error('Failed to remove time off');
+				toast.error(m.timeoff_remove_failed());
 			}
 		});
 	}
+
+	const DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+	const TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
 </script>
 
 <div class="flex flex-col">
-	<p class="mb-4 text-sm font-semibold text-muted-foreground">Manage Time off</p>
+	<p class="mb-4 text-sm font-semibold text-muted-foreground">{m.timeoff_manage()}</p>
 	<Separator class="mb-4" />
 	<div class="pb-2">
 		<Button
@@ -87,17 +92,17 @@
 			onclick={() => (dialogOpen = true)}
 		>
 			<Plus size={14} />
-			Add time off
+			{m.timeoff_add()}
 		</Button>
 	</div>
 
 	<div class="flex flex-col divide-y divide-border/90">
 		{#if timeoffsQuery.isLoading}
-			<p class="py-3 text-xs text-muted-foreground">Loading time offs...</p>
+			<p class="py-3 text-xs text-muted-foreground">{m.timeoff_loading_dots()}</p>
 		{:else if timeoffsQuery.isError}
-			<p class="py-3 text-xs text-destructive">Failed to load time offs.</p>
+			<p class="py-3 text-xs text-destructive">{m.timeoff_load_failed()}</p>
 		{:else if (timeoffsQuery.data ?? []).length === 0}
-			<p class="py-3 text-xs text-muted-foreground">No time offs added yet.</p>
+			<p class="py-3 text-xs text-muted-foreground">{m.timeoff_none()}</p>
 		{:else}
 			{#each timeoffsQuery.data ?? [] as entry (entry.id)}
 				<div
@@ -135,7 +140,7 @@
 							)}
 							<span class="text-xs text-muted-foreground">
 								{days}
-								{days === 1 ? 'Day' : 'Days'}
+								{days === 1 ? m.timeoff_day() : m.timeoff_days()}
 							</span>
 						{/if}
 					</div>

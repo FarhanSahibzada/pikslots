@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -54,8 +56,8 @@
 	}
 
 	const ProfileSchema = z.object({
-		firstName: z.string().min(1, 'First name is required'),
-		lastName: z.string().min(1, 'Last name is required'),
+		firstName: z.string().min(1, { error: () => m.customers_validation_first_name() }),
+		lastName: z.string().min(1, { error: () => m.team_validation_last_name() }),
 		phone: z.string().optional()
 	});
 
@@ -112,13 +114,13 @@
 	$effect(() => {
 		if (updateProfileMutation.isSuccess) {
 			queryClient.invalidateQueries({ queryKey: ['user', 'profile'] });
-			toast.success('Profile updated successfully');
+			toast.success(m.profile_updated());
 			open = false;
 			formReady = false;
 		}
 		if (updateProfileMutation.isError) {
 			toast.error(
-				updateProfileMutation.error?.response?.data?.message ?? 'Failed to update profile'
+				updateProfileMutation.error?.response?.data?.message ?? m.profile_update_failed()
 			);
 		}
 	});
@@ -142,12 +144,12 @@
 	>
 		<!-- Header -->
 		<div class="flex items-center justify-between px-6 py-4">
-			<span class="text-base font-semibold">Edit profile</span>
+			<span class="text-base font-semibold">{m.profile_edit()}</span>
 			<Dialog.Close>
 				{#snippet child({ props })}
 					<Button variant="ghost" size="icon-sm" {...props}>
 						<XIcon />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{m.common_close()}</span>
 					</Button>
 				{/snippet}
 			</Dialog.Close>
@@ -170,7 +172,7 @@
 					</Avatar.Root>
 					<div class="flex flex-col gap-0.5">
 						<span class="text-sm font-semibold">{fullName}</span>
-						<span class="text-xs text-muted-foreground">{user.role}</span>
+						<span class="text-xs text-muted-foreground">{roleLabel(user.role)}</span>
 					</div>
 				</div>
 
@@ -178,13 +180,17 @@
 
 				<!-- Editable fields -->
 				<form use:enhance class="flex flex-col gap-4">
-					<p class="text-xs font-medium text-muted-foreground">Personal information</p>
+					<p class="text-xs font-medium text-muted-foreground">{m.profile_personal_info()}</p>
 
 					<div class="flex flex-col gap-3">
 						<!-- First name -->
 						<div class="flex items-center gap-3">
 							<UserIcon size={16} class="shrink-0 text-muted-foreground" />
-							<Input bind:value={$form.firstName} placeholder="Enter first name" class="flex-1" />
+							<Input
+								bind:value={$form.firstName}
+								placeholder={m.customers_first_name_placeholder()}
+								class="flex-1"
+							/>
 						</div>
 						{#if $errors.firstName}
 							<p class="ml-7 text-xs text-destructive">{$errors.firstName[0]}</p>
@@ -193,7 +199,11 @@
 						<!-- Last name -->
 						<div class="flex items-center gap-3">
 							<UserIcon size={16} class="shrink-0 text-muted-foreground" />
-							<Input bind:value={$form.lastName} placeholder="Enter last name" class="flex-1" />
+							<Input
+								bind:value={$form.lastName}
+								placeholder={m.customers_last_name_placeholder()}
+								class="flex-1"
+							/>
 						</div>
 						{#if $errors.lastName}
 							<p class="ml-7 text-xs text-destructive">{$errors.lastName[0]}</p>
@@ -215,14 +225,18 @@
 									{/each}
 								</Select.Content>
 							</Select.Root>
-							<Input bind:value={$form.phone} placeholder="Enter phone number" class="flex-1" />
+							<Input
+								bind:value={$form.phone}
+								placeholder={m.customers_phone_placeholder()}
+								class="flex-1"
+							/>
 						</div>
 					</div>
 
 					<Separator class="my-1" />
 
 					<!-- Read-only fields with lock icons -->
-					<p class="text-xs font-medium text-muted-foreground">Account information</p>
+					<p class="text-xs font-medium text-muted-foreground">{m.profile_account_info()}</p>
 
 					<div class="flex flex-col gap-3">
 						<!-- Email -->
@@ -235,7 +249,7 @@
 						<!-- Role -->
 						<div class="flex items-center gap-3">
 							<UserIcon size={16} class="shrink-0 text-muted-foreground" />
-							<Input value={user.role} disabled class="flex-1 opacity-60" />
+							<Input value={roleLabel(user.role)} disabled class="flex-1 opacity-60" />
 							<Lock size={14} class="shrink-0 text-muted-foreground" />
 						</div>
 
@@ -250,10 +264,10 @@
 					<!-- Footer -->
 					<div class="flex justify-end gap-2 pt-3">
 						<Button variant="ghost" type="button" onclick={close} disabled={isSaving}>
-							Cancel
+							{m.common_cancel()}
 						</Button>
 						<Button type="submit" disabled={!isDirty}>
-							{isSaving ? 'Saving...' : 'Save'}
+							{isSaving ? m.common_saving() : m.common_save()}
 						</Button>
 					</div>
 				</form>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -30,11 +31,11 @@
 		...banUserMutationOptions(),
 		onSuccess: async () => {
 			await queryClient.invalidateQueries({ queryKey: ['users-inside-business', businessId] });
-			toast.success(`${fullName} has been suspended`);
+			toast.success(m.team_suspended_named({ name: fullName }));
 			open = false;
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to suspend team member');
+			toast.error(error.response?.data?.message ?? m.team_suspend_failed());
 		}
 	}));
 
@@ -56,21 +57,24 @@
 		escapeKeydownBehavior={banMutation.isPending ? 'ignore' : 'close'}
 	>
 		<Dialog.Header>
-			<Dialog.Title class="text-sm font-semibold">Suspend {fullName}?</Dialog.Title>
+			<Dialog.Title class="text-sm font-semibold"
+				>{m.team_suspend_title({ name: fullName })}</Dialog.Title
+			>
 			<Dialog.Description class="text-xs text-muted-foreground">
-				They will be signed out of every device straight away and won't be able to log in again.
+				{m.team_suspend_description()}
 			</Dialog.Description>
 		</Dialog.Header>
 
 		<div class="flex flex-col gap-1.5">
 			<Label for="suspend-reason" class="text-xs">
-				Reason <span class="font-normal text-muted-foreground">(optional)</span>
+				{m.team_reason()}
+				<span class="font-normal text-muted-foreground">{m.common_optional()}</span>
 			</Label>
 			<Textarea
 				id="suspend-reason"
 				bind:value={reason}
 				maxlength={MAX_REASON_LENGTH}
-				placeholder="e.g. Repeated no-shows"
+				placeholder={m.team_suspend_reason_placeholder()}
 				class="min-h-20 text-xs"
 				disabled={banMutation.isPending}
 			/>
@@ -83,7 +87,7 @@
 				onclick={() => (open = false)}
 				disabled={banMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button
 				variant="destructive"
@@ -91,7 +95,7 @@
 				onclick={handleSuspend}
 				disabled={banMutation.isPending}
 			>
-				{banMutation.isPending ? 'Suspending...' : 'Suspend'}
+				{banMutation.isPending ? m.team_suspending() : m.team_suspend()}
 			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>

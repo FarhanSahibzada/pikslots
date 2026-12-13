@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { roleLabel } from '$lib/i18n/roles';
 	import { intlLocale } from '$lib/i18n/locale';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
@@ -33,20 +35,20 @@
 		try {
 			await deleteMut.mutateAsync(sessionId);
 			await queryClient.invalidateQueries({ queryKey: ['sessions', 'user', userId] });
-			toast.success('Session removed');
+			toast.success(m.sessions_removed());
 		} catch {
-			toast.error('Failed to remove session');
+			toast.error(m.sessions_remove_failed());
 		}
 	}
 </script>
 
 <div class="flex w-full max-w-3xl flex-col gap-3 px-4 py-4 sm:px-6">
 	{#if sessionsQuery.isPending}
-		<p class="text-xs text-muted-foreground">Loading...</p>
+		<p class="text-xs text-muted-foreground">{m.common_loading()}</p>
 	{:else if sessionsQuery.isError}
-		<p class="text-xs text-destructive">Failed to load sessions.</p>
+		<p class="text-xs text-destructive">{m.sessions_load_failed()}</p>
 	{:else if sessions.length === 0}
-		<p class="text-xs text-muted-foreground">No sessions found for this user.</p>
+		<p class="text-xs text-muted-foreground">{m.sessions_none()}</p>
 	{:else}
 		<div class="flex flex-col divide-y divide-border/90">
 			{#each sessions as session (session.id)}
@@ -56,9 +58,11 @@
 							<DeviceDesktop size={14} class="text-muted-foreground" />
 							<span class="text-xs font-medium">{session.os} · {session.browser}</span>
 							{#if session.isExpired}
-								<Badge variant="outline" class="text-xs text-muted-foreground">Expired</Badge>
+								<Badge variant="outline" class="text-xs text-muted-foreground"
+									>{m.sessions_expired()}</Badge
+								>
 							{:else}
-								<Badge variant="secondary" class="text-xs">Active</Badge>
+								<Badge variant="secondary" class="text-xs">{m.sessions_active()}</Badge>
 							{/if}
 						</div>
 
@@ -67,13 +71,13 @@
 								<World size={12} />
 								{session.country}
 							</span>
-							<span>Role: {session.role}</span>
-							<span>Session ID: {session.id}</span>
+							<span>{m.team_session_role({ role: roleLabel(session.role) })}</span>
+							<span>{m.team_session_id({ id: session.id })}</span>
 						</div>
 
 						<div class="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-							<span>Issued: {formatDate(session.issuedAt)}</span>
-							<span>Expires: {formatDate(session.expiresAt)}</span>
+							<span>{m.team_session_issued({ date: formatDate(session.issuedAt) })}</span>
+							<span>{m.team_session_expires({ date: formatDate(session.expiresAt) })}</span>
 						</div>
 					</div>
 
@@ -88,7 +92,7 @@
 							<Trash size={14} />
 						</Button>
 					{:else}
-						<span class="shrink-0 text-xs text-muted-foreground">Current session</span>
+						<span class="shrink-0 text-xs text-muted-foreground">{m.sessions_current()}</span>
 					{/if}
 				</div>
 			{/each}
