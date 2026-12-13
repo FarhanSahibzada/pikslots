@@ -1,6 +1,6 @@
 import type { BrandButtonShape, BrandTheme, BusinessIndustry } from '@pikslots/shared';
 import type { BusinessModel } from '../../../api/business/models/business-model';
-import { DAYS, fromHHmm, type WeekdayKey } from '$utils/working-hours';
+import { DAYS, englishWeekdayLabel, fromHHmm, type WeekdayKey } from '$utils/working-hours';
 import {
 	getTimezoneLongName,
 	getTodayKey
@@ -128,9 +128,9 @@ export function businessToPreview(business: BusinessModel | null): BookingPrevie
 			.filter(([, url]) => !!url)
 			.map(([label, url]) => ({ label, url })),
 		weekHours: business.businessHours
-			? DAYS.map(({ key, label }) => ({
+			? DAYS.map(({ key }) => ({
 					key,
-					label,
+					label: englishWeekdayLabel(key),
 					enabled: business.businessHours[key].enabled,
 					open: fromHHmm(business.businessHours[key].openTime),
 					close: fromHHmm(business.businessHours[key].closeTime)

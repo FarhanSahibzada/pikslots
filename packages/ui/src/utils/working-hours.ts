@@ -1,3 +1,6 @@
+import { intlLocale } from '$lib/i18n/locale';
+import { getLocale } from '$lib/paraglide/runtime';
+
 export const WEEKDAYS = [
 	'monday',
 	'tuesday',
@@ -10,10 +13,43 @@ export const WEEKDAYS = [
 
 export type WeekdayKey = (typeof WEEKDAYS)[number];
 
+/** Weekday name in the app language, capitalized ("Monday", "Понедельник") */
+export function weekdayLabel(key: WeekdayKey): string {
+	// 1 Jan 2024 is a Monday
+	const date = new Date(Date.UTC(2024, 0, 1 + WEEKDAYS.indexOf(key)));
+	const name = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone: 'UTC' }).format(
+		date
+	);
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** English weekday name, for the booking page preview, which is not translated yet */
+export function englishWeekdayLabel(key: WeekdayKey): string {
+	return key.charAt(0).toUpperCase() + key.slice(1);
+}
+
 export const DAYS: { key: WeekdayKey; label: string }[] = WEEKDAYS.map((key) => ({
 	key,
-	label: key.charAt(0).toUpperCase() + key.slice(1)
+	get label() {
+		return weekdayLabel(key);
+	}
 }));
+
+/**
+ * Display form of a stored 12-hour time ("9:00 AM"). English keeps it as is; other
+ * languages get their own clock format ("09:00"). The stored value is never changed.
+ */
+export function timeLabel(display: string): string {
+	if (getLocale() === 'en') return display;
+	const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(display.trim());
+	if (!match) return display;
+	const hours = (Number(match[1]) % 12) + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+	return new Intl.DateTimeFormat(intlLocale(), {
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: 'UTC'
+	}).format(new Date(Date.UTC(2024, 0, 1, hours, Number(match[2]))));
+}
 
 /** 30-minute interval times used on working-hours selects */
 export const halfHourTimes: string[] = [

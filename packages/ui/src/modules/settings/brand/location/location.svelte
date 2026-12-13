@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Label } from '$lib/components/ui/label/index.js';
@@ -23,9 +24,9 @@
 	import { loadCities, loadCountries, loadStates } from './location-data';
 
 	const currencies: { value: SupportedCurrencies; label: string }[] = [
-		{ value: 'PKR', label: 'Pakistan - PKR Rs' },
-		{ value: 'USD', label: 'United States - USD $' },
-		{ value: 'RUB', label: 'Russia - RUB ₽' }
+		{ value: 'PKR', label: m.brand_currency_pkr() },
+		{ value: 'USD', label: m.brand_currency_usd() },
+		{ value: 'RUB', label: m.brand_currency_rub() }
 	];
 
 	const allTimezones = [...Intl.supportedValuesOf('timeZone'), 'UTC'];
@@ -62,7 +63,7 @@
 	$effect(() => {
 		loadCountries()
 			.then((list) => (countries = list))
-			.catch(() => toast.error('Failed to load countries.'))
+			.catch(() => toast.error(m.brand_location_countries_failed()))
 			.finally(() => (isLoadingCountries = false));
 	});
 
@@ -93,7 +94,7 @@
 			.then((list) => {
 				if (cCode === countryCode && sCode === stateCode) cities = list;
 			})
-			.catch(() => toast.error('Failed to load cities.'))
+			.catch(() => toast.error(m.brand_location_cities_failed()))
 			.finally(() => (isLoadingCities = false));
 	});
 
@@ -173,12 +174,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Location saved successfully.');
+			toast.success(m.brand_location_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -201,11 +200,11 @@
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 			<BrandCompletionBadge {business} />
 		</div>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 </div>
@@ -216,29 +215,29 @@
 	<div class="flex flex-col gap-8">
 		<section class="flex flex-col gap-5">
 			<div class="flex flex-col gap-1">
-				<h2 class="text-xs font-semibold">Location</h2>
+				<h2 class="text-xs font-semibold">{m.brand_location_title()}</h2>
 				<p class="text-xs text-muted-foreground">
-					Provide a business address to list on your Booking Page.
+					{m.brand_location_hint()}
 				</p>
 			</div>
 
 			<!-- Address -->
 			<div class="flex flex-col gap-2">
-				<Label for="address">Address</Label>
+				<Label for="address">{m.customers_address()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
 					<Input
 						id="address"
 						bind:value={address}
-						placeholder="Business name, street name, apt, suite, floor"
+						placeholder={m.brand_location_address_placeholder()}
 					/>
 				{/if}
 			</div>
 
 			<!-- Country -->
 			<div class="flex flex-col gap-2">
-				<Label>Country</Label>
+				<Label>{m.customers_country()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
@@ -247,9 +246,11 @@
 						value={country}
 						onSelect={selectCountry}
 						disabled={isLoadingCountries}
-						placeholder={isLoadingCountries ? 'Loading countries...' : 'Select a country'}
-						searchPlaceholder="Search countries..."
-						emptyText="No countries found."
+						placeholder={isLoadingCountries
+							? m.brand_location_loading_countries()
+							: m.brand_location_select_country()}
+						searchPlaceholder={m.brand_location_search_countries()}
+						emptyText={m.brand_location_no_countries()}
 					/>
 				{/if}
 			</div>
@@ -257,7 +258,7 @@
 			<!-- State + City -->
 			<div class="grid grid-cols-2 gap-3">
 				<div class="flex flex-col gap-2">
-					<Label>State</Label>
+					<Label>{m.customers_state()}</Label>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
@@ -267,14 +268,16 @@
 							onSelect={selectState}
 							disabled={!country}
 							allowCustom
-							placeholder={country ? 'Select a state' : 'Select a country first'}
-							searchPlaceholder="Search states..."
-							emptyText="No states found."
+							placeholder={country
+								? m.brand_location_select_state()
+								: m.brand_location_select_country_first()}
+							searchPlaceholder={m.brand_location_search_states()}
+							emptyText={m.brand_location_no_states()}
 						/>
 					{/if}
 				</div>
 				<div class="flex flex-col gap-2">
-					<Label>City</Label>
+					<Label>{m.customers_city()}</Label>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
@@ -285,12 +288,12 @@
 							disabled={!cityState || isLoadingCities}
 							allowCustom
 							placeholder={isLoadingCities
-								? 'Loading cities...'
+								? m.brand_location_loading_cities()
 								: cityState
-									? 'Select a city'
-									: 'Select a state first'}
-							searchPlaceholder="Search cities..."
-							emptyText="No cities found."
+									? m.brand_location_select_city()
+									: m.brand_location_select_state_first()}
+							searchPlaceholder={m.brand_location_search_cities()}
+							emptyText={m.brand_location_no_cities()}
 						/>
 					{/if}
 				</div>
@@ -298,7 +301,7 @@
 
 			<!-- Zip -->
 			<div class="flex flex-col gap-2">
-				<Label for="zip">Zip or postal code</Label>
+				<Label for="zip">{m.brand_location_zip()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
@@ -308,13 +311,14 @@
 
 			<!-- Currency -->
 			<div class="flex flex-col gap-2">
-				<Label>Currency</Label>
+				<Label>{m.brand_location_currency()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
 					<Select.Root type="single" bind:value={currency}>
 						<Select.Trigger class="w-full">
-							{currencies.find((c) => c.value === currency)?.label ?? 'Select a currency'}
+							{currencies.find((c) => c.value === currency)?.label ??
+								m.brand_location_select_currency()}
 						</Select.Trigger>
 						<Select.Content>
 							{#each currencies as c (c.value)}
@@ -324,7 +328,7 @@
 					</Select.Root>
 					{#if unsupportedCountryCurrency}
 						<p class="text-xs text-muted-foreground">
-							{unsupportedCountryCurrency} isn't supported yet. Choose one of the available currencies.
+							{m.brand_location_currency_unsupported({ currency: unsupportedCountryCurrency })}
 						</p>
 					{/if}
 				{/if}
@@ -332,7 +336,7 @@
 
 			<!-- Timezone -->
 			<div class="flex flex-col gap-2">
-				<Label>Timezone</Label>
+				<Label>{m.brand_location_timezone()}</Label>
 				{#if business === null}
 					<Skeleton class="h-9 w-full rounded-md" />
 				{:else}
@@ -340,7 +344,7 @@
 						options={timezoneOptions}
 						value={timeZone}
 						onSelect={(next) => (timeZone = next)}
-						placeholder="Select a timezone"
+						placeholder={m.brand_location_timezone_placeholder()}
 						searchPlaceholder="Search timezones..."
 						emptyText="No timezones found."
 					/>

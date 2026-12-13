@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
 	import Photo from '@tabler/icons-svelte/icons/photo';
@@ -26,17 +27,17 @@
 	import type { PikslotErrorResponse } from '../../../api/common/common-models';
 
 	const brandColors = [
-		{ value: '#111111', label: 'Black' },
-		{ value: '#c0392b', label: 'Red' },
-		{ value: '#e67e22', label: 'Orange' },
-		{ value: '#f1c40f', label: 'Yellow' },
-		{ value: '#8e44ad', label: 'Purple' },
-		{ value: '#2980b9', label: 'Blue' },
-		{ value: '#b5a17a', label: 'Tan' },
-		{ value: '#95a5a6', label: 'Gray' },
-		{ value: '#16a085', label: 'Teal' },
-		{ value: '#27ae60', label: 'Green' },
-		{ value: '#1a1a1a', label: 'Charcoal' }
+		{ value: '#111111', label: m.brand_color_black() },
+		{ value: '#c0392b', label: m.brand_color_red() },
+		{ value: '#e67e22', label: m.brand_color_orange() },
+		{ value: '#f1c40f', label: m.brand_color_yellow() },
+		{ value: '#8e44ad', label: m.brand_color_purple() },
+		{ value: '#2980b9', label: m.brand_color_blue() },
+		{ value: '#b5a17a', label: m.brand_color_tan() },
+		{ value: '#95a5a6', label: m.brand_color_gray() },
+		{ value: '#16a085', label: m.brand_color_teal() },
+		{ value: '#27ae60', label: m.brand_color_green() },
+		{ value: '#1a1a1a', label: m.brand_color_charcoal() }
 	];
 
 	const business = $derived(businessStore.selectedBusiness);
@@ -109,12 +110,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Appearance saved successfully.');
+			toast.success(m.brand_appearance_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -122,7 +121,7 @@
 		try {
 			if (!business) return;
 			if (galleryPhotosFile.length > 10) {
-				toast.error('You can only upload a maximum of 10 images.');
+				toast.error(m.brand_gallery_max());
 				return;
 			}
 			let photoKey = '';
@@ -160,7 +159,7 @@
 		} catch (error) {
 			const axiosError = error as AxiosError<PikslotErrorResponse>;
 
-			toast.error(axiosError.response?.data?.message ?? 'Failed to save. Please try again.');
+			toast.error(axiosError.response?.data?.message ?? m.common_save_failed());
 		}
 	}
 </script>
@@ -180,11 +179,11 @@
 <div class="border-b px-4 lg:px-6">
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-3">
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 			<BrandCompletionBadge {business} />
 		</div>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || isSaving || galleryPhotosError}>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 </div>
@@ -194,15 +193,15 @@
 	<!-- Left: Form -->
 	<div class="flex flex-col gap-8">
 		<section class="flex flex-col gap-1">
-			<h2 class="text-xs font-semibold">Appearance</h2>
+			<h2 class="text-xs font-semibold">{m.brand_appearance_title()}</h2>
 			<p class="text-xs text-muted-foreground">
-				Style your Booking Page to reflect your brand identity.
+				{m.brand_appearance_hint()}
 			</p>
 		</section>
 
 		<!-- Brand color -->
 		<section class="flex flex-col gap-3">
-			<h3 class="text-xs font-medium">Brand color</h3>
+			<h3 class="text-xs font-medium">{m.brand_color()}</h3>
 			{#if business === null}
 				<div class="flex flex-wrap gap-2">
 					{#each Array(12) as _, i (i)}
@@ -243,8 +242,10 @@
 					<button
 						type="button"
 						onclick={() => (isCustomColorDialogOpen = true)}
-						title={isCustomColor ? `Custom (${selectedColor.toUpperCase()})` : 'Custom color'}
-						aria-label="Choose custom color"
+						title={isCustomColor
+							? m.brand_color_custom_value({ color: selectedColor.toUpperCase() })
+							: m.brand_color_custom()}
+						aria-label={m.brand_color_choose_custom()}
 						class="relative flex size-8 items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none
 							{isCustomColor ? '' : 'border border-dashed border-muted-foreground text-muted-foreground'}"
 						style={isCustomColor
@@ -279,7 +280,7 @@
 
 		<!-- Button shape -->
 		<section class="flex flex-col gap-3">
-			<h3 class="text-xs font-medium">Button shape</h3>
+			<h3 class="text-xs font-medium">{m.brand_button_shape()}</h3>
 			{#if business === null}
 				<div class="grid grid-cols-3 gap-3">
 					{#each Array(3) as _, i (i)}
@@ -288,7 +289,7 @@
 				</div>
 			{:else}
 				<div class="grid grid-cols-3 gap-3">
-					{#each [{ value: 'pill' as BrandButtonShape, label: 'Pill' }, { value: 'rounded' as BrandButtonShape, label: 'Rounded' }, { value: 'rectangle' as BrandButtonShape, label: 'Rectangle' }] as shape (shape.value)}
+					{#each [{ value: 'pill' as BrandButtonShape, label: m.brand_shape_pill() }, { value: 'rounded' as BrandButtonShape, label: m.brand_shape_rounded() }, { value: 'rectangle' as BrandButtonShape, label: m.brand_shape_rectangle() }] as shape (shape.value)}
 						<button
 							type="button"
 							onclick={() => (selectedShape = shape.value)}
@@ -321,7 +322,7 @@
 
 		<!-- Theme -->
 		<section class="flex flex-col gap-3">
-			<h3 class="text-xs font-medium">Theme</h3>
+			<h3 class="text-xs font-medium">{m.brand_theme()}</h3>
 			{#if business === null}
 				<div class="grid grid-cols-3 gap-3">
 					{#each Array(3) as _, i (i)}
@@ -330,7 +331,7 @@
 				</div>
 			{:else}
 				<div class="grid grid-cols-3 gap-3">
-					{#each [{ value: 'system' as BrandTheme, label: 'System' }, { value: 'light' as BrandTheme, label: 'Light' }, { value: 'dark' as BrandTheme, label: 'Dark' }] as theme (theme.value)}
+					{#each [{ value: 'system' as BrandTheme, label: m.brand_theme_system() }, { value: 'light' as BrandTheme, label: m.brand_theme_light() }, { value: 'dark' as BrandTheme, label: m.brand_theme_dark() }] as theme (theme.value)}
 						<button
 							type="button"
 							onclick={() => (selectedTheme = theme.value)}
@@ -363,20 +364,20 @@
 
 		<!-- Gallery -->
 		<section class="flex flex-col gap-3">
-			<h3 class="text-xs font-medium">Gallery</h3>
+			<h3 class="text-xs font-medium">{m.brand_gallery()}</h3>
 			{#if business === null}
 				<Skeleton class="min-h-40 rounded-lg" />
 			{:else if galleryUrls.length > 0}
 				<div class="grid grid-cols-5 gap-2 rounded-lg border p-2">
 					{#each galleryUrls as url, i (i)}
 						<div class="group relative aspect-square overflow-hidden rounded-md">
-							<img src={url} alt="Gallery" class="h-full w-full object-cover" />
+							<img src={url} alt={m.brand_gallery()} class="h-full w-full object-cover" />
 
 							<button
 								type="button"
 								onclick={() => removePhoto(url)}
 								class="absolute top-2 right-2 flex size-7 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100"
-								aria-label="Remove photo"
+								aria-label={m.brand_remove_photo()}
 							>
 								<svg
 									viewBox="0 0 12 12"
@@ -398,7 +399,7 @@
 				>
 					<Button variant="outline" size="sm" onclick={() => (isGalleryDialogOpen = true)}>
 						<Photo size={14} />
-						Upload photos
+						{m.brand_upload_photos()}
 					</Button>
 				</div>
 			{/if}
@@ -406,11 +407,11 @@
 				class="inline-flex cursor-pointer items-center justify-center self-center bg-transparent text-sm text-emerald-900 underline"
 				onclick={() => (isGalleryDialogOpen = true)}
 			>
-				See all photos
+				{m.brand_see_all_photos()}
 			</button>
 			{#if galleryPhotosError}
 				<p class="text-center text-xs text-muted-foreground">
-					Up to 10 MB size per image. Max 10 photos per upload.
+					{m.brand_gallery_limits()}
 				</p>
 			{/if}
 		</section>

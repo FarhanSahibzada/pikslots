@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -11,22 +12,22 @@
 	import type { BusinessIndustry, SupportedCurrencies } from '@pikslots/shared';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
-	import { DAYS, fromHHmm } from '$utils/working-hours';
+	import { DAYS, fromHHmm, timeLabel } from '$utils/working-hours';
 	import { logoOrDefault } from '$lib/brand/default-business-images';
 
 	const business = $derived(businessStore.selectedBusiness);
 
 	const INDUSTRIES: Record<BusinessIndustry, string> = {
-		salon_and_beauty: 'Salon & Beauty',
-		health_and_wellness: 'Health & Wellness',
-		fitness: 'Fitness',
-		medical: 'Medical',
-		education: 'Education',
-		legal: 'Legal',
-		financial: 'Financial',
-		hospitality: 'Hospitality',
-		retail: 'Retail',
-		other: 'Other'
+		salon_and_beauty: m.brand_industry_salon_and_beauty(),
+		health_and_wellness: m.brand_industry_health_and_wellness(),
+		fitness: m.brand_industry_fitness(),
+		medical: m.brand_industry_medical(),
+		education: m.brand_industry_education(),
+		legal: m.brand_industry_legal(),
+		financial: m.brand_industry_financial(),
+		hospitality: m.brand_industry_hospitality(),
+		retail: m.brand_industry_retail(),
+		other: m.brand_industry_other()
 	};
 
 	const CURRENCIES: Record<SupportedCurrencies, string> = {
@@ -63,12 +64,12 @@
 	<div class="flex items-center justify-between py-3">
 		<div class="flex items-center gap-2">
 			<BuildingStore size={16} class="text-muted-foreground" />
-			<h1 class="text-sm font-semibold">Your brand</h1>
+			<h1 class="text-sm font-semibold">{m.settings_your_brand()}</h1>
 		</div>
 		{#if business}
 			<Button size="sm" href={bookingPageUrl} target="_blank" rel="noopener noreferrer">
 				<ExternalLink size={14} />
-				View booking page
+				{m.brand_view_booking_page()}
 			</Button>
 		{/if}
 	</div>
@@ -81,7 +82,7 @@
 		<!-- Brand details -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="text-xs">Brand details</Card.Title>
+				<Card.Title class="text-xs">{m.brand_details()}</Card.Title>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-5">
 				{#if business === null}
@@ -98,13 +99,13 @@
 					<div class="flex items-center gap-4">
 						<img
 							src={logoOrDefault(business.brandDetail.brandLogoUrl)}
-							alt="Brand logo"
+							alt={m.brand_logo()}
 							class="size-16 rounded-full border object-cover"
 						/>
 						<div class="flex flex-col gap-0.5">
 							<span class="text-base font-semibold">{business.name}</span>
 							<span class="text-xs text-muted-foreground">
-								{INDUSTRIES[business.industry] ?? 'Other'}
+								{INDUSTRIES[business.industry] ?? m.brand_industry_other()}
 							</span>
 						</div>
 					</div>
@@ -114,7 +115,7 @@
 					{/if}
 
 					<div class="flex flex-col gap-1.5">
-						<span class="text-xs font-medium">Booking page URL</span>
+						<span class="text-xs font-medium">{m.brand_booking_page_url()}</span>
 						<a
 							href={bookingPageUrl}
 							target="_blank"
@@ -132,7 +133,7 @@
 		<!-- Location details -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="text-xs">Location details</Card.Title>
+				<Card.Title class="text-xs">{m.brand_location_details()}</Card.Title>
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-4">
 				{#if business === null}
@@ -166,7 +167,7 @@
 		<!-- Business hours -->
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="text-xs">Business hours</Card.Title>
+				<Card.Title class="text-xs">{m.prefs_show_hours()}</Card.Title>
 			</Card.Header>
 			<Card.Content class="flex flex-col">
 				<dl class="flex flex-col divide-y divide-border/90">
@@ -191,15 +192,15 @@
 										<span
 											class="ml-1 rounded-sm bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground"
 										>
-											Today
+											{m.common_today()}
 										</span>
 									{/if}
 								</dt>
 								<dd class="text-xs">
 									{#if day.enabled}
-										{fromHHmm(day.openTime)} – {fromHHmm(day.closeTime)}
+										{timeLabel(fromHHmm(day.openTime))} – {timeLabel(fromHHmm(day.closeTime))}
 									{:else}
-										<span class="text-muted-foreground">Day off</span>
+										<span class="text-muted-foreground">{m.brand_day_off()}</span>
 									{/if}
 								</dd>
 							</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import CircleHalf from '@tabler/icons-svelte/icons/circle-half';
 	import CircleCheckFilled from '@tabler/icons-svelte/icons/circle-check-filled';
 	import { Tween } from 'svelte/motion';
@@ -32,5 +33,7 @@
 			<CircleHalf size={14} />
 		</span>
 	{/if}
-	<span class="tabular-nums">{Math.round(displayed.current)}% complete</span>
+	<span class="tabular-nums"
+		>{m.brand_percent_complete({ percent: Math.round(displayed.current) })}</span
+	>
 </div>

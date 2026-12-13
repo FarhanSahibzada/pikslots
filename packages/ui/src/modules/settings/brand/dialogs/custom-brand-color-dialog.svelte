@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Dialog from '$lib/components/ui/dialog/index';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -69,9 +70,9 @@
 <Dialog.Root bind:open>
 	<Dialog.Content class="gap-0 p-0 sm:max-w-sm">
 		<Dialog.Header class="px-6 pt-6 pb-4">
-			<Dialog.Title>Custom color</Dialog.Title>
+			<Dialog.Title>{m.brand_color_custom()}</Dialog.Title>
 			<Dialog.Description class="text-xs">
-				Pick a color or enter a hex code for your brand.
+				{m.brand_color_dialog_hint()}
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -85,17 +86,17 @@
 					value={pickerColor}
 					oninput={onPickerInput}
 					class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-					aria-label="Color picker"
+					aria-label={m.brand_color_picker()}
 				/>
 				<span
 					class="absolute right-2 bottom-2 rounded bg-black/50 px-2 py-0.5 text-[10px] text-white"
 				>
-					Click to pick
+					{m.brand_color_click()}
 				</span>
 			</label>
 
 			<div class="flex flex-col gap-1.5">
-				<Label for="brand-hex" class="text-xs">Hex code</Label>
+				<Label for="brand-hex" class="text-xs">{m.brand_hex()}</Label>
 				<div class="flex items-center gap-2">
 					<span
 						class="size-8 shrink-0 rounded-md border"
@@ -113,14 +114,14 @@
 					/>
 				</div>
 				{#if !isHexValid}
-					<p class="text-xs text-destructive">Enter a valid hex code, e.g. #1A1A1A or #FFF.</p>
+					<p class="text-xs text-destructive">{m.brand_hex_invalid()}</p>
 				{/if}
 			</div>
 		</div>
 
 		<Dialog.Footer class="border-t px-6 py-4">
-			<Button variant="outline" onclick={() => (open = false)}>Cancel</Button>
-			<Button onclick={apply} disabled={!isHexValid}>Apply</Button>
+			<Button variant="outline" onclick={() => (open = false)}>{m.common_cancel()}</Button>
+			<Button onclick={apply} disabled={!isHexValid}>{m.common_apply()}</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import { Skeleton } from '$lib/components/ui/skeleton/index.js';
@@ -58,12 +59,12 @@
 <div data-testid="booking-preview">
 	<div class="flex flex-col gap-3 lg:sticky lg:top-4 lg:h-[80svh]">
 		<div class="flex items-center justify-between">
-			<span class="text-xs font-medium">Preview</span>
+			<span class="text-xs font-medium">{m.brand_preview()}</span>
 			<div class="flex items-center gap-1">
 				<Button
 					variant={previewDevice === 'tablet' ? 'secondary' : 'ghost'}
 					size="icon-sm"
-					aria-label="Tablet preview"
+					aria-label={m.brand_preview_tablet()}
 					onclick={() => (previewDevice = 'tablet')}
 				>
 					<DeviceTablet size={16} />
@@ -71,7 +72,7 @@
 				<Button
 					variant={previewDevice === 'desktop' ? 'secondary' : 'ghost'}
 					size="icon-sm"
-					aria-label="Desktop preview"
+					aria-label={m.brand_preview_desktop()}
 					onclick={() => (previewDevice = 'desktop')}
 				>
 					<DeviceDesktop size={16} />
@@ -79,8 +80,8 @@
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					aria-label="Open booking page"
-					title="Open booking page"
+					aria-label={m.brand_open_booking_page()}
+					title={m.brand_open_booking_page()}
 					disabled={!business?.slug}
 					onclick={openBookingPage}
 					data-testid="open-booking-page"
