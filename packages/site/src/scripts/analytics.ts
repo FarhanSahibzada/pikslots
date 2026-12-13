@@ -2,7 +2,8 @@
  * Umami events. The Umami script itself is added in BaseLayout.astro (production builds only)
  * and records page views on its own; this file adds the events on top:
  *
- *   get_started_click   a "Get started" / "Quick start" link            { area }
+ *   get_started_click   a "Get started" / "Quick start" link (to the docs) { area }
+ *   docs_click          any other link to the docs site                 { to, area }
  *   github_click        any link to GitHub                              { to, area }
  *   outbound_click      any other link that leaves the site             { to, area }
  *   nav_click           a link in the header, mobile menu or footer     { to, area }
@@ -26,7 +27,12 @@
  * Everything is a no-op when Umami is absent (development, or blocked by the visitor).
  */
 
+import { site } from '@/config/site';
+
 type EventData = Record<string, string | number | boolean>;
+
+/** Host of the docs site, to tell its links from other outbound links. */
+const DOCS_HOST = new URL(site.links.docs).host;
 
 declare global {
   interface Window {
@@ -120,11 +126,13 @@ document.addEventListener('click', (event) => {
 
   if (link.dataset.language) {
     track('language_switch', { from: locale, to: link.dataset.language });
+  } else if (url.host === DOCS_HOST) {
+    // Setup instructions live on the docs site, so "Get started" is a link to its quick start.
+    if (url.pathname.includes('/get-started/')) track('get_started_click', { area });
+    else track('docs_click', { to: url.pathname.replace(/\/$/, '') || '/', area });
   } else if (url.host !== location.host) {
     const to = url.host + url.pathname.replace(/\/$/, '');
     track(url.host === 'github.com' ? 'github_click' : 'outbound_click', { to, area });
-  } else if (url.hash === '#quick-start') {
-    track('get_started_click', { area });
   } else if (url.pathname === location.pathname && url.hash) {
     // Skip link and in-page anchors: not worth an event.
   } else {

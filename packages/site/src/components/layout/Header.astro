@@ -36,6 +36,16 @@ const isActive = (href: string) => path.startsWith(href);
             </a>
           </li>
         ))}
+        <li>
+          <a
+            href={site.links.docs}
+            target="_blank"
+            rel="noopener"
+            class="text-ink-soft hover:text-ink px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors"
+          >
+            {t('nav.docs')}
+          </a>
+        </li>
       </ul>
     </nav>
 
@@ -80,6 +90,16 @@ const isActive = (href: string) => path.startsWith(href);
             </a>
           </li>
         ))}
+        <li>
+          <a
+            href={site.links.docs}
+            target="_blank"
+            rel="noopener"
+            class="text-ink block py-3 text-base font-medium"
+          >
+            {t('nav.docs')}
+          </a>
+        </li>
       </ul>
       <div class="mt-4 grid grid-cols-2 gap-3">
         <Button href={site.links.github} variant="outline">

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { absoluteUrl, site } from '@/config/site';
 import { getFaqs } from '@/data/faqs';
-import { getPackages, getQuickStart, stack } from '@/data/product';
+import { getPackages, stack } from '@/data/product';
 import { useTranslations } from '@/i18n';
 import { featureHref, getFeatures, getIndustries, industryHref } from '@/lib/content';
 
@@ -69,15 +69,9 @@ ${industrySections.join('\n\n---\n\n')}
 
 Source: ${absoluteUrl('/open-source/')}
 
-## Quick start
+## Running it yourself
 
-Prerequisites: Bun 1.3 and Docker.
-
-\`\`\`bash
-${getQuickStart(t)
-  .map((block) => `# ${block.comment}\n${block.lines.join('\n')}`)
-  .join('\n\n')}
-\`\`\`
+Setup, configuration and deployment are covered in the documentation: ${site.links.quickStart}
 
 ## Packages
 

@@ -3,15 +3,22 @@ import Button from '@/components/ui/Button.astro';
 import GithubIcon from '@/components/ui/GithubIcon.astro';
 import Icon from '@/components/ui/Icon.astro';
 import SectionHeading from '@/components/ui/SectionHeading.astro';
-import Terminal from '@/components/ui/Terminal.astro';
 import { site } from '@/config/site';
-import { getQuickStart, stack } from '@/data/product';
+import { stack } from '@/data/product';
 import { localeFromUrl, useTranslations } from '@/i18n';
 
 const locale = localeFromUrl(Astro.url);
 const t = useTranslations(locale);
 
 const chips = Object.values(stack).flat();
+
+// Setup and reference material lives on the docs site; this panel sends developers there.
+const docs = [
+  { key: 'quickStart', icon: 'rocket', href: site.links.quickStart },
+  { key: 'architecture', icon: 'layers', href: site.links.docsArchitecture },
+  { key: 'api', icon: 'braces', href: site.links.apiReference },
+  { key: 'deployment', icon: 'container', href: site.links.docsDeployment },
+];
 ---
 
 <section class="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
@@ -51,9 +58,12 @@ const chips = Object.values(stack).flat();
         ))}
       </ul>
       <div class="mt-9 flex flex-wrap gap-3">
-        <Button href="/open-source/">
+        <Button href={site.links.docs}>
+          {t('openSource.readDocs')}
+          <Icon name="arrow-up-right" size={16} />
+        </Button>
+        <Button href="/open-source/" variant="outline">
           {t('developers.explore')}
-          <Icon name="arrow-right" size={16} />
         </Button>
         <Button href={site.links.github} variant="outline">
           <GithubIcon />
@@ -67,7 +77,51 @@ const chips = Object.values(stack).flat();
         class="bg-brand-700 absolute inset-0 -z-10 translate-x-4 translate-y-4"
         aria-hidden="true"
       ></div>
-      <Terminal title={t('terminal.quickStart')} blocks={getQuickStart(t)} />
+      <div class="border-line bg-surface shadow-frame border">
+        <div class="border-line flex items-center justify-between gap-4 border-b px-5 py-3.5">
+          <span class="eyebrow text-primary flex items-center gap-2">
+            <span class="bg-accent size-2" aria-hidden="true"></span>
+            {t('developers.docs.title')}
+          </span>
+          <a
+            href={site.links.docs}
+            target="_blank"
+            rel="noopener"
+            class="text-muted hover:text-ink font-mono text-xs"
+          >
+            {t('developers.docs.host')}
+          </a>
+        </div>
+        <ul class="divide-line divide-y">
+          {docs.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                target="_blank"
+                rel="noopener"
+                class="group hover:bg-primary-soft flex items-start gap-4 px-5 py-4 transition-colors"
+              >
+                <span class="bg-primary-soft text-primary group-hover:bg-surface inline-flex size-10 shrink-0 items-center justify-center">
+                  <Icon name={item.icon} />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="text-ink block font-semibold">
+                    {t(`developers.docs.${item.key}.title`)}
+                  </span>
+                  <span class="text-muted mt-0.5 block text-sm leading-6">
+                    {t(`developers.docs.${item.key}.text`)}
+                  </span>
+                </span>
+                <Icon
+                  name="arrow-up-right"
+                  size={18}
+                  class="text-muted group-hover:text-primary mt-1"
+                />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </div>
 </section>

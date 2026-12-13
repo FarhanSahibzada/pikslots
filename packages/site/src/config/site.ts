@@ -5,17 +5,23 @@
  */
 
 const GITHUB_REPO = 'https://github.com/AfaqJaved/pikslots';
+/** The developer documentation (packages/docs). Links without a language code open in the visitor's language. */
+const DOCS_URL = 'https://docs.pikslots.com';
 
 export const site = {
   name: 'Pikslots',
   license: 'MIT',
   links: {
     github: GITHUB_REPO,
-    docs: `${GITHUB_REPO}/tree/main/docs`,
+    docs: DOCS_URL,
+    docsArchitecture: `${DOCS_URL}/docs/architecture/overview`,
+    docsDeployment: `${DOCS_URL}/docs/guides/deployment`,
+    apiReference: `${DOCS_URL}/reference`,
     issues: `${GITHUB_REPO}/issues`,
     license: 'https://opensource.org/licenses/MIT',
-    contributing: `${GITHUB_REPO}#-contributing`,
-    quickStart: '/open-source/#quick-start',
+    contributing: `${DOCS_URL}/docs/guides/contributing`,
+    /** Setup instructions live in the docs, not on this site. */
+    quickStart: `${DOCS_URL}/docs/get-started/quick-start`,
     /**
      * URL of a hosted dashboard, e.g. 'https://app.pikslots.com'.
      * Leave empty to hide the "Sign in" link in the header.

@@ -5,7 +5,8 @@
     "integrations": "Integrations",
     "openSource": "Open source",
     "contributors": "Contributors",
-    "faq": "FAQ"
+    "faq": "FAQ",
+    "docs": "Docs"
   },
   "footer": {
     "project": "Project",
@@ -105,10 +106,27 @@
     "typeSafeText": "Zod contracts are shared between the API and the UI.",
     "manyTitle": "Many businesses, one installation.",
     "manyText": "Each business runs in its own separate space on its own subdomain (multi-tenant from day one).",
-    "explore": "Explore the architecture"
-  },
-  "terminal": {
-    "quickStart": "quick start"
+    "explore": "Explore the architecture",
+    "docs": {
+      "title": "Documentation",
+      "host": "docs.pikslots.com",
+      "quickStart": {
+        "title": "Quick start",
+        "text": "Run the API, the dashboard and a demo business on your machine."
+      },
+      "architecture": {
+        "title": "Architecture",
+        "text": "The packages, the layers and how a request travels through them."
+      },
+      "api": {
+        "title": "API reference",
+        "text": "Every REST endpoint with its parameters and responses."
+      },
+      "deployment": {
+        "title": "Deployment",
+        "text": "Docker images, environment and subdomain routing."
+      }
+    }
   },
   "showcase": {
     "title": "Everything an appointment business needs, in one place",
@@ -448,27 +466,18 @@
   },
   "openSource": {
     "metaTitle": "Open source and self-hosting",
-    "description": "Pikslots is MIT licensed and self-hosted. See the architecture, the tech stack and the five-step quick start for running it yourself.",
-    "services": {
-      "dashboard": "Dashboard (UI)",
-      "apiDocs": "API docs (Scalar)",
-      "mailpit": "Mailpit (dev inbox)"
-    },
+    "description": "Pikslots is MIT licensed and self-hosted. See the architecture and the tech stack, then follow the documentation to run it yourself.",
     "title": "Open source, self-hosted and built to be read",
     "lead": "Pikslots is released under the MIT License. It is a clean-architecture TypeScript monorepo with a framework-free domain layer, type-safe SQL and Zod contracts shared between the API and the UI.",
-    "thenOpen": "Then open",
     "architecture": "Architecture",
     "architectureText": "Pikslots follows Clean Architecture. Business rules live in a framework-free domain package, the API and UI are delivery layers around it, and a shared package holds the Zod contracts both sides use.",
     "packages": "Packages",
     "techStack": "Tech stack",
     "contributeTitle": "Contributions are welcome",
-    "contributeText": "Report a bug, suggest a feature or open a pull request. The repository includes development, architecture, backend and frontend guides to help you find your way around.",
+    "contributeText": "Report a bug, suggest a feature or open a pull request. The documentation covers setup, architecture, the backend and the frontend to help you find your way around.",
     "openIssue": "Open an issue",
     "readDocs": "Read the docs",
     "meet": "Meet the contributors",
-    "quickStartLead": "You need {{bun}} 1.3 and {{docker}}. Five steps take you from a fresh clone to a running dashboard, API and development inbox.",
-    "seedNote": "To seed a platform owner and a demo business, and for the full list of environment variables, see the {{docs}}.",
-    "docsLink": "documentation",
     "packageList": {
       "api": "NestJS REST API, organised by feature module: booking, business, service, class, customer and more.",
       "ui": "SvelteKit static app holding the business dashboard and the public booking pages.",
@@ -501,13 +510,6 @@
       "Frontend": "Frontend",
       "Infrastructure": "Infrastructure"
     }
-  },
-  "quickStart": {
-    "clone": "Clone and install",
-    "configure": "Configure the environment",
-    "services": "Start Postgres, Redis and Mailpit",
-    "migrate": "Run database migrations",
-    "dev": "Start everything in dev mode"
   },
   "seo": {
     "homeTitle": "{{name}}: One home for all your businesses' bookings",

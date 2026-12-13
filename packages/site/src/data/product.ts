@@ -160,15 +160,3 @@ export const getPrinciples = (t: T): Capability[] => [
     text: t('openSource.principles.multiTenant.text'),
   },
 ];
-
-/** Shown in the terminal block. Keep in sync with the repository README. */
-export const getQuickStart = (t: T) => [
-  {
-    comment: t('quickStart.clone'),
-    lines: ['git clone https://github.com/AfaqJaved/pikslots.git', 'cd pikslots', 'bun install'],
-  },
-  { comment: t('quickStart.configure'), lines: ['cp .env.example .env'] },
-  { comment: t('quickStart.services'), lines: ['bun run docker:up'] },
-  { comment: t('quickStart.migrate'), lines: ['bunx nx run api:migration:latest'] },
-  { comment: t('quickStart.dev'), lines: ['bun run dev'] },
-];

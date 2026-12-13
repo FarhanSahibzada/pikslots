@@ -43,7 +43,7 @@ src/
     features/ru/*.md    Its Russian version    -> /ru/features/<file-name>/
     industries/en/*.md  One file per solution  -> /for/<file-name>/
     industries/ru/*.md  Its Russian version    -> /ru/for/<file-name>/
-  data/product.ts       Structured lists: capability grid, steps, tech stack, quick start.
+  data/product.ts       Structured lists: capability grid, steps, tech stack.
   data/faqs.ts          Which questions exist. Their texts are in the locale files.
   data/integrations.ts  Which integrations exist. Their texts are in the locale files.
   data/contributors.ts  The founder and contributors shown on /contributors/.
@@ -60,6 +60,14 @@ src/
   pages/[...lang]/      Every page, built once per language
   pages/                The error page, robots.txt, llms.txt and llms-full.txt
 ```
+
+## Documentation lives elsewhere
+
+This site has no setup instructions or guides of its own. The developer documentation is a
+separate site, `packages/docs`, served at `https://docs.pikslots.com`. The "Docs" link in the
+header, every "Get started" and "Quick start" button, the docs panel on the home page and the
+footer all point there. The URLs are in `src/config/site.ts` (`links.docs`, `links.quickStart`
+and the other `docs*` entries); change `DOCS_URL` there if the docs move.
 
 ## Languages
 
