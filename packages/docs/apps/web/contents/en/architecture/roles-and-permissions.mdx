@@ -1,0 +1,135 @@
+---
+title: Roles and permissions
+description: The six roles, the ladder between them, and where permission rules live in the code.
+---
+
+Every user has exactly one role. Roles form a ladder, and the basic rule is that **you can manage the people below you, in your own business**.
+
+<Diagram title="The role ladder" caption="Each role can invite and manage every role to its right.">
+  <Flow columns="6" numbered="false">
+    <FlowStep title="Platform Owner" tone="brand">Runs the installation. Works in any business.</FlowStep>
+    <FlowStep title="Business Owner" tone="brand">Owns one business.</FlowStep>
+    <FlowStep title="Admin" tone="brand">Runs daily operations.</FlowStep>
+    <FlowStep title="Enhanced" tone="amber">Staff who also handle others' bookings.</FlowStep>
+    <FlowStep title="Standard" tone="amber">Staff who manage their own calendar.</FlowStep>
+    <FlowStep title="No Access" tone="muted">Has a calendar, cannot sign in.</FlowStep>
+  </Flow>
+</Diagram>
+
+The role strings are exactly as shown, with the space: `'Platform Owner'`, `'Business Owner'`, `'Admin'`, `'Enhanced'`, `'Standard'`, `'No Access'`.
+
+## Two layers of checks
+
+A request passes two different permission checks.
+
+| | Layer 1: the roles guard | Layer 2: the entity rule |
+| --- | --- | --- |
+| Where | `@Roles(...)` on the controller handler | A static `can*` function in `packages/domain` |
+| Knows | Only the caller's role | The caller's role, the target's role, whether it's the caller's own record, whether both are in the same business |
+| Fails with | 403 `Access denied.` | An `unauthorized` error, mapped to 401 |
+| Purpose | Turn away roles that can never use an endpoint | Decide this particular case |
+
+```ts title="Layer 1, on the controller"
+@UseGuards(RolesGuard)
+@Roles('Platform Owner', 'Business Owner', 'Admin')
+@Delete(BOOKING_ENDPOINTS.DELETE)
+async deleteBooking(/* … */) {}
+```
+
+```ts title="Layer 2, in the use case"
+if (!Booking.canDeleteBooking(role, isPartOfSameBusiness)) return err(UNAUTHORIZED_ERROR);
+```
+
+The guard is sometimes wider than the rule. `DELETE /sessions/:id`, for example, lets Enhanced and Standard through the guard, and the entity rule then refuses them. The entity rule is always the one that counts.
+
+## The ladder in code
+
+There is no numeric rank. The ladder is a lookup table on the user entity, and "below me" means "in my list":
+
+```ts title="packages/domain/src/user/user.entity.ts"
+const INVITE_PERMISSIONS: Record<UserRole, UserRole[]> = {
+  'Platform Owner': ['Business Owner', 'Admin', 'Enhanced', 'Standard', 'No Access'],
+  'Business Owner': ['Admin', 'Enhanced', 'Standard', 'No Access'],
+  Admin: ['Enhanced', 'Standard', 'No Access'],
+  Enhanced: [],
+  Standard: [],
+  'No Access': [],
+};
+```
+
+The same table drives invitations, role changes, suspension, deletion, and managing another member's breaks, time off and assigned services.
+
+## Rules on the user
+
+| Rule | Allowed when |
+| --- | --- |
+| `canInviteRole(inviter, target)` | The target role is in the inviter's list |
+| `canQueryRole(caller, target)` | Same list, and a Platform Owner may also list Platform Owners |
+| `canSwitchBusiness(role)` | The role is Platform Owner |
+| `canUpdateProfile`, `canUpdateAvatar`, `canUpdateWorkingHours` | It's your own record and you aren't `No Access`; **or** the target is below you and you are a Platform Owner or in the same business |
+| `canChangeRole(updater, target, newRole, …)` | Never for yourself. You must be able to edit the target, and the new role must also be one you could invite. |
+| `canManageUser(caller, target, …)` | Never yourself. The target is below you, and you are a Platform Owner or in the same business. Used for suspend, unsuspend, delete and resend invite. |
+
+Two consequences of these rules:
+
+- Nobody acts on someone with the **same or a higher** role. A Business Owner cannot edit or suspend a Platform Owner, even one who has switched into their business.
+- Whether two people are "in the same business" is always taken from the **target's stored record**, never from the request.
+
+## Rules on other entities
+
+| Area | Platform Owner | Business Owner, Admin | Enhanced | Standard |
+| --- | --- | --- | --- | --- |
+| Bookings: create, view, edit | Any | Own business | Own business | Own business, own bookings only |
+| Bookings: delete | Any | Own business | No | No |
+| Customers: create, view, edit, profile image | Any | Own business | Own business | Own business |
+| Customers: delete | Any | Own business | No | No |
+| Services and classes: create, edit, delete | Any | Own business | No | No |
+| Service and class groups: create, edit, delete | Any | Own business | No | No |
+| Assign or remove a member's services | Self and below | Self and below, own business | No | No |
+| Breaks and time off: create, edit, delete | Self and below | Self and below, own business | Own only | Own only |
+| Breaks and time off: view | Any | Own business | Own only | Own only |
+| Business settings | Any | Own business | No | No |
+| Audit log | Any | Own business | No | No |
+| A member's active sessions | Any | Own business | No | No |
+| Register a business, list all businesses, switch business | Yes | No | No | No |
+
+`No Access` members cannot sign in, so they appear in no column. Their schedule is managed by the people above them.
+
+## Using a rule in a use case
+
+The pattern is the same everywhere: establish the facts, then ask the entity.
+
+```ts title="packages/api/src/modules/break/usecases/create.break.usecase.impl.ts (abridged)"
+const access = await resolveTargetAccess(this.userRepository, this.securityContext, command.userId);
+
+if (
+  !access.value ||
+  access.value.targetBusinessId !== command.businessId ||
+  !Break.canCreateBreak(
+    this.securityContext.role,
+    access.value.targetRole,
+    access.value.isSelf,
+    access.value.isPartOfSameBusiness,
+  )
+)
+  return err(UNAUTHORIZED_ERROR);
+```
+
+`resolveTargetAccess` (in `modules/user/internal`) loads the target user and returns `targetRole`, `targetBusinessId`, `isSelf` and `isPartOfSameBusiness`, all read from the database.
+
+## Adding a rule
+
+1. Write a static `can<Action>` function on the entity it protects. Keep it pure: roles and booleans in, a boolean out.
+2. Add cases to the entity's test file (`*.entity.test.ts`, Vitest). Cover a caller from another business and a caller acting on a higher role.
+3. Call it at the top of the use case, before any write.
+4. Set `@Roles(...)` on the handler to the roles that could ever pass.
+
+## In the frontend
+
+The UI mirrors these rules to decide what to show, but never to decide what is allowed:
+
+- `routeRolesGuard(allowedRoles, currentRole)` in `utils/routes.roles.guard.ts` redirects away from pages a role shouldn't see.
+- The navigation menu and settings sidebar filter their items by role.
+- `canManageTeamMember` in `utils/team-permissions.ts` mirrors `User.canManageUser` to enable or disable buttons.
+
+Hiding a button is a convenience. The API makes the decision.

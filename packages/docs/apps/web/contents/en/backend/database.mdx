@@ -1,0 +1,208 @@
+---
+title: Database and migrations
+description: Kysely, repositories, mappers, and how to change the schema.
+---
+
+Pikslots uses PostgreSQL through [Kysely](https://kysely.dev), a typed SQL query builder. There is no ORM: you write the query, and TypeScript checks table names, column names and result types against the schema definitions.
+
+## The pieces
+
+| What | Where |
+| --- | --- |
+| Connection and startup | `src/shared/database/pikslots.database.module.ts` |
+| Table types | `src/shared/database/schema/*.table.ts`, collected in `schema/index.ts` |
+| Migrations | `src/shared/database/migrations/` |
+| Migration CLI | `src/shared/database/migrate.ts` |
+| Seed data | `src/shared/database/seeders/01-seed.platform.owner.sql` |
+| Error helpers | `src/shared/database/helpers/postgres.errors.ts` |
+| Audit column mapper | `src/shared/database/mapper/audit.fields.mapper.ts` |
+
+At startup the database module opens a pool of up to 10 connections, runs `SELECT 1`, **applies every pending migration**, and only then makes the Kysely instance available. A migration that fails stops the API from starting.
+
+## Table types
+
+Each table has an interface that mirrors its columns, plus three derived types for reading and writing.
+
+```ts title="src/shared/database/schema/service.group.table.ts"
+export interface ServiceGroupTable extends AuditFields {
+  id: string;           // uuid primary key
+  name: string;         // unique per business
+  business_id: string;  // fk → businesses.id
+}
+
+export type ServiceGroupTableSelect = Selectable<ServiceGroupTable>;
+export type ServiceGroupTableInsert = Insertable<ServiceGroupTable>;
+export type ServiceGroupTableUpdate = Updateable<ServiceGroupTable>;
+```
+
+`AuditFields` adds the seven audit columns most tables carry: `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `is_deleted`.
+
+`PikSlotsDatabase` in `schema/index.ts` maps table names to these interfaces. That one type is what makes every query type-safe. The full schema is documented in the [Database schema](/docs/reference/database-schema) reference.
+
+## Repositories
+
+A repository implements an interface from the domain. It receives the Kysely instance by token, and every method returns a `Result`.
+
+```ts title="src/modules/service-group/repository/service.group.repository.impl.ts (abridged)"
+@Injectable()
+export class ServiceGroupRepositoryImpl implements ServiceGroupRepository {
+  private readonly mapper = new ServiceGroupPersistenceMapper();
+
+  constructor(@Inject(PIKSLOTS_DB) private readonly db: Kysely<PikSlotsDatabase>) {}
+
+  async findById(id: string): Promise<Result<ServiceGroup | null, InfrastructureError>> {
+    try {
+      const row = await this.db
+        .selectFrom('service_groups')
+        .selectAll()
+        .where('id', '=', id)
+        .where('is_deleted', '=', false)
+        .executeTakeFirst();
+
+      return ok(row ? this.mapper.persistenceToDomain(row) : null);
+    } catch (cause) {
+      return err({ kind: 'infrastructure', message: 'Failed to find service group', timestamp: new Date(), cause });
+    }
+  }
+
+  async save(group: ServiceGroup) {
+    try {
+      await this.db.insertInto('service_groups').values(this.mapper.domainToPersistence(group)).execute();
+      return ok(undefined);
+    } catch (cause) {
+      if (isUniqueViolation(cause))
+        return err({ kind: 'service_group_already_exists', /* … */ });
+      return err({ kind: 'infrastructure', message: 'Failed to save service group', timestamp: new Date(), cause });
+    }
+  }
+}
+```
+
+The conventions every repository follows:
+
+- **Wrap every query in `try`/`catch`** and return an `InfrastructureError` carrying the `cause`. Exceptions never leave a repository.
+- **Translate constraint violations.** `isUniqueViolation(error)` recognises PostgreSQL's `23505`, which becomes the feature's "already exists" error. Uniqueness is enforced by the database index, not by a check-then-insert in the use case.
+- **Filter soft-deleted rows** with `.where('is_deleted', '=', false)` on every read.
+- **`save` is an insert and `update` is an update.**
+- **A missing row is `ok(null)`**, not an error. The use case decides what absence means.
+
+## Mappers
+
+Mappers keep three shapes apart, so each can change without disturbing the others.
+
+| Mapper | Converts | Typical work |
+| --- | --- | --- |
+| `*.database.mapper.ts` | Row ↔ entity | `snake_case` ↔ `camelCase`, JSONB columns ↔ value objects, audit columns via `persistenceAuditToDomain` |
+| `*.response.mapper.ts` | Entity → response type from `@pikslots/shared` | Dropping internal fields, turning stored S3 keys into presigned URLs |
+
+## Conventions in the schema
+
+| Convention | Detail |
+| --- | --- |
+| Primary keys | `uuid`, generated in the application as UUIDv7 |
+| Tenant scope | A `business_id` column, usually `ON DELETE CASCADE` |
+| Soft delete | `is_deleted`, `deleted_at`, `deleted_by`, used for users, customers, bookings and breaks. Services, classes, groups, join tables, sessions and time off are removed with a real `DELETE`. |
+| Timestamps | `timestamptz`, stored in UTC |
+| Structured settings | `jsonb` columns holding value objects (a business has thirteen of them) |
+| Uniqueness per tenant | Composite unique indexes such as `(business_id, title)` |
+| Index names | `idx_<table>_<columns>` |
+
+## Changing the schema
+
+<Steps>
+  <Step title="Create a migration">
+
+```bash
+bunx nx run @pikslots/api:migration:create
+```
+
+A file named `<UTC timestamp>-<name>.ts` appears in `src/shared/database/migrations/`, for example `20261108T120000-notification_table.ts`. Migrations run in filename order.
+
+  </Step>
+  <Step title="Write up and down">
+
+```ts
+import { type Kysely, sql } from 'kysely';
+import { PikSlotsDatabase } from '../schema';
+
+export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
+  await db.schema
+    .createTable('service_groups')
+    .addColumn('id', 'uuid', (col) => col.primaryKey().notNull())
+    .addColumn('name', 'varchar(255)', (col) => col.notNull())
+    .addColumn('business_id', 'uuid', (col) => col.notNull().references('businesses.id').onDelete('cascade'))
+    // audit
+    .addColumn('created_at', 'timestamptz', (col) => col.notNull().defaultTo(sql`now()`))
+    .addColumn('created_by', 'uuid', (col) => col.notNull())
+    .addColumn('updated_at', 'timestamptz', (col) => col.notNull().defaultTo(sql`now()`))
+    .addColumn('updated_by', 'uuid', (col) => col.notNull())
+    .addColumn('deleted_at', 'timestamptz', (col) => col.defaultTo(null))
+    .addColumn('deleted_by', 'uuid', (col) => col.defaultTo(null))
+    .addColumn('is_deleted', 'boolean', (col) => col.notNull().defaultTo(false))
+    .execute();
+
+  // name must be unique within a business
+  await db.schema
+    .createIndex('idx_service_group_business_id_name')
+    .on('service_groups')
+    .columns(['business_id', 'name'])
+    .unique()
+    .execute();
+}
+
+export async function down(db: Kysely<PikSlotsDatabase>): Promise<void> {
+  await db.schema.dropTable('service_groups').execute();
+}
+```
+
+  </Step>
+  <Step title="Describe the table to TypeScript">
+
+Add or edit the interface in `schema/<name>.table.ts`, and register a new table in `PikSlotsDatabase` in `schema/index.ts`. Until you do, queries against it won't compile.
+
+  </Step>
+  <Step title="Apply it">
+
+Restart the API, or run it directly:
+
+```bash
+bunx nx run @pikslots/api:migration:latest
+```
+
+  </Step>
+  <Step title="Carry the change through">
+
+Update the entity, the database mapper, the repository and its fake, and if the field is exposed, the shared types and the response mapper.
+
+  </Step>
+</Steps>
+
+### Migration commands
+
+| Command | Does |
+| --- | --- |
+| `migration:create` | Scaffold a new file |
+| `migration:latest` | Apply everything pending |
+| `migration:up` | Apply the next one |
+| `migration:down` | Roll back the most recent |
+| `migration:down-to` | Roll back to a named migration |
+| `migration:redo` | Roll back the most recent and apply it again |
+
+All are scripts in `packages/api/package.json`, run as `bunx nx run @pikslots/api:<command>`. They read `DATABASE_URL` from the environment.
+
+<Callout type="warning" title="Migrations are applied automatically">
+Because the API migrates on boot, merging a migration deploys it. Keep each one backwards compatible with the code that is still running during a rollout: add columns as nullable or with a default, and remove a column only after the code that reads it is gone. Never edit a migration that has already been applied anywhere; write a new one.
+</Callout>
+
+## Seeding
+
+`seeders/01-seed.platform.owner.sql` creates a platform owner (`afaqjaved` / `admin12345`), a demo business, and one user per role. It is plain SQL, used for local development and by the UI's end-to-end tests:
+
+```bash
+docker exec -i pikslots_postgres psql -U postgres -d pikslots \
+  < packages/api/src/shared/database/seeders/01-seed.platform.owner.sql
+```
+
+## Transactions
+
+Most operations touch one row and don't need a transaction. When several writes must succeed together, use Kysely's `db.transaction().execute(async (trx) => { … })` inside the repository method. Onboarding does this to create the owner and the business atomically, under an advisory lock so two simultaneous first-run requests can't both succeed.

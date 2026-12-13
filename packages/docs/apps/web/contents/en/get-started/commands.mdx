@@ -1,0 +1,92 @@
+---
+title: Commands
+description: The scripts and Nx targets you'll use day to day.
+---
+
+Run everything from the repository root. Root scripts fan out to every package through Nx; `bunx nx run <project>:<script>` runs one package's script.
+
+## Everyday
+
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Build the libraries, then start every package in watch mode |
+| `bun run build` | Build every package |
+| `bun run lint` | Lint every package |
+| `bun run format` | Format every package with Prettier |
+| `bun run format-check` | Check formatting without writing (what CI runs) |
+| `bun run test` | Unit tests in every package |
+| `bun run test-e2e` | End-to-end tests of the API against real infrastructure |
+| `bun run all` | `format`, `lint`, `test`, then `test-e2e` |
+
+## One package at a time
+
+Project names come from each `package.json`:
+
+| Project | Package |
+| --- | --- |
+| `@pikslots/api` | `packages/api` |
+| `ui` | `packages/ui` |
+| `@pikslots/domain`, `@pikslots/shared`, `@pikslots/datetime` | the libraries |
+| `site` | `packages/site` |
+| `docs` | `packages/docs/apps/web` |
+
+```bash
+bunx nx run @pikslots/api:dev      # API only, with watch
+bunx nx run ui:dev                 # UI only
+bunx nx run @pikslots/api:test     # API unit tests
+bunx nx run @pikslots/domain:test  # domain tests (Vitest)
+bunx nx run ui:check               # svelte-check
+```
+
+Nx builds what a project depends on first, so starting only the API still builds `domain`, `shared` and `datetime`.
+
+## Infrastructure
+
+| Command | What it does |
+| --- | --- |
+| `bun run docker:up` | Start PostgreSQL, Redis (with RedisInsight) and Mailpit using `.env` |
+| `bun run docker:down` | Stop them |
+| `bun run docker:test-up` | Start the same services using `.test.env` |
+| `docker compose -f docker/rustfs.yml up -d` | Start RustFS for image uploads |
+
+## Database migrations
+
+The API applies pending migrations every time it starts. Use these when you are writing one:
+
+```bash
+bunx nx run @pikslots/api:migration:create   # scaffold a new migration file
+bunx nx run @pikslots/api:migration:latest   # apply everything pending
+bunx nx run @pikslots/api:migration:up       # apply the next one
+bunx nx run @pikslots/api:migration:down     # roll back the last one
+bunx nx run @pikslots/api:migration:redo     # roll back the last one and apply it again
+```
+
+The migration CLI reads `DATABASE_URL` from the environment. Details are in [Database and migrations](/docs/backend/database).
+
+## Docs and marketing site
+
+```bash
+bunx nx run docs:dev -- -p 3001    # these docs; the API already uses port 3000
+bunx nx run docs:build
+bunx nx run docs:openapi:sync      # refresh the API reference from a running API
+
+bunx nx run site:dev               # marketing site at http://localhost:4321
+bunx nx run site:build
+```
+
+## UI end-to-end tests
+
+```bash
+cd packages/ui
+bun run test:e2e
+```
+
+The script is named `test:e2e`, with a colon, so the root `bun run test-e2e` does not include it. It needs a running API with seeded data: see [Testing](/docs/guides/testing).
+
+## Before you open a pull request
+
+```bash
+bun run format && bun run lint && bun run test
+```
+
+CI runs the format check, lint and unit tests on every pull request to `main`, plus two end-to-end workflows.

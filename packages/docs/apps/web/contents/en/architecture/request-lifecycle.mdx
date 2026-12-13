@@ -1,0 +1,136 @@
+---
+title: Request lifecycle
+description: What happens between a click in the dashboard and the JSON that comes back.
+---
+
+Here is one authenticated write, a team member saving a service, from the browser to the database and back.
+
+<Diagram title="PATCH /services/:serviceId" caption="The last two steps happen after the response has been sent." scroll>
+  <Sequence>
+    <Actor id="ui" label="Browser" meta="SvelteKit" />
+    <Actor id="mw" label="Session middleware" meta="every route" />
+    <Actor id="ctl" label="Guard + controller" />
+    <Actor id="uc" label="Use case" />
+    <Actor id="repo" label="Repository" meta="Kysely" />
+    <Actor id="infra" label="Postgres / Redis" />
+    <Phase title="Authenticate" />
+    <Message from="ui" to="mw" label="PATCH with the jid cookie" />
+    <Message from="mw" to="infra" label="Look up the session" detail="GET session:<jid>" />
+    <Message from="infra" to="mw" kind="reply" label="userId, role, businessId" />
+    <Message from="mw" to="mw" label="Fill the SecurityContext" />
+    <Phase title="Authorise and validate" />
+    <Message from="mw" to="ctl" label="next()" />
+    <Message from="ctl" to="ctl" label="RolesGuard, then the DTO" detail="@Roles(…) · ValidationPipe" />
+    <Phase title="Execute" />
+    <Message from="ctl" to="uc" label="execute(command)" />
+    <Message from="uc" to="uc" label="Ask the entity" detail="Service.canEditService(…)" />
+    <Message from="uc" to="repo" label="update(entity)" />
+    <Message from="repo" to="infra" label="UPDATE services …" />
+    <Message from="repo" to="uc" kind="reply" label="Result: ok" />
+    <Message from="uc" to="ctl" kind="reply" label="Result<Service, E>" />
+    <Phase title="Respond" />
+    <Message from="ctl" to="ui" kind="reply" label="200 { data, statusCode, timestamp }" />
+    <Message from="ctl" to="infra" kind="async" label="Queue the audit entry" detail="audit.log" />
+    <Message from="uc" to="infra" kind="async" label="Queue assignment sync" detail="sync.service.to.users" />
+  </Sequence>
+</Diagram>
+
+## Step by step
+
+### 1. The request leaves the browser
+
+The Axios client is created with `withCredentials: true`, so the browser attaches the `jid` cookie. There is no `Authorization` header and no token in JavaScript.
+
+### 2. Session middleware
+
+`SessionVerifcationMiddleware` runs on every route. It lets a fixed list of public routes through, and for everything else it reads `jid`, looks the session up in Redis, and copies three values into the request-scoped `SecurityContext`:
+
+```ts title="packages/api/src/shared/security/context/security.context.ts"
+@Injectable({ scope: Scope.REQUEST })
+export class SecurityContext {
+  userId: string;
+  role: UserRole;
+  businessId: string | null;
+}
+```
+
+No cookie, or no session behind it, ends the request with a 401. [Authentication and sessions](/docs/architecture/authentication) covers this in full.
+
+### 3. Roles guard
+
+`RolesGuard` compares `SecurityContext.role` with the roles listed in `@Roles(...)` on the handler. A mismatch is a 403 `Access denied.`. A handler without `@Roles` is open to every signed-in user.
+
+The guard is a coarse filter: it knows the caller's role but nothing about the record being touched. The precise check comes in step 6.
+
+### 4. Validation
+
+A global `ValidationPipe` runs class-validator over the DTO. Failures from every field, nested ones included, are joined into one message:
+
+```json
+{
+  "message": "title must be longer than or equal to 1 characters; durationInMins must not be less than 1",
+  "statusCode": 400,
+  "timestamp": "Sun, 13 Dec 2026 07:30:00 GMT"
+}
+```
+
+### 5. Controller
+
+The controller is deliberately thin. It builds a command, calls one use case through the module's factory, and translates the outcome:
+
+```ts
+const result = await this.factory.editServiceUseCase.execute({ ...dto, id: serviceId });
+
+if (!result.ok) {
+  const errorResponse = mapServiceError(result.error);
+  res.status(errorResponse.statusCode);
+  return errorResponse;
+}
+
+return new PikslotsBaseResponse(ServiceResponseMapper.toResponse(result.value), HttpStatus.OK);
+```
+
+Controllers **return** error envelopes; they don't throw. That is why the next section's interceptor can tell success from failure by looking at the status code.
+
+### 6. Use case
+
+The use case loads what it needs, asks the entity whether the caller may proceed, applies the change through an entity method, and saves. Every step yields a `Result`, and the first failure is returned as is. See [Use cases and results](/docs/backend/use-cases).
+
+### 7. Repository
+
+The repository maps the entity to a row and runs typed SQL through Kysely. Database errors are caught here and returned as `InfrastructureError`; a unique-constraint violation becomes a conflict error.
+
+### 8. Response
+
+Success and failure have fixed shapes, defined once in `@pikslots/shared`:
+
+```ts
+interface BaseResponse<T> { data: T; statusCode: number; timestamp: string }
+interface BaseErrorResponse { message: string; statusCode: number; timestamp: string }
+```
+
+### 9. After the response
+
+Two kinds of work are deliberately kept out of the request:
+
+- **Audit entries.** Handlers marked with `@AuditLog(...)` are observed by `AuditLogInterceptor`. When the handler finishes with a status below 400, it adds a job to the `audit.log` queue. A failing queue is logged and never fails the request.
+- **Side effects.** Syncing a service's team members and groups, and notifying the team about a booking, are queued jobs. See [Background jobs](/docs/architecture/background-jobs).
+
+## A public request
+
+Requests from a booking page skip steps 2 and 3: the route is on the middleware's public list and has no `@Roles`. There is no `SecurityContext` to consult, so these use cases scope by the identifiers in the request and check that they belong together, for example that the service and the team member are in the same business.
+
+## Where each kind of failure is produced
+
+| Status | Produced by | Example |
+| --- | --- | --- |
+| 400 | `ValidationPipe`, or a `validation` error from an entity | A missing field; a service with no team member |
+| 401 | Session middleware; also `unauthorized` errors from use cases | No cookie; acting on another business |
+| 403 | `RolesGuard` | A Standard member calling an admin-only route |
+| 404 | A `*_not_found` error | Unknown booking id |
+| 409 | A conflict error | Overlapping booking; duplicate slug or email |
+| 500 | An `infrastructure` error, with a generic message | The database is unreachable |
+
+<Callout title="401 has two meanings">
+A 401 can mean "sign in again" or "you are signed in but may not do this". The frontend tells them apart by the message: only the exact text of `SESSION_EXPIRED_MESSAGE` from `@pikslots/shared` triggers the redirect to the login page.
+</Callout>

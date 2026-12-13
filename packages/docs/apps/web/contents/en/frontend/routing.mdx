@@ -1,0 +1,187 @@
+---
+title: Routing and access
+description: The route map, how one app serves the dashboard and booking pages, and how pages are protected.
+---
+
+Routes are SvelteKit's file-based routes under `src/routes`. Pages are thin: each one renders a component from `src/modules`.
+
+## Route map
+
+<Diagram title="Routes">
+  <Tiers>
+    <Tier label="Root layout" meta="routes/+layout.svelte" columns="1">
+      <Node title="Query client · theme · session bootstrap · websocket · toasts" icon="layers" />
+    </Tier>
+    <Wires>
+      <Wire />
+    </Wires>
+    <Tier label="Public" columns="4">
+      <Node title="/" meta="[[username]]" icon="globe">Hostname switch</Node>
+      <Node title="/login" icon="key" />
+      <Node title="/forgot-password" icon="lock" />
+      <Node title="/user-invite" icon="mail" />
+    </Tier>
+    <Wires>
+      <Wire label="signed in" />
+    </Wires>
+    <Tier label="Dashboard" meta="routes/home/+layout.svelte: sidebar, header, business loader" tone="brand" columns="4">
+      <Node title="/home" meta="dashboard" icon="dashboard" />
+      <Node title="/home/bookings" meta="calendar" icon="calendar" />
+      <Node title="/home/services" meta="services, classes" icon="blocks" />
+      <Node title="/home/customers" icon="users" />
+      <Node title="/home/notifications" icon="bell" />
+      <Node title="/home/settings/…" meta="all settings pages" icon="cog" />
+      <Node title="/home/payments" meta="placeholder" icon="plug" />
+      <Node title="/home/integrations" meta="placeholder" icon="plug" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+| Route | Renders |
+| --- | --- |
+| `/` and `/[username]` | Depends on the hostname; see below |
+| `/login` | Sign-in |
+| `/forgot-password` | The three-step password reset |
+| `/user-invite?jid=<token>` | Accepting an invitation |
+| `/onboarding` | First-run setup of the owner and the first business |
+| `/home` | The dashboard: today's numbers, upcoming bookings |
+| `/home/bookings` | The team calendar |
+| `/home/services`, `/home/services/new`, `/home/services/[serviceId]/edit` | Services |
+| `/home/services/classes/new`, `/home/services/classes/[classId]/edit` | Classes |
+| `/home/customers` | Customer list and detail |
+| `/home/notifications`, `/home/notifications/[notificationId]` | Notifications |
+| `/home/settings/...` | Settings; see the tree below |
+
+### Settings
+
+```txt
+/home/settings                      → redirects to brand/brand-details
+├── brand/
+│   ├── brand-details               Logo, banner, name, slug, industry, about
+│   ├── appearance                  Colour, button shape, theme, gallery
+│   ├── location                    Address, currency, time zone
+│   ├── contact                     Emails and phone numbers
+│   ├── business-hours              Opening hours per weekday
+│   └── links                       Website and social links
+├── your-brand                      Read-only brand view for staff
+├── booking-preferences/
+│   ├── booking-policies            Lead time, schedule window, cancellation
+│   ├── booking-setup               Sections and behaviour of the booking page
+│   ├── booking-page-visibility     Search visibility
+│   └── customization               Language, time format, labels, terms, redirect
+├── team                            Members, invitations, roles, sessions
+├── notifications/
+│   ├── your-notifications          Your mode, sounds and reminders
+│   ├── team-notifications          What the team is told about
+│   ├── customer-notifications      What customers are told about
+│   └── customization               Sender name and signature
+├── profile                         Your details, working hours, breaks, time off, services
+├── general                         Dashboard language
+├── logs                            The audit log
+├── payments/                       booking-page-payments, payment-integrations, payments-history
+├── security · reports · reviews    Placeholders
+```
+
+## The hostname switch
+
+The root route is the only place that looks at the hostname. It makes one build serve every role:
+
+```html title="packages/ui/src/routes/[[username]]/+page.svelte (simplified)"
+<script lang="ts">
+  const host = window.location.hostname;
+  const businessSlug = getBusinessSlugFromHost(host);
+
+  $effect(() => {
+    if (isAppHost(host)) goto(resolve('/home'));
+  });
+</script>
+
+{#if businessSlug}
+  <PublicBookingPage slug={businessSlug} username={page.params.username} />
+{:else}
+  <Login />
+{/if}
+```
+
+| Host | Shows |
+| --- | --- |
+| `<slug>.<root>` | That business's booking page; with `/<username>`, one team member's |
+| `app.<root>` | Redirects to `/home` |
+| `<root>` | The login screen |
+
+Every other route ignores the hostname. [Multi-tenancy](/docs/architecture/multi-tenancy) explains the model, and `utils/tenant-host.ts` has the helpers, including `bookingPageUrl(slug)` for building share links.
+
+## Who gets in
+
+There are three layers, from coarse to fine. None of them is security: the API decides what is allowed. They exist so people don't land on pages that would only show errors.
+
+### 1. Signed in or not
+
+`modules/home/layout/home-layout.svelte` wraps everything under `/home`. Once the auth store is initialised, a visitor without a session is sent to `/login`:
+
+```ts
+if (!authStore.isInitializing && !authStore.isAuthenticated) goto(resolve('/login'));
+```
+
+The same layout loads the session's business with `GET /businesses/:id` and puts it in `businessStore`, which most settings pages read from.
+
+### 2. Role guards on pages
+
+A page that only some roles may see wraps its content in `routeRolesGuard`:
+
+```html title="routes/home/settings/team/+page.svelte"
+{#if routeRolesGuard(['Platform Owner', 'Business Owner', 'Admin'], authStore.getPayloadData()?.role ?? null)}
+  <Team />
+{/if}
+```
+
+It returns `false` and redirects: to `/login` when there is no role, to `/home` when the role isn't in the list.
+
+| Pages | Roles |
+| --- | --- |
+| Brand settings, booking preferences, team, general, logs, payments settings, integrations, creating services and classes | Platform Owner, Business Owner, Admin |
+| Customers | Platform Owner, Business Owner, Admin, Enhanced |
+| "Your brand" | Standard, Enhanced |
+| Dashboard, bookings, services list, notifications, profile, your notifications | Everyone signed in |
+
+### 3. Navigation filtering
+
+The sidebar menu (`modules/home/nav-menu/menu.ts`) and the settings sidebar give items an optional `roles` list and hide the ones that don't apply. Inside pages, `canManageTeamMember` from `utils/team-permissions.ts` mirrors the domain's rule to enable or disable actions on a team member.
+
+<Callout type="warning" title="Guard the page, not just the link">
+Hiding a menu item doesn't stop someone typing the URL. When you add a page that a role shouldn't see, add `routeRolesGuard` to the page as well as `roles` to its menu entry.
+</Callout>
+
+## Onboarding
+
+On a fresh installation there are no users. The login screen calls `GET /onboarding/status`, and if onboarding isn't complete it redirects to `/onboarding`, which collects the owner's account and the first business and posts them to `POST /onboarding/complete`. After that, onboarding redirects back to login.
+
+## Adding a page
+
+<Steps>
+  <Step title="Build the screen as a module component">
+
+Put it under `src/modules/<feature>/`. Keep data fetching and state there.
+
+  </Step>
+  <Step title="Add a thin route">
+
+```html title="src/routes/home/settings/example/+page.svelte"
+<script lang="ts">
+  import Example from '../../../../modules/settings/example/example.svelte';
+  import { authStore } from '$stores/auth.svelte';
+  import { routeRolesGuard } from '$utils/routes.roles.guard';
+</script>
+
+{#if routeRolesGuard(['Platform Owner', 'Business Owner', 'Admin'], authStore.getPayloadData()?.role ?? null)}
+  <Example />
+{/if}
+```
+
+  </Step>
+  <Step title="Link to it">
+
+Add an entry to the navigation menu or the settings sidebar, with the same `roles`.
+
+  </Step>
+</Steps>

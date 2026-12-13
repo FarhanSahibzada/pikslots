@@ -1,0 +1,11 @@
+[
+  { "slug": "overview", "title": "Overview" },
+  { "slug": "clean-architecture", "title": "Clean architecture" },
+  { "slug": "request-lifecycle", "title": "Request lifecycle" },
+  { "slug": "multi-tenancy", "title": "Multi-tenancy" },
+  { "slug": "authentication", "title": "Authentication and sessions" },
+  { "slug": "roles-and-permissions", "title": "Roles and permissions" },
+  { "slug": "availability", "title": "Availability and time zones" },
+  { "slug": "notifications", "title": "Notifications and realtime" },
+  { "slug": "background-jobs", "title": "Background jobs" }
+]

@@ -1,0 +1,197 @@
+---
+title: Deployment
+description: Building the images, the environment each needs, and how to route subdomains.
+---
+
+A Pikslots deployment is two containers you build (the API and the frontend) and four services you provide (PostgreSQL, Redis, an SMTP server and S3-compatible storage), behind a reverse proxy that terminates TLS.
+
+<Diagram title="A production layout" caption="The frontend container serves the dashboard and every booking page. The proxy only has to send all of those hostnames to it.">
+  <Tiers>
+    <Tier label="DNS" columns="3">
+      <Node title="app.example.com" meta="dashboard" icon="dashboard" />
+      <Node title="*.example.com" meta="booking pages (wildcard)" icon="globe" />
+      <Node title="api.example.com" meta="API and websocket" icon="server" />
+    </Tier>
+    <Wires>
+      <Wire label="HTTPS" />
+    </Wires>
+    <Tier label="Reverse proxy" meta="TLS, including a wildcard certificate" columns="1">
+      <Node title="nginx, Caddy, Traefik or a load balancer" meta="must forward websocket upgrades to the API" icon="network" />
+    </Tier>
+    <Wires>
+      <Wire label="app + wildcard → :80" />
+      <Wire label="api → :3000" />
+    </Wires>
+    <Tier label="Your containers" tone="brand" columns="2">
+      <Node title="pikslots-ui" meta="nginx serving static files" icon="monitor" tone="brand" />
+      <Node title="pikslots-api" meta="Bun running NestJS" icon="server" tone="brand" />
+    </Tier>
+    <Wires>
+      <Wire />
+    </Wires>
+    <Tier label="Services" tone="amber" columns="4">
+      <Node title="PostgreSQL 18" icon="database" />
+      <Node title="Redis 8" icon="zap" />
+      <Node title="SMTP" icon="mail" />
+      <Node title="S3 storage" icon="storage" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+## The images
+
+Both Dockerfiles expect the **repository root** as the build context, because they install the whole workspace.
+
+### API
+
+```bash
+docker build -f packages/api/Dockerfile -t pikslots-api .
+```
+
+The image builds the three library packages, then runs the API's TypeScript source directly with Bun (`bun src/main.ts`). It listens on port 3000 and applies pending database migrations every time it starts.
+
+### Frontend
+
+```bash
+docker build -f packages/ui/Dockerfile \
+  --build-arg VITE_API_URL=https://api.example.com \
+  --build-arg VITE_APP_ROOT_DOMAIN=example.com \
+  -t pikslots-ui .
+```
+
+The result is nginx serving the static build on port 80, with every unknown path falling back to `index.html`.
+
+<Callout type="warning" title="Frontend settings are baked in at build time">
+`VITE_*` values are compiled into the JavaScript bundle. Changing the API URL or the root domain means **rebuilding the image**; setting the variable on the running container does nothing.
+
+`VITE_APP_HTTPS_ENABLED` is not yet a build argument in the Dockerfile. Without it, the booking-page links shown in the dashboard start with `http://`. Add `ARG VITE_APP_HTTPS_ENABLED` and `ENV VITE_APP_HTTPS_ENABLED=$VITE_APP_HTTPS_ENABLED` to the build stage and pass `--build-arg VITE_APP_HTTPS_ENABLED=true`.
+</Callout>
+
+## The compose file
+
+`deployment/dev/docker-compose.yml` builds both images and runs them with Redis and Mailpit:
+
+```bash
+cd deployment/dev
+docker compose --env-file ../../.env -f docker-compose.yml up -d --build
+```
+
+| Service | Container | Notes |
+| --- | --- | --- |
+| API | `pikslots_api` | Joins the `nginx` and `shared_postgres` networks |
+| Frontend | `pikslots_ui` | Joins the `nginx` network |
+| Redis | `redis_pikslots_dev` | With a volume and a password |
+| Mailpit | `mailpit_pikslots_dev` | Replace with a real SMTP server in production |
+
+It publishes no ports. It expects two external Docker networks to exist already: `nginx`, shared with your reverse proxy, which reaches the containers by name; and `shared_postgres`, where your PostgreSQL server lives. Object storage is configured through `S3_HOST` and is not part of the stack.
+
+Treat it as a starting point for your own environment rather than a finished production setup.
+
+## Environment
+
+The API takes its configuration from environment variables; [Configuration](/docs/get-started/configuration) lists them all. The ones that differ in production:
+
+| Variable | Production value |
+| --- | --- |
+| `NODE_ENV` | `production`. This makes the session cookie `Secure`. |
+| `DATABASE_URL` | Your PostgreSQL |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Your Redis |
+| `BACKEND_PUBLIC_URL` | `https://api.example.com` |
+| `FRONTEND_PUBLIC_URL` | `https://app.example.com`. Invitation links are built from it. |
+| `CORS_ORIGINS` | `https://app.example.com,https://*.example.com` |
+| `INVITE_JWT_SECRET` | A long random value |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | Any non-empty values; required at startup but unused |
+| `ENABLE_API_DOCS` | `false`, unless you want Swagger UI public |
+| `MAIL_*` | Your SMTP provider |
+| `S3_*` | Your bucket, with `S3_ENABLED=true` |
+
+## Domains and cookies
+
+The session cookie is `SameSite=Strict` with no `Domain`, so the browser sends it to the API only from pages on the **same site**. Put the dashboard and the API under one registrable domain:
+
+| Works | Doesn't |
+| --- | --- |
+| `app.example.com` and `api.example.com` | `app.example.com` and `api.other-domain.com` |
+
+Both must be HTTPS in production, since the cookie is `Secure`.
+
+## Routing subdomains
+
+The frontend decides what to show from the hostname in the browser, so the proxy's job is simple: send `app.example.com` **and** the wildcard `*.example.com` to the frontend container, and `api.example.com` to the API.
+
+```nginx title="A minimal nginx example"
+# Dashboard and every booking page
+server {
+  listen 443 ssl;
+  server_name app.example.com *.example.com;
+  # ssl_certificate … (a wildcard certificate for *.example.com)
+
+  location / {
+    proxy_pass http://pikslots_ui:80;
+    proxy_set_header Host $host;
+  }
+}
+
+# API and websocket
+server {
+  listen 443 ssl;
+  server_name api.example.com;
+
+  location / {
+    proxy_pass http://pikslots_api:3000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+
+    # Socket.IO
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+  }
+}
+```
+
+nginx matches exact names before wildcards, so `api.example.com` goes to the API even though `*.example.com` would also match.
+
+You need a **wildcard DNS record** (`*.example.com`) and a **wildcard TLS certificate**. Certificate authorities issue wildcards through a DNS challenge.
+
+The repository does not include a proxy configuration; the above is a sketch to adapt.
+
+## Running more than one API instance
+
+The API is built for it, with two things to know:
+
+- **Websockets** already work across instances through the Redis adapter, and the client uses the websocket transport only, so no sticky sessions are needed.
+- **The reminder task** runs in every instance. Until it has a lock, each instance sends its own reminder. Run it in one instance, or add a Redis lock.
+
+Queue workers can run in every instance: BullMQ delivers each job to one worker.
+
+## Health checks
+
+```bash
+curl https://api.example.com/health
+# { "status": "up", "message": "pikslots api is working" }
+```
+
+`GET /health` needs no session and is the endpoint to point a load balancer or uptime monitor at. It answers as soon as the process is serving, which is after migrations have run.
+
+## Data to look after
+
+| Store | Holds | Losing it means |
+| --- | --- | --- |
+| PostgreSQL | Everything durable | Everything. Back it up. |
+| Object storage | Uploaded images | Broken images; keys in the database point at nothing |
+| Redis | Sessions, queued jobs, one-time codes | Everyone is signed out, and jobs not yet processed are lost |
+
+## Deploying an update
+
+1. Build and push new images.
+2. Start the new API. It migrates the database on boot, so make sure the migration is compatible with the version still running. See [Database and migrations](/docs/backend/database#changing-the-schema).
+3. Replace the frontend container. Browsers pick up the new bundle on their next page load.
+
+## The marketing site and these docs
+
+| Site | How it is deployed |
+| --- | --- |
+| Marketing site (`packages/site`) | `deployment/site/docker-compose.yml` builds a small static image. Set `SITE_URL` at build time. |
+| Docs (`packages/docs`) | A Next.js app: `bunx nx run docs:build`, then `bunx nx run docs:start`. Set `DOCS_URL` to its public origin at build time. |

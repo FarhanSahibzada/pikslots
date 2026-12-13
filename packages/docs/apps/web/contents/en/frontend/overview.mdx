@@ -1,0 +1,132 @@
+---
+title: Frontend overview
+description: How the SvelteKit app is built and organised.
+---
+
+`packages/ui` is one SvelteKit application that plays two roles: the **dashboard** a business's team signs in to, and the **public booking pages** their customers use. It is compiled to static files and talks to the API over REST and a websocket.
+
+| | |
+| --- | --- |
+| Framework | SvelteKit 2 with Svelte 5. Runes are enabled for every file. |
+| Rendering | Client-side only. `adapter-static` with `fallback: 'index.html'`; there is no SSR and no prerendering. |
+| Styling | Tailwind CSS 4, tokens in `src/routes/layout.css` |
+| Components | shadcn-svelte (style "lyra") on Bits UI, in `src/lib/components/ui` |
+| Server state | TanStack Svelte Query with Axios |
+| Client state | Rune stores in `src/modules/core/store` |
+| Forms | sveltekit-superforms with Zod |
+| Realtime | socket.io-client |
+| Calendar | FullCalendar (month, week and list views) |
+| Icons | Tabler and Lucide |
+
+## How it's organised
+
+<Diagram title="Layers of the frontend">
+  <Tiers>
+    <Tier label="routes/" meta="URLs" columns="1">
+      <Node title="Thin pages" meta="+page.svelte" icon="route">A page checks the role, then renders one module component. No logic lives here.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="renders" />
+    </Wires>
+    <Tier label="modules/" meta="Features" tone="brand" columns="3">
+      <Node title="Feature modules" meta="bookings, services, customers, settings, public-booking" icon="blocks" tone="brand">Screens, dialogs and their validation schemas.</Node>
+      <Node title="API layer" meta="modules/api/<resource>" icon="cable">One file per query or mutation.</Node>
+      <Node title="Stores" meta="modules/core/store" icon="boxes">Session, selected business, notifications, theme.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="uses" />
+    </Wires>
+    <Tier label="lib/ and utils/" meta="Shared" columns="3">
+      <Node title="UI components" meta="lib/components/ui" icon="palette" />
+      <Node title="HTTP and realtime" meta="lib/http · lib/realtime" icon="radio" />
+      <Node title="Helpers" meta="utils/" icon="cog" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+```txt
+packages/ui/src/
+├── routes/                 Pages. See “Routing and access”.
+├── modules/
+│   ├── api/                Queries and mutations, one folder per API resource
+│   ├── core/store/         Rune stores
+│   ├── home/               Dashboard shell: layout, sidebar, navigation menu, search
+│   ├── bookings/           The team calendar and booking dialogs
+│   ├── services/           Services, classes and their groups
+│   ├── customers/          Customer list, detail tabs, dialogs
+│   ├── notifications/      Notification list, detail and toast
+│   ├── settings/           Brand, booking preferences, team, notifications, profile, logs
+│   ├── public-booking/     The customer-facing booking flow
+│   ├── login/  forgot-password/  user-invite/  onboarding/
+│   └── integrations/  payments/   Placeholders
+├── lib/
+│   ├── components/ui/      shadcn-svelte components
+│   ├── components/         App components: logo, sidebars, empty states
+│   ├── http/axios.ts       The API client
+│   ├── realtime/           Websocket client and notification sounds
+│   └── brand/              Brand surfaces used on login and onboarding
+└── utils/                  tenant-host, routes.roles.guard, team-permissions, formatting
+```
+
+## Import aliases
+
+| Alias | Points to |
+| --- | --- |
+| `$lib` | `src/lib` (SvelteKit default) |
+| `$stores` | `src/modules/core/store` |
+| `$utils` | `src/utils` |
+
+## Environment
+
+Vite reads the repository's root `.env` (`envDir` is set to the monorepo root). Three variables are used, and all are compiled into the bundle:
+
+| Variable | Used for |
+| --- | --- |
+| `VITE_API_URL` | The Axios base URL and the websocket URL |
+| `VITE_APP_ROOT_DOMAIN` | Telling the dashboard host from tenant hosts |
+| `VITE_APP_HTTPS_ENABLED` | `true` makes generated booking links use `https` |
+
+## Startup
+
+The root layout (`routes/+layout.svelte`) does the one-time setup when the app loads:
+
+1. Creates the TanStack `QueryClient` and mounts the toast container.
+2. Initialises the theme.
+3. Calls `GET /sessions/me`. If the browser has a valid session cookie, this returns the session.
+4. On success: stores the session, opens the websocket, loads the user's notification sound preferences and their notifications.
+5. Marks the auth store as initialised, whether or not a session was found.
+
+Pages wait for step 5 before deciding whether to redirect to the login screen, which is what prevents a flash of the login page on reload.
+
+## Talking to the API
+
+Everything goes through one Axios instance:
+
+```ts title="packages/ui/src/lib/http/axios.ts"
+export const apiClient = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  withCredentials: true,
+});
+```
+
+`withCredentials` makes the browser send the `jid` session cookie. There is no request interceptor and no token handling. One response interceptor watches for the session-expired 401 and returns the user to the login page.
+
+Paths and types come from `@pikslots/shared`, the same package the API compiles against. See [State and data fetching](/docs/frontend/state-and-data).
+
+## Running it
+
+```bash
+bunx nx run ui:dev        # http://localhost:5173
+bunx nx run ui:build      # static files in packages/ui/build
+bunx nx run ui:preview    # serve the build on http://localhost:4173
+bunx nx run ui:check      # svelte-check
+```
+
+## Where to go next
+
+<Cards>
+  <Card title="Routing and access" href="/docs/frontend/routing" icon="route">The route map, the hostname switch, and role guards.</Card>
+  <Card title="State and data fetching" href="/docs/frontend/state-and-data" icon="cable">Stores, queries, mutations and cache invalidation.</Card>
+  <Card title="Forms" href="/docs/frontend/forms" icon="checklist">The two form patterns and when to use each.</Card>
+  <Card title="Public booking page" href="/docs/frontend/public-booking-page" icon="calendar-check">The booking flow, branding and time zones.</Card>
+</Cards>

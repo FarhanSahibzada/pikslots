@@ -1,0 +1,349 @@
+---
+title: Adding a feature
+description: One change followed through every layer, from the domain to a Svelte component.
+---
+
+This guide adds a new group of business settings, the most common kind of change in Pikslots. The same eleven steps apply to any feature that reads or writes through the API; only the names change.
+
+The example is a made-up setting, **"waitlist"**: a switch that lets customers join a waiting list, and a maximum size. Replace `waitlist` with your feature's name throughout.
+
+<Diagram title="The path of a feature" caption="Work from the inside out: the domain first, the screen last. Each step compiles on its own.">
+  <Flow columns="4">
+    <FlowStep title="Use-case interface" tag="domain" tone="brand" meta="usecases/update.business.waitlist.usecase.ts" />
+    <FlowStep title="Entity method" tag="domain" tone="brand" meta="business.entity.ts" />
+    <FlowStep title="Types and endpoint" tag="shared" tone="amber" meta="business.types.ts · business.endpoints.ts" />
+    <FlowStep title="Use-case implementation" tag="api" tone="green" meta="usecases/*.usecase.impl.ts" />
+    <FlowStep title="Register it" tag="api" tone="green" meta="usecases/index.ts · factory" />
+    <FlowStep title="DTO" tag="api" tone="green" meta="dto/update.business.waitlist.dto.ts" />
+    <FlowStep title="API docs" tag="api" tone="green" meta="docs/business.controller.docs.ts" />
+    <FlowStep title="Controller method" tag="api" tone="green" meta="business.controller.ts" />
+    <FlowStep title="Model types" tag="ui" tone="neutral" meta="models/business-model.ts" />
+    <FlowStep title="Mutation" tag="ui" tone="neutral" meta="update.business.waitlist.mutation.ts" />
+    <FlowStep title="Component and route" tag="ui" tone="neutral" meta="modules/settings/… · routes/…" />
+  </Flow>
+</Diagram>
+
+<Callout title="Does it need a new column?">
+This example stores its values inside an existing JSONB column, so there is no migration. If your feature needs a new column or table, do that first: [Database and migrations](/docs/backend/database#changing-the-schema).
+</Callout>
+
+## Domain
+
+<Steps>
+  <Step title="Describe the operation">
+
+```ts title="packages/domain/src/business/usecases/update.business.waitlist.usecase.ts"
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
+import type { Business } from '../business.entity';
+import type { BusinessNotFoundError } from '../errors';
+
+export interface UpdateBusinessWaitlistCommand {
+  id: string;
+  waitlistEnabled: boolean;
+  waitlistMaxSize: number;
+  updatedBy: string;
+}
+
+export const IUpdateBusinessWaitlistUseCase = Symbol('IUpdateBusinessWaitlistUseCase');
+
+export interface UpdateBusinessWaitlistUseCase {
+  execute(
+    command: UpdateBusinessWaitlistCommand,
+  ): Promise<Result<Business, BusinessNotFoundError | UnauthorizedError | InfrastructureError>>;
+}
+```
+
+Export it from `packages/domain/src/business/usecases/index.ts`.
+
+  </Step>
+  <Step title="Add the behaviour to the entity">
+
+```ts title="packages/domain/src/business/business.entity.ts"
+updateWaitlist(value: { waitlistEnabled: boolean; waitlistMaxSize: number; updatedBy: string }): Business {
+  return new Business({
+    ...this.props,
+    bookingSetup: {
+      ...this.props.bookingSetup,
+      waitlistEnabled: value.waitlistEnabled,
+      waitlistMaxSize: value.waitlistMaxSize,
+    },
+    updatedAt: new Date(),
+    updatedBy: value.updatedBy,
+  });
+}
+```
+
+Three rules for entity methods:
+
+- Return a **new** instance: `new Business({ ...this.props, ...changes })`. Never assign to `this.props`.
+- Always stamp `updatedAt` and `updatedBy`.
+- Put invariants here. If a maximum size below 1 makes no sense, this is where it is refused.
+
+Add the new fields to the value object's type and to the defaults in `Business.create`, then add a case to `business.entity.test.ts`.
+
+  </Step>
+</Steps>
+
+## Shared contract
+
+<Steps>
+  <Step title="Define the types and the path">
+
+```ts title="packages/shared/src/api/business/business.types.ts"
+export interface UpdateBusinessWaitlistInput {
+  waitlistEnabled: boolean;
+  waitlistMaxSize: number;
+}
+
+export type UpdateBusinessWaitlistResponse = BusinessResponse;
+```
+
+```ts title="packages/shared/src/api/business/business.endpoints.ts"
+export const BUSINESS_ENDPOINTS = {
+  // …
+  UPDATE_WAITLIST: '/businesses/:id/waitlist',
+} as const;
+```
+
+The API and the UI both import these, so from here on neither side can use a different path or shape. Add the new fields to the response type as well.
+
+  </Step>
+</Steps>
+
+## API
+
+<Steps>
+  <Step title="Implement the use case">
+
+```ts title="packages/api/src/modules/business/usecases/update.business.waitlist.usecase.impl.ts"
+@Injectable()
+export class UpdateBusinessWaitlistUseCaseImpl implements UpdateBusinessWaitlistUseCase {
+  constructor(
+    @Inject(IBusinessRepository)
+    private readonly businessRepository: BusinessRepository,
+    private readonly securityContext: SecurityContext,
+  ) {}
+
+  async execute(command: UpdateBusinessWaitlistCommand) {
+    const found = await this.businessRepository.findById(command.id);
+    if (!found.ok) return err(found.error);
+    if (!found.value) return err(BUSINESS_NOT_FOUND_ERROR);
+
+    // Tenant scope: a Platform Owner may act anywhere, everyone else only in their own business.
+    const isPartOfSameBusiness = this.securityContext.businessId === found.value.id;
+    if (this.securityContext.role !== 'Platform Owner' && !isPartOfSameBusiness)
+      return err(UNAUTHORIZED_ERROR);
+
+    const updated = found.value.updateWaitlist(command);
+
+    const saved = await this.businessRepository.update(updated);
+    if (!saved.ok) return err(saved.error);
+
+    return ok(updated);
+  }
+}
+```
+
+Use `businessRepository.update()` here. `save()` is an insert and fails for a row that already exists.
+
+Write the test beside it as `update.business.waitlist.usecase.impl.test.ts`, using `BusinessRepositoryTestImpl`. Include a caller from a different business.
+
+  </Step>
+  <Step title="Register it in two places">
+
+```ts title="packages/api/src/modules/business/usecases/index.ts"
+{ useClass: UpdateBusinessWaitlistUseCaseImpl, provide: IUpdateBusinessWaitlistUseCase },
+```
+
+```ts title="packages/api/src/modules/business/factroy/business.usecases.factory.ts"
+@Inject(IUpdateBusinessWaitlistUseCase)
+public readonly updateBusinessWaitlistUseCase: UpdateBusinessWaitlistUseCase;
+```
+
+  </Step>
+  <Step title="Validate the input">
+
+```ts title="packages/api/src/modules/business/dto/update.business.waitlist.dto.ts"
+export class UpdateBusinessWaitlistDto implements UpdateBusinessWaitlistInput {
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  waitlistEnabled: boolean;
+
+  @ApiProperty({ example: 10, minimum: 1 })
+  @IsInt()
+  @Min(1)
+  waitlistMaxSize: number;
+}
+```
+
+  </Step>
+  <Step title="Document the endpoint">
+
+```ts title="packages/api/src/modules/business/docs/business.controller.docs.ts"
+export const UpdateBusinessWaitlistDocs = () =>
+  applyDecorators(
+    ApiOperation({ summary: 'Update the waitlist settings of a business' }),
+    ApiParam({ name: 'id', description: 'Business id' }),
+    ApiBody({ type: UpdateBusinessWaitlistDto }),
+    ApiResponse({ status: HttpStatus.OK, description: 'The updated business' }),
+    ApiResponse({ status: HttpStatus.NOT_FOUND, type: PikslotsBaseErrorResponse }),
+  );
+```
+
+  </Step>
+  <Step title="Add the controller method">
+
+```ts title="packages/api/src/modules/business/business.controller.ts"
+@UpdateBusinessWaitlistDocs()
+@UseGuards(RolesGuard)
+@Roles('Platform Owner', 'Business Owner', 'Admin')
+@AuditLog({
+  action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_WAITLIST_UPDATED,
+  description: 'Updated waitlist settings',
+})
+@Patch(BUSINESS_ENDPOINTS.UPDATE_WAITLIST)
+async updateBusinessWaitlist(
+  @Res({ passthrough: true }) res: Response,
+  @Param('id') id: string,
+  @Body() dto: UpdateBusinessWaitlistDto,
+): Promise<PikslotsBaseErrorResponse | PikslotsBaseResponse<UpdateBusinessWaitlistResponse>> {
+  const result = await this.businessUseCaseFactory.updateBusinessWaitlistUseCase.execute({
+    id,
+    ...dto,
+    updatedBy: this.securityContext.userId,
+  });
+
+  if (!result.ok) {
+    const errorResponse = mapBusinessError(result.error);
+    res.status(errorResponse.statusCode);
+    return errorResponse;
+  }
+
+  return new PikslotsBaseResponse(BusinessResponseMapper.toResponse(result.value), HttpStatus.OK);
+}
+```
+
+For the audit entry, add `BUSINESS_WAITLIST_UPDATED: 'audit.log.business.waitlist.updated'` to `PIKSLOT_EVENTS.AUDIT_LOG`. Then extend the database and response mappers so the new fields are stored and returned.
+
+  </Step>
+</Steps>
+
+At this point the endpoint works. Try it from Swagger UI at `http://localhost:3000/api`.
+
+## UI
+
+<Steps>
+  <Step title="Add the model types">
+
+```ts title="packages/ui/src/modules/api/business/models/business-model.ts"
+export type BusinessUpdateWaitlistInput = UpdateBusinessWaitlistInput & { id: string };
+export type BusinessUpdateWaitlistResult = UpdateBusinessWaitlistResponse;
+```
+
+The `id` is needed for the URL but isn't part of the request body, so it exists only on the UI's type.
+
+  </Step>
+  <Step title="Write the mutation">
+
+```ts title="packages/ui/src/modules/api/business/update.business.waitlist.mutation.ts"
+import { BUSINESS_ENDPOINTS } from '@pikslots/shared';
+import { apiClient } from '$lib/http/axios.js';
+import type { PikslotResponse } from '../common/common-models';
+import type { BusinessUpdateWaitlistInput, BusinessUpdateWaitlistResult } from './models/business-model';
+
+export const updateBusinessWaitlist = async (
+  input: BusinessUpdateWaitlistInput
+): Promise<BusinessUpdateWaitlistResult> => {
+  const { id, ...body } = input;
+  const url = BUSINESS_ENDPOINTS.UPDATE_WAITLIST.replace(':id', id);
+  const { data } = await apiClient.patch<PikslotResponse<BusinessUpdateWaitlistResult>>(url, body);
+  return data.data;
+};
+```
+
+  </Step>
+  <Step title="Build the component and its route">
+
+Follow the [settings form pattern](/docs/frontend/forms#settings-forms): local state, sync from `businessStore`, a dirty check, the mutation, and an effect that writes the result back to the store.
+
+```html title="packages/ui/src/modules/settings/booking-preferences/waitlist/waitlist.svelte"
+<script lang="ts">
+  const business = $derived(businessStore.selectedBusiness);
+
+  let waitlistEnabled = $state(false);
+  let waitlistMaxSize = $state(10);
+
+  $effect(() => {
+    if (business) {
+      waitlistEnabled = business.bookingSetup.waitlistEnabled;
+      waitlistMaxSize = business.bookingSetup.waitlistMaxSize;
+    }
+  });
+
+  const isDirty = $derived(
+    !!business &&
+      (waitlistEnabled !== business.bookingSetup.waitlistEnabled ||
+        waitlistMaxSize !== business.bookingSetup.waitlistMaxSize)
+  );
+
+  const mutation = createMutation(() => ({ mutationFn: updateBusinessWaitlist }));
+
+  $effect(() => {
+    if (mutation.data) {
+      businessStore.setSelectedBusiness(mutation.data);
+      toast.success('Waitlist settings saved.');
+    }
+    if (mutation.isError) {
+      toast.error(mutation.error?.response?.data?.message ?? 'Failed to save. Please try again.');
+    }
+  });
+
+  function handleSave() {
+    if (!business) return;
+    mutation.mutate({ id: business.id, waitlistEnabled, waitlistMaxSize });
+  }
+</script>
+
+<Switch bind:checked={waitlistEnabled} />
+<Input type="number" min="1" bind:value={waitlistMaxSize} />
+
+<Button onclick={handleSave} disabled={!isDirty || mutation.isPending}>
+  {mutation.isPending ? 'Saving...' : 'Save'}
+</Button>
+```
+
+Then add a thin page at `src/routes/home/settings/booking-preferences/waitlist/+page.svelte` with a [role guard](/docs/frontend/routing#2-role-guards-on-pages), and a link in the settings sidebar.
+
+  </Step>
+</Steps>
+
+## Finish
+
+```bash
+bun run format && bun run lint && bun run test
+bunx nx run docs:openapi:sync    # with the API running: adds the endpoint to the API reference
+```
+
+## Checklist
+
+| Check | Why |
+| --- | --- |
+| The use case compares the caller's business with the **stored** record | Tenant isolation lives here, not in the guard |
+| `@Roles` lists every role that could ever pass | The guard is the first filter |
+| `update()` for existing rows, `save()` for new ones | `save` is an insert |
+| The DTO `implements` the shared input type | Keeps both sides on one contract |
+| The error map covers every error kind the use case returns | It's a compile error if not |
+| The fake repository has any new method | Unit tests depend on it |
+| The mutation strips `id` from the body | It belongs in the URL |
+| The form writes the result to `businessStore` | That is what refreshes the UI and resets the dirty state |
+| The operation has a Swagger `summary` | It becomes the title in the API reference |
+
+## Variations
+
+| If your feature | Also do |
+| --- | --- |
+| Needs a new table | A migration, a table type, a new entity and repository, and a new module. Copy the layout of an existing one such as `service-group`. |
+| Is a new resource with its own screens | A folder in `modules/api/`, queries with keys, and invalidation after mutations instead of a store write |
+| Has a side effect (email, notification, sync) | Queue a job after the write succeeds. See [Background jobs](/docs/architecture/background-jobs). |
+| Has a new permission rule | A static `can*` function on the entity, with tests. See [Roles and permissions](/docs/architecture/roles-and-permissions#adding-a-rule). |
+| Is public | Add the path to `PUBLIC_ROUTES` in the session middleware, and scope everything by the ids in the request |

@@ -1,0 +1,83 @@
+---
+title: Caching
+description: What is kept in Redis, how to read and write it, and what it is not used for.
+---
+
+The API has one cache instance, built with [Cacheable](https://cacheable.org) on top of Redis through Keyv. It is used for short-lived security state, not for speeding up reads of business data.
+
+## Setup
+
+```ts title="packages/api/src/shared/cache/pikslot.cache.module.ts (abridged)"
+const secondary = createKeyv(`redis://:${REDIS_PASSWORD}@${REDIS_HOST}:${REDIS_PORT}`, { namespace: 'cache' });
+return new Cacheable({ secondary, ttl: '4h' });
+```
+
+- The instance is provided under the token `CACHE` and the module is global.
+- Keys are stored in Redis under the `cache` namespace.
+- The default lifetime is 4 hours; every caller below sets its own.
+
+## What is cached
+
+| Service | Key | Value | Lifetime |
+| --- | --- | --- | --- |
+| `SessionCacheService` | `session:<sessionId>` | The session: user, role, business, device | Until the session expires (7 days) |
+| `OtpService` | `invite:otp:<userId>` | A 6-digit invitation code | 5 minutes |
+| `OtpService` | `password-reset:otp:<userId>` | A 6-digit reset code | 5 minutes |
+| `PasswordResetCacheService` | `password-reset:cooldown:<userId>` | A marker that blocks re-sending | 60 seconds |
+| `PasswordResetCacheService` | `password-reset:attempts:<userId>` | Wrong-attempt counter | 5 minutes |
+| `PasswordResetCacheService` | `password-reset:token:<token>` | The user a reset token belongs to | 10 minutes |
+
+That is the whole list. Business, service and booking data is always read from PostgreSQL.
+
+## The session cache is load-bearing
+
+Every authenticated request, and every websocket connection, calls `SessionCacheService.get(sessionId)`. If the key is missing the request is rejected, even though the session row still exists in PostgreSQL.
+
+`SessionCacheService` is written to fail safe:
+
+- `get` returns `null` on any Redis error, and deletes and returns `null` for an expired session.
+- `save` and `remove` log failures and carry on, so a Redis hiccup during sign-in doesn't lose the session row.
+
+## One-time codes
+
+`OtpService` is three small methods:
+
+```ts
+const otp = await this.otpService.generate(`invite:otp:${userId}`); // a random 6-digit string
+const valid = await this.otpService.verify(`invite:otp:${userId}`, otp); // true once, then the key is gone
+await this.otpService.delete(key);
+```
+
+Codes come from `crypto.randomInt`, and a successful verification deletes the code so it can't be replayed.
+
+## Using the cache yourself
+
+Inject the instance by its token:
+
+```ts
+import type { Cacheable } from 'cacheable';
+import { CACHE } from 'src/shared/cache/cache.tokens';
+
+@Injectable()
+export class ExampleService {
+  constructor(@Inject(CACHE) private readonly cache: Cacheable) {}
+
+  async remember(key: string, value: unknown) {
+    await this.cache.set(key, value, '10m'); // lifetime as a string or in milliseconds
+  }
+
+  recall<T>(key: string) {
+    return this.cache.get<T>(key);
+  }
+}
+```
+
+Give keys a prefix that names what they hold, as the existing ones do.
+
+<Callout type="warning" title="Before caching business data">
+Nothing invalidates cached business data today, because nothing caches it. If you add a read cache, decide where every write will invalidate it, and remember that several API instances may be running: prefer short lifetimes over cleverness.
+</Callout>
+
+## Redis is shared
+
+The same Redis server also backs the BullMQ queues and the Socket.IO adapter. They use their own key prefixes (`bull:` and `socket.io`), so the three don't collide. See [Background jobs](/docs/architecture/background-jobs).

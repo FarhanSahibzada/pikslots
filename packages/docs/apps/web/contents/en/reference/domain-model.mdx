@@ -1,0 +1,217 @@
+---
+title: Domain model
+description: The entities, the shape of a business's settings, and every enumerated value.
+---
+
+The domain model lives in `packages/domain`. Each entity has a folder with its class, value objects, errors, repository interface and use-case interfaces. The same types are mirrored for the frontend in `packages/shared`.
+
+## Entities
+
+| Entity | Represents | Folder |
+| --- | --- | --- |
+| `User` | A team member or platform owner, with role, status, working hours and notification preferences | `user/` |
+| `Business` | A tenant and all of its settings | `business/` |
+| `Session` | A signed-in device | `session/` |
+| `Service` | An appointment type: duration, buffer, cost, colour | `service/` |
+| `ServiceGroup` | A named group of services | `service-group/` |
+| `ServiceGroupAssignment` | A service's membership of a group | `service-group-assigment/` |
+| `ServiceUserAssignment` | A team member who performs a service | `service-user-assignment/` |
+| `Class`, `ClassGroup`, `ClassGroupAssignment` | Group sessions and their grouping | `class/`, `class-group/`, `class-group-assignment/` |
+| `Customer` | A person who books | `customer/` |
+| `Booking` | An appointment, with a snapshot of its service | `booking/` |
+| `Break` | A weekly break in a member's day | `break/` |
+| `Timeoff` | A period a member is unavailable | `timeoff/` |
+| `Notification` | An in-app notification for a user or a business | `notification/` |
+| `AuditLog` | One entry in the activity feed | `audit-logs/` |
+| `Onboarding` | The first owner and business, created together | `onboarding/` |
+| `PublicBookingPage` | The read model the booking page renders | `public-booking-page/` |
+
+Every entity is immutable, built with `create(...)` or `reconstitute(...)`, and carries its own static `can*` permission rules. See [Clean architecture](/docs/architecture/clean-architecture).
+
+## A booking
+
+```ts
+interface BookingProps {
+  id: string;                    // UUIDv7
+  bookingId: string;             // human reference, e.g. "BK3KX9M2P"
+  bookingDate: string;           // "2026-06-26"
+  bookingStartTime: string;      // UTC ISO 8601, must end in "Z"
+  bookingEndTime: string;
+  businessId: string;
+  serviceId: string;
+  customerId: string;
+  userId: string | null;         // the assigned team member
+  serviceSnapshot: {
+    title: string;
+    durationInMins: number;
+    cost: number;                // smallest currency unit
+    colorCode: string;
+  };
+  label: string | null;          // free text; "confirmed" has meaning
+  notes: string | null;
+  // + audit fields
+}
+```
+
+The **label** is free text chosen by the team. One value is special: a booking labelled `confirmed` (in any letter case) triggers the customer's confirmation email when created from the dashboard, and is the only kind the reminder task picks up. Bookings from a public page are always created as `confirmed`.
+
+## Business settings
+
+A business's configuration is a set of value objects, each stored in its own JSONB column and edited on its own settings page through its own endpoint.
+
+### Brand
+
+```ts
+brandDetail:           { bannerImageUrl: string; brandLogoUrl: string }
+brandApperanceDetails: { brandColor: string; brandButtonShape: BrandButtonShape; theme: BrandTheme; gallaryPhotosUrls: string[] }
+locationDetails:       { address; city; state; zip; country; currency: SupportedCurrencies; timeZone: string; language: string }
+contactDetails:        { primaryEmail; primaryPhone: { countryCode; number }; additionalEmails: string[]; additionalPhones: PhoneEntry[] }
+businessHours:         Record<WeekDay, { enabled: boolean; openTime: string; closeTime: string }>
+businessLinks:         Record<SocialPlatforms, string>
+```
+
+`brandApperanceDetails` and `gallaryPhotosUrls` are spelled that way in the code.
+
+### Booking
+
+```ts
+bookingPolicies: {
+  leadTime:           { unit: TimeUnit; value: number };
+  scheduleWindow:     { unit: TimeUnit; value: number };
+  cancellationPolicy: { unit: TimeUnit; value: number } | null;
+  bookingPolicyText: string;
+  showPolicyOnBookingPage: boolean;
+}
+
+bookingSetup: {
+  // which sections the booking page shows
+  bookAppointmentSectionVisible; bookClassSectionVisible; aboutUsSectionVisible;
+  ourTeamSectionVisible; servicesSectionVisible; classesSectionVisible;
+  // how booking behaves
+  showFirstAvailable; skipTeamSelection; allowToBookMultipleServices; bypassTeamMemberSelection;
+  customerLoginEnabled; customerLoginRequired; allowRescheduling; allowCancellations;
+  // presentation
+  hidePikslotsBranding; accordionView; showBookNewButton;
+}                                                       // all booleans
+
+bookingContactFields: {
+  name; email; phone; address: { enabled: boolean; required: boolean };
+  customFields: { label: string; enabled: boolean; required: boolean }[];
+}
+
+bookingCustomization: {
+  language: string;
+  timeFormat: '12 hours' | '24 hours';
+  weekStartsOn: WeekDay;
+  showBookAnotherAppointmentButton; showServiceAndClassPrices;
+  showServiceAndClassDuration; showBusinessHours; showLocalTime;   // booleans
+}
+
+bookingLabelOverrides: {
+  service; class; teamMember; city; state; postalCode;             // the words used on the page
+  termsAndConditions: { label; link; requireTermsAcceptance: boolean };
+  redirection: { label; link };
+}
+```
+
+### Notifications
+
+```ts
+teamNotifications: {
+  notifyBookingConfirmation: boolean;
+  notifyBookingChanges: boolean;
+  notifyBookingCancellations: boolean;
+  bookingRemindersTime: { active: boolean; type: 'email' | 'sms'; unit: TimeUnit; value: number };
+  extraCCEmails: string[];
+}
+customerNotifications:     // the same, without extraCCEmails
+notificationCustomization: { emailSenderName: string; emailSignature: string }
+```
+
+### Defaults for a new business
+
+| Setting | Default |
+| --- | --- |
+| Status | `pending_setup` |
+| Subscription | `free` plan, `trialing`, trial ends after 14 days |
+| Brand | Colour `#111111`, `rounded` buttons, `system` theme |
+| Location | Currency `USD`, time zone from registration or `UTC`, language `en` |
+| Policies | No lead time, a 10-day schedule window, no cancellation policy |
+| Contact fields | Name required; email optional; phone required; address off |
+| Display | 12-hour clock, week starts on Monday |
+| Hours | Monday to Friday, 09:00 to 17:00 |
+| Notifications | Everything on; reminders by email 24 hours before |
+
+## A user's preferences
+
+```ts
+notificationPreferences: {
+  notificationMode: 'all' | 'focus' | 'none';
+  soundEnabled: boolean;
+  soundType: 'chime' | 'whistle';
+}
+appointmentReminders: {
+  reminderEnabled: boolean;
+  reminderMinutesBefore: number;
+  reminderSoundType: 'chime' | 'whistle';
+}
+userWorkingHours: Record<WeekDay, { enabled: boolean; openTime: string; closeTime: string }>
+```
+
+New members start with mode `all`, sound on (`chime`), reminders 10 minutes before, and Monday to Friday 09:00 to 17:00.
+
+## Enums
+
+Values are string literals, exactly as written.
+
+| Type | Values |
+| --- | --- |
+| `UserRole` | `Platform Owner`, `Business Owner`, `Admin`, `Enhanced`, `Standard`, `No Access` |
+| `UserStatus` | `invited`, `active`, `inactive`, `suspended` |
+| `BusinessStatus` | `pending_setup`, `active`, `inactive`, `suspended` |
+| `BusinessIndustry` | `salon_and_beauty`, `health_and_wellness`, `fitness`, `medical`, `education`, `legal`, `financial`, `hospitality`, `retail`, `other` |
+| `SubscriptionPlan` | `free`, `starter`, `pro`, `enterprise` |
+| `SubscriptionStatus` | `trialing`, `active`, `past_due`, `cancelled` |
+| `BrandButtonShape` | `pill`, `rounded`, `rectangle` |
+| `BrandTheme` | `system`, `light`, `dark` |
+| `SupportedCurrencies` | `USD`, `PKR`, `RUB` |
+| `WeekDay` | `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday` |
+| `TimeUnit` | `minutes`, `hours`, `days`, `weeks`, `months` |
+| Time format | `12 hours`, `24 hours` |
+| `SocialPlatforms` | `Website`, `Instagram`, `Facebook`, `Tiktok`, `X`, `Youtube`, `LinkedIn` |
+| `NotificationKind` | `booking`, `team`, `payment`, `system` |
+| Notification mode | `all`, `focus`, `none` |
+| Sound type | `chime`, `whistle` |
+| Reminder channel | `email`, `sms` |
+| Booking team event | `booking_created`, `booking_updated`, `booking_cancelled` |
+
+Languages are not an enum: `language` fields are free strings, `en` by default.
+
+## Errors
+
+Every error has `kind`, `message` and `timestamp`. These are the general kinds; features add specific ones in their `errors/` folder.
+
+| Kind | Extra fields | HTTP |
+| --- | --- | --- |
+| `infrastructure` | `cause` | 500 |
+| `not_found` | `resource`, `id` | 404 |
+| `conflict` | `resource`, `field` | 409 |
+| `validation` | | 400 |
+| `unauthorized` | | 401 |
+
+Feature-specific kinds you will meet often:
+
+| Kind | Raised when |
+| --- | --- |
+| `booking_conflict` | The requested time overlaps an existing booking |
+| `booking_not_found`, `service_not_found`, `user_not_found` | A lookup found nothing |
+| `user_already_exists`, `business_already_exists`, `customer_already_exists` | A unique value is taken |
+| `user_invited`, `user_inactive`, `user_suspended`, `user_no_access` | Sign-in is refused for the account's state |
+| `inviter_not_authorized` | The caller may not invite that role |
+| `invite_already_accepted`, `invite_not_expired` | An invitation step is out of order |
+| `invalid_otp`, `too_many_otp_attempts`, `invalid_reset_token` | A one-time code or reset token is wrong or used up |
+| `break_conflict` | A break overlaps another on the same day |
+| `booking_page_not_found` | No business has that slug |
+| `email_sending_failed` | The mail server refused or was unreachable |
+
+See [Use cases and results](/docs/backend/use-cases) for how errors travel and how they are mapped to responses.

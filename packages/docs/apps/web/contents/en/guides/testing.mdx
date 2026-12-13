@@ -1,0 +1,197 @@
+---
+title: Testing
+description: The four kinds of test in the repository, how to run them, and how to write each.
+---
+
+| Kind | Where | Runner | Needs |
+| --- | --- | --- | --- |
+| Domain unit tests | `packages/domain/src/**/*.entity.test.ts`, `packages/datetime/src/index.test.ts` | Vitest | Nothing |
+| API unit tests | `packages/api/src/**/*.test.ts`, next to the code | Jest | Nothing; repositories are faked |
+| API end-to-end tests | `packages/api/test/**/*.e2e-test.ts` | Jest | PostgreSQL, Redis, S3 storage |
+| UI end-to-end tests | `packages/ui/tests/**/*.e2e.ts` | Playwright | A running API with seeded data |
+
+```bash
+bun run test                          # every unit test in the workspace
+bunx nx run @pikslots/domain:test     # domain only
+bunx nx run @pikslots/api:test        # API unit tests only
+bun run test-e2e                      # API end-to-end
+cd packages/ui && bun run test:e2e    # UI end-to-end
+```
+
+## Domain tests
+
+Entities are plain objects, so their tests need no setup. This is where permission rules are pinned down.
+
+```ts title="An entity test"
+import { describe, expect, it } from 'vitest';
+import { Booking } from './booking.entity';
+
+describe('Booking.canDeleteBooking', () => {
+  it('lets an Admin delete in their own business', () => {
+    expect(Booking.canDeleteBooking('Admin', true)).toBe(true);
+  });
+
+  it('refuses an Admin from another business', () => {
+    expect(Booking.canDeleteBooking('Admin', false)).toBe(false);
+  });
+
+  it('refuses Enhanced and Standard', () => {
+    expect(Booking.canDeleteBooking('Enhanced', true)).toBe(false);
+    expect(Booking.canDeleteBooking('Standard', true)).toBe(false);
+  });
+});
+```
+
+For every `can*` rule, cover: each role, a caller from another business, and a caller acting on someone of the same or a higher role.
+
+## API unit tests
+
+A use case is tested by constructing it with **fake repositories**. Each module ships one beside the real implementation:
+
+| File | Is |
+| --- | --- |
+| `repository/<feature>.repository.impl.ts` | The Kysely implementation |
+| `repository/<feature>.repository.fake.impl.ts` | An in-memory implementation of the same interface, named `<Feature>RepositoryTestImpl` |
+| `repository/<feature>.test.data.ts` | The records the fake starts with |
+
+```ts title="A use-case test"
+describe('DeleteServiceUseCaseImpl', () => {
+  let repository: ServiceRepositoryTestImpl;
+  let securityContext: SecurityContext;
+  let useCase: DeleteServiceUseCaseImpl;
+
+  beforeEach(() => {
+    repository = new ServiceRepositoryTestImpl();
+    securityContext = { userId: 'user-1', role: 'Admin', businessId: 'business-1' };
+    useCase = new DeleteServiceUseCaseImpl(repository, securityContext);
+  });
+
+  it('refuses a caller from another business', async () => {
+    securityContext.businessId = 'another-business';
+
+    const result = await useCase.execute(SERVICE_IN_BUSINESS_1.id);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+  });
+});
+```
+
+Because use cases return `Result`, assertions are on `result.ok` and `result.error.kind`. Nothing needs to be caught.
+
+When you add a method to a repository interface, implement it on the fake as well. The compiler will tell you.
+
+Jest is configured in `packages/api/package.json`: it matches `*.test.ts` under `src/` and writes an HTML report to `packages/api/test-report/unit/`.
+
+## API end-to-end tests
+
+These boot the **whole application** against real PostgreSQL, Redis and S3 storage, and make HTTP requests with Supertest. Only email is replaced, by a mock that records what would have been sent.
+
+<Steps>
+  <Step title="Start the test infrastructure">
+
+```bash
+bun run docker:test-up
+docker compose -f docker/rustfs.yml up -d
+```
+
+  </Step>
+  <Step title="Check .test.env">
+
+The tests read `.test.env` at the repository root. It should point `DATABASE_URL` at a separate database, conventionally `pikslots_test`, so a run never touches development data. The test setup loads this file over anything already in the environment.
+
+  </Step>
+  <Step title="Build the libraries and run">
+
+```bash
+bunx nx run-many -t build -p @pikslots/domain,@pikslots/shared,@pikslots/datetime
+bun run test-e2e
+```
+
+  </Step>
+</Steps>
+
+Tests are organised by module under `packages/api/test/<module>/`, each with a `support/` folder of fixtures and helpers. Shared helpers are in `test/common/`:
+
+| Helper | Does |
+| --- | --- |
+| `real-infra-test-app.ts` | Boots the app with the test configuration and the email mock |
+| `auth.ts` | `tokenFor(...)` creates a session directly in the cache and returns the cookie value, so a test can act as any role without going through sign-in |
+| `http-envelope.ts` | Assertions on the response envelope |
+| `endpoint-path.ts` | Fills path parameters into the shared endpoint constants |
+| `unique-id.ts` | Unique slugs and emails, so tests don't collide |
+| `wait-for.ts` | Polls until a queued job has had its effect |
+| `s3-test-client.ts` | Inspects object storage |
+
+Files must be named `*.e2e-test.ts`. The suite runs with a single worker, because tests share one database. The report goes to `packages/api/test-report/e2e/`.
+
+<Callout title="Asserting on queued work">
+Audit entries, notifications and assignment syncs happen after the response. Use `waitFor` to poll for the row instead of asserting immediately after the request.
+</Callout>
+
+## UI end-to-end tests
+
+Playwright builds the UI, serves it with `vite preview` on port 4173, and drives a real browser against a real API.
+
+<Steps>
+  <Step title="Run the API with seed data">
+
+The API must be reachable at `VITE_API_URL`, with `http://localhost:4173` in `CORS_ORIGINS`, and the seed file loaded (it provides the users the tests sign in as).
+
+```bash
+bunx nx run @pikslots/api:dev
+docker exec -i pikslots_postgres psql -U postgres -d pikslots \
+  < packages/api/src/shared/database/seeders/01-seed.platform.owner.sql
+```
+
+  </Step>
+  <Step title="Run Playwright">
+
+```bash
+cd packages/ui
+bun run test:e2e
+```
+
+The first run downloads the browsers.
+
+  </Step>
+</Steps>
+
+Specs live in `packages/ui/tests/`, named for the behaviour they check, and use **page objects** from a `support/` folder:
+
+```ts title="A spec, in outline"
+import { expect, test } from '@playwright/test';
+import { LoginPage } from './support/login-page.pom';
+
+test('shows an error toast for invalid credentials', async ({ page }) => {
+  const loginPage = new LoginPage(page);
+  await loginPage.goto();
+  await loginPage.login('nobody@example.com', 'wrong-password');
+
+  await expect(loginPage.toast).toBeVisible();
+});
+```
+
+Elements are located by `data-testid`. Add one to any element a test needs to find, rather than selecting by text or class. Test credentials are in `tests/common/user-data.ts`.
+
+## Continuous integration
+
+Three workflows run on every pull request to `main`:
+
+| Workflow | Runs |
+| --- | --- |
+| `ci.yml` | `format-check`, `lint`, `test`. Uploads the API unit-test report. |
+| `e2e.yml` | API end-to-end tests, with PostgreSQL 18, Redis 8 and RustFS as service containers |
+| `ui-e2e.yml` | Builds and starts the API, seeds it, then runs Playwright in Chromium. Uploads the Playwright report. |
+
+Reports are kept as workflow artifacts for 14 days.
+
+## What to test where
+
+| You changed | Add |
+| --- | --- |
+| A permission rule or an entity method | A domain test |
+| A use case | A unit test with fakes: the success path, each error kind, a caller from another business |
+| A repository query, a migration, or how modules fit together | An API end-to-end test |
+| A date calculation | A test in `packages/datetime`, including a daylight-saving boundary |
+| A screen's critical path | A Playwright spec |

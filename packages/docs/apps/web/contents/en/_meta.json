@@ -1,0 +1,9 @@
+[
+  { "slug": "index", "title": "Introduction" },
+  { "slug": "get-started", "title": "Get started" },
+  { "slug": "architecture", "title": "Architecture" },
+  { "slug": "backend", "title": "Backend" },
+  { "slug": "frontend", "title": "Frontend" },
+  { "slug": "guides", "title": "Guides" },
+  { "slug": "reference", "title": "Reference" }
+]

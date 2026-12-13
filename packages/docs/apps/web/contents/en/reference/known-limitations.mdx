@@ -1,0 +1,95 @@
+---
+title: Known limitations
+description: Things that are stored but not yet acted on, and behaviour that may surprise you.
+---
+
+Pikslots is under active development, and some parts are further along than others. This page lists what exists in the data model or the interface but isn't fully wired up, so you don't go looking for code that isn't there, and so you know where a contribution would land.
+
+If you fix one of these, remove it from this page in the same pull request.
+
+## Stored, but not applied
+
+These settings are saved and returned by the API, and most have a control in the dashboard, but nothing reads them when it matters.
+
+| Setting | Where it's stored | Status |
+| --- | --- | --- |
+| Lead time | `bookingPolicies.leadTime` | <Badge tone="amber">Not applied</Badge> Slot calculation and booking creation ignore it. |
+| Schedule window | `bookingPolicies.scheduleWindow` | <Badge tone="brand">Partly</Badge> Limits the dates offered; not checked when a booking is created. |
+| Cancellation policy | `bookingPolicies.cancellationPolicy` | <Badge tone="amber">Not applied</Badge> |
+| Time-off recurrence | `timeoffs.recurrence` (an RRULE string) | <Badge tone="amber">Not applied</Badge> Availability uses only the entry's own start and end. |
+| Customer notification switches | `customerNotifications` | <Badge tone="amber">Not applied</Badge> Customers receive only the booking confirmation. |
+| Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
+| Required contact fields | `bookingContactFields` | <Badge tone="brand">Partly</Badge> The booking page enforces them; the API endpoint does not. |
+| Terms acceptance | `bookingLabelOverrides.termsAndConditions.requireTermsAcceptance` | <Badge tone="brand">Partly</Badge> The page asks; the API doesn't require it. |
+| Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
+| Several booking-setup switches | `bookingSetup`: customer login, rescheduling, cancellations, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
+| Business status and subscription | `status`, `subscriptionPlan`, `subscriptionStatus`, `trialEndsAt` | <Badge tone="amber">Not applied</Badge> Nothing is gated on them. |
+
+## Not built yet
+
+| Area | State |
+| --- | --- |
+| Booking classes | Classes and class groups can be created and edited. They cannot be booked, and the public booking page doesn't list them. |
+| Payments | The dashboard pages are placeholders. |
+| Integrations | Placeholder. |
+| Reports, reviews, security settings | Placeholders. |
+| SMS | `sms` exists as a reminder channel value; nothing sends SMS. |
+| Custom booking statuses | A design existed for per-business statuses. What shipped is the free-text `label` on a booking. |
+| Dashboard and booking-page translations | No translation system in `packages/ui`. |
+
+## Behaviour to be aware of
+
+### Scheduling
+
+- **Bookings can't overlap within a business**, even for different team members. The conflict check is per business, not per person.
+- **Creating a booking doesn't re-check availability.** It checks for a conflicting booking, but not working hours, breaks or time off. The booking page only offers valid slots.
+- **Slots step by duration plus buffer** from the start of the working day (or from now). They aren't offered on a fixed grid such as every 15 minutes.
+- **Time off is matched by UTC day** in slot calculation, and by UTC date in available dates. For time zones far from UTC, an entry close to midnight can affect the neighbouring day.
+- **Available dates don't consider existing bookings.** A fully booked day is offered, and then shows no times.
+- **Editing a booking replaces its label and notes.** Send them again when you edit, or they are cleared.
+- **A booking's service snapshot isn't refreshed** when the booking is moved to another service.
+- **The bookings list** for a date range stops at the start of the end date, so pass the day after the last day you want.
+
+### Accounts and sessions
+
+- **Sessions hold a snapshot** of role and business. A role change takes effect at the next sign-in, except where sessions are revoked explicitly.
+- **Requests are authenticated from Redis only.** Clearing Redis signs everyone out.
+- **The `JWT_*` environment variables are required but unused.** Only the invite token is a JWT.
+- **A failed invitation email fails the request** after the user has been created. Use "resend invitation" once mail is working.
+
+### Notifications
+
+- **Read state is shared** for notifications addressed to a whole business: it is one flag on the row.
+- **The reminder task runs in every API instance**, so several instances send several reminders.
+- **After a Platform Owner switches business**, the websocket must reconnect to join the new business's room.
+
+### Data
+
+- **Deletion isn't uniform.** Users, customers, bookings and breaks are soft-deleted. Services, classes, their groups, the join tables, sessions and time off are removed.
+- **Lists aren't paginated.** Customers, notifications and the audit log return every matching row.
+- **Only queue with retries is team notifications.** Other jobs get one attempt; a failed one stays in Redis for inspection.
+
+### Frontend and deployment
+
+- **`VITE_APP_HTTPS_ENABLED` isn't a build argument** in the UI's Dockerfile, so links generated by an image build use `http://` until you add it.
+- **Several dashboard pages have no role guard** and rely on the navigation hiding them; the API still refuses what isn't allowed.
+- **After signing in, the websocket connects on the next full page load**, because it is opened by the root layout's startup.
+- **Swagger UI is at `/api`.** The raw document at `/api-json` is behind the session check, so sign in first, or fetch it with a session cookie.
+
+## Spellings kept from the source
+
+Search for these as written:
+
+| In the code | Meaning |
+| --- | --- |
+| `brandApperanceDetails`, `gallaryPhotosUrls` | Brand appearance details, gallery photo URLs |
+| `factroy/` (business module) | factory |
+| `SessionVerifcationMiddleware`, `jwt.verficiation.middleware.ts` | verification |
+| `service-group-assigment/` (domain) | assignment |
+| `createDatesWithinShedulingWindow`, `findShedulingWindow` | scheduling |
+| `utlis/` (UI stores) | utils |
+| `HealtController` | health |
+
+## Reporting something new
+
+If you find behaviour that contradicts these docs, open an issue on [GitHub](https://github.com/AfaqJaved/pikslots/issues). If it has security implications, contact the maintainers privately first.

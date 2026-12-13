@@ -1,0 +1,87 @@
+---
+title: Architecture overview
+description: The moving parts of Pikslots, what each is responsible for, and how they talk to each other.
+---
+
+Pikslots has two deployable applications, a few libraries they share, and four pieces of infrastructure.
+
+<Diagram title="Runtime architecture" caption="Solid lines are synchronous calls. Dashed amber lines are asynchronous.">
+  <Tiers>
+    <Tier label="Browser" columns="2">
+      <Node title="Booking page" meta="{slug}.yourdomain.com" icon="calendar-check">Public. Reads one business, creates bookings.</Node>
+      <Node title="Dashboard" meta="app.yourdomain.com" icon="dashboard">Signed in. Everything else.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="REST, JSON, jid cookie" />
+      <Wire label="Socket.IO: notification" kind="async" dir="up" />
+    </Wires>
+    <Tier label="API process" meta="packages/api, NestJS" tone="brand" columns="3">
+      <Node title="HTTP" meta="middleware → guard → controller" icon="route">Authenticates, validates, maps results to responses.</Node>
+      <Node title="Use cases" meta="implements packages/domain" icon="workflow" tone="brand">All business logic runs here.</Node>
+      <Node title="Repositories" meta="Kysely" icon="database">Typed SQL, rows mapped to entities.</Node>
+      <Node title="Queue workers" meta="BullMQ processors" icon="cog">Audit log, team notifications, assignment sync.</Node>
+      <Node title="Scheduler" meta="@nestjs/schedule" icon="timer">Appointment reminders, every minute.</Node>
+      <Node title="Realtime gateway" meta="Socket.IO + Redis adapter" icon="radio">Pushes notifications to rooms.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="SQL" />
+      <Wire label="cache · jobs · pub/sub" />
+      <Wire label="SMTP" kind="async" />
+      <Wire label="S3 API" />
+    </Wires>
+    <Tier label="Infrastructure" tone="amber" columns="4">
+      <Node title="PostgreSQL" meta="source of truth" icon="database" />
+      <Node title="Redis" meta="sessions, queues" icon="zap" />
+      <Node title="SMTP server" meta="transactional email" icon="mail" />
+      <Node title="Object storage" meta="images" icon="storage" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+## The two applications
+
+**The API** (`packages/api`) is a single NestJS process. It serves REST, runs the queue workers and the cron scheduler, and hosts the websocket gateway. There is no separate worker service: start more instances of the same process to scale, and Redis keeps them coordinated.
+
+**The frontend** (`packages/ui`) is a SvelteKit app compiled to static files. There is no server-side rendering and no Node server: any static file server with a single-page fallback can host it. The same build serves the dashboard and every business's booking page, and decides which to show [from the hostname](/docs/architecture/multi-tenancy).
+
+## The libraries
+
+<Diagram title="Package dependencies" caption="The domain package sits at the centre and imports nothing from the workspace.">
+  <PackageGraph />
+</Diagram>
+
+| Package | Holds | Why it's separate |
+| --- | --- | --- |
+| `@pikslots/domain` | Entities, value objects, permission rules, the interfaces of use cases and repositories, error types | So the rules can be read, tested and changed without NestJS or a database |
+| `@pikslots/shared` | Endpoint path constants, request and response types | So the API and the UI can't drift apart: both compile against the same contract |
+| `@pikslots/datetime` | Conversions between a provider's local time and UTC | So the API and the UI compute time the same way |
+
+## What each piece of infrastructure is for
+
+| Service | Used for | If it's down |
+| --- | --- | --- |
+| **PostgreSQL** | All durable data: 16 tables. See [Database schema](/docs/reference/database-schema). | The API doesn't start. |
+| **Redis** | The session cache (every authenticated request reads it), one-time codes, BullMQ queues, the Socket.IO pub/sub adapter | The API doesn't start; BullMQ connects on boot. |
+| **SMTP** | Invitations, one-time codes, booking emails | The request that sends the mail fails or logs, depending on the flow. See [Email](/docs/backend/email). |
+| **S3-compatible storage** | Logos, banners, gallery photos, avatars. The database stores object keys; the API hands out short-lived presigned URLs. | Optional. With `S3_ENABLED=false` only image features are affected. |
+
+## Design decisions
+
+Each of these has its own page.
+
+<Cards>
+  <Card title="Clean architecture" href="/docs/architecture/clean-architecture" icon="boxes">Dependencies point inward. The domain knows nothing about NestJS or SQL.</Card>
+  <Card title="Errors as values" href="/docs/backend/use-cases" icon="shield">Use cases return `Result<T, E>`. Controllers map error kinds to HTTP statuses.</Card>
+  <Card title="Multi-tenancy" href="/docs/architecture/multi-tenancy" icon="building">One database, a `business_id` on every row, subdomains for booking pages.</Card>
+  <Card title="Server-side sessions" href="/docs/architecture/authentication" icon="key">An opaque cookie, a Redis lookup per request, instant revocation.</Card>
+  <Card title="Rules on the entity" href="/docs/architecture/roles-and-permissions" icon="lock">Who may do what is decided by static functions in the domain.</Card>
+  <Card title="UTC in, UTC out" href="/docs/architecture/availability" icon="clock">Working hours are local strings; everything computed from them is UTC.</Card>
+</Cards>
+
+## Conventions that hold everywhere
+
+- **Identifiers are UUIDv7**, generated in the API, so they sort by creation time.
+- **Every response has the same envelope**: `{ data, statusCode, timestamp }` or `{ message, statusCode, timestamp }`.
+- **Rows are soft-deleted** where history matters, and carry seven audit columns. A few tables are hard-deleted; the [schema reference](/docs/reference/database-schema) says which.
+- **Money is an integer** in the currency's smallest unit. Emails and the UI divide by 100.
+- **Timestamps are UTC** in the database and in the API. Working hours and breaks are local `HH:mm` strings.

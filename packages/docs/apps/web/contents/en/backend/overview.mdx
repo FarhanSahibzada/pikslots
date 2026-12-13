@@ -1,0 +1,150 @@
+---
+title: Backend overview
+description: How the API is put together, and the anatomy every feature module shares.
+---
+
+The backend is two packages that are always changed together:
+
+- **`packages/domain`** says *what* the system does: entities, rules, and the interfaces of every operation.
+- **`packages/api`** says *how*: NestJS modules that implement those interfaces with PostgreSQL, Redis, queues and HTTP.
+
+## Bootstrap
+
+`main.ts` assembles the application in this order:
+
+| Step | What it sets up |
+| --- | --- |
+| Global `ValidationPipe` | DTO validation, with a custom exception factory so validation errors use the standard error envelope |
+| `cookie-parser` | So the session middleware can read `jid` |
+| CORS | Origin patterns from `CORS_ORIGINS`, with `credentials: true` |
+| `RedisIoAdapter` | Socket.IO backed by Redis pub/sub |
+| Swagger | Only when `ENABLE_API_DOCS=true`: UI at `/api`, JSON at `/api-json` |
+
+`PikslotsAppModule` imports the infrastructure modules and every feature module, and applies `SessionVerifcationMiddleware` to all routes.
+
+## Infrastructure modules
+
+These live in `src/shared/` and are global, so feature modules inject from them without importing anything.
+
+| Module | Provides |
+| --- | --- |
+| `PikslotsConfigModule` | A validated `ConfigService<Env>` |
+| `PikslotsDatabaseModule` | The Kysely instance under the token `PIKSLOTS_DB`. Runs migrations at startup. |
+| `PikslotsSecurityModule` | `SecurityContext`, `RolesGuard`, password hashing, the invite JWT service |
+| `PikslotCacheModule` | A `Cacheable` instance under `CACHE`, plus `SessionCacheService`, `OtpService`, `PasswordResetCacheService` |
+| `PikslotsQueueModule` | The BullMQ connection and every registered queue |
+| `PikslotEmailModule` | `PikslotEmailService` |
+| `PikslotS3Module` | Presigned upload and download URLs, object deletion |
+| `PikslotsRealtimeModule` | The Socket.IO gateway and `NotificationDispatchService` |
+
+## Anatomy of a feature module
+
+Every folder under `src/modules/` follows the same layout. Once you know one, you know them all.
+
+<Diagram title="Inside a feature module" caption="A request enters at the top and works its way down. Nothing below the controller knows about HTTP.">
+  <Tiers>
+    <Tier label="HTTP edge" columns="3">
+      <Node title="Controller" meta="<feature>.controller.ts" icon="route">Routes, guards, status codes.</Node>
+      <Node title="DTOs" meta="dto/*.dto.ts" icon="checklist">class-validator classes.</Node>
+      <Node title="API docs" meta="docs/*.controller.docs.ts" icon="file">Swagger decorators, kept out of the controller.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="factory.<useCase>.execute(command)" />
+    </Wires>
+    <Tier label="Application" tone="brand" columns="3">
+      <Node title="Use-case factory" meta="factory/*.usecases.factory.ts" icon="package">One injectable exposing every use case.</Node>
+      <Node title="Use cases" meta="usecases/*.usecase.impl.ts" icon="workflow" tone="brand">One class per operation.</Node>
+      <Node title="Error map" meta="errors/*.errors.map.ts" icon="shield">Error kind → HTTP status.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="repository interface" />
+      <Wire label="queue.add(…)" kind="async" />
+    </Wires>
+    <Tier label="Infrastructure" tone="amber" columns="3">
+      <Node title="Repository" meta="repository/*.repository.impl.ts" icon="database">Kysely queries.</Node>
+      <Node title="Mappers" meta="mappers/*.mapper.ts" icon="cable">Row ↔ entity ↔ response.</Node>
+      <Node title="Processors" meta="events/*.ts" icon="cog">BullMQ workers.</Node>
+    </Tier>
+  </Tiers>
+</Diagram>
+
+| Folder | Contains | Example from `modules/service` |
+| --- | --- | --- |
+| *(root)* | The module and the controller | `service.module.ts`, `service.controller.ts` |
+| `docs/` | Functions that bundle Swagger decorators | `RegisterServiceDocs()` in `service.controller.docs.ts` |
+| `dto/` | Request bodies and query strings | `register.service.dto.ts` |
+| `errors/` | The table from error kind to response | `service.errors.map.ts` |
+| `factory/` | The use-case factory | `service.usecases.factory.ts` |
+| `mappers/` | Persistence and response mappers | `service.database.mapper.ts`, `service.response.mapper.ts` |
+| `repository/` | The Kysely repository, an in-memory fake, and test data | `service.repository.impl.ts`, `service.repository.fake.impl.ts`, `service.test.data.ts` |
+| `usecases/` | Implementations, their tests, and `index.ts` | `register.service.usecase.impl.ts` |
+| `events/` | Queue processors (when the module has them) | `booking/events/booking.team.notification.processor.ts` |
+| `schedulers/` | Cron tasks (when the module has them) | `booking/schedulers/booking.reminder.scheduler.ts` |
+| `internal/` | Helpers private to the module | `user/internal/resolve.target.access.ts` |
+
+## How the pieces are wired
+
+Use cases and repositories are injected by **Symbol tokens that live in the domain**, next to the interface they stand for.
+
+```ts title="packages/api/src/modules/service/usecases/index.ts"
+export const SERVICE_USECASES: Provider[] = [
+  { useClass: RegisterServiceUseCaseImpl, provide: IRegisterServiceUseCase },
+  { useClass: EditServiceUseCaseImpl, provide: IEditServiceUseCase },
+  // …
+];
+```
+
+```ts title="packages/api/src/modules/service/factory/service.usecases.factory.ts"
+@Injectable()
+export class ServiceUseCasesFactory {
+  @Inject(IRegisterServiceUseCase)
+  public readonly registerServiceUseCase: RegisterServiceUseCase;
+
+  @Inject(IEditServiceUseCase)
+  public readonly editServiceUseCase: EditServiceUseCase;
+  // …
+}
+```
+
+```ts title="packages/api/src/modules/service/service.module.ts (abridged)"
+@Module({
+  controllers: [ServiceController],
+  providers: [
+    ...SERVICE_USECASES,
+    ServiceUseCasesFactory,
+    AuditLogInterceptor,
+    { provide: IServiceRepository, useClass: ServiceRepositoryImpl },
+  ],
+  exports: [IServiceRepository],
+})
+export class ServiceModule {}
+```
+
+The controller injects only the factory. A module that needs another module's data imports that module and injects its exported repository token, as the booking module does with customers, users and businesses.
+
+## The feature modules
+
+| Module | Responsible for |
+| --- | --- |
+| `user` | Sign-in and sign-out, profile, working hours, notification preferences, invitations, password reset, team listing, suspension, free slots and available dates |
+| `session` | Reading and revoking sessions |
+| `business` | Registering businesses and updating each group of settings |
+| `onboarding` | Creating the first owner and business on a fresh install |
+| `service`, `service-group` | The catalogue of appointments and their groups |
+| `service-group-assignment`, `service-user-assignment` | The join tables, their queries and their sync workers |
+| `class`, `class-group`, `class-group-assignment` | Group sessions and their groups |
+| `customer` | Customer profiles, search and CSV export |
+| `booking` | Dashboard bookings, the team-notification worker, the reminder task |
+| `public-booking-page` | What the public booking page reads, and bookings made from it |
+| `break`, `timeoff` | A team member's unavailable time |
+| `notification` | Listing and marking in-app notifications |
+| `audit-log` | The `@AuditLog` decorator, its interceptor and worker, and the activity feed |
+
+## Next
+
+<Cards>
+  <Card title="Use cases and results" href="/docs/backend/use-cases" icon="workflow">Writing an operation and handling its errors.</Card>
+  <Card title="Database and migrations" href="/docs/backend/database" icon="database">Kysely, repositories, mappers and schema changes.</Card>
+  <Card title="Validation and DTOs" href="/docs/backend/validation" icon="checklist">Request validation and the shared decorators.</Card>
+  <Card title="Testing" href="/docs/guides/testing" icon="flask">Unit tests with fakes, end-to-end tests with real infrastructure.</Card>
+</Cards>

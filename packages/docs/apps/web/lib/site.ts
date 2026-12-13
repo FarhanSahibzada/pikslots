@@ -1,0 +1,16 @@
+/**
+ * Site-wide settings. Texts (tagline, descriptions, labels) are in `dictionaries/<locale>.json`.
+ */
+const GITHUB_REPO = "https://github.com/AfaqJaved/pikslots"
+
+export const site = {
+  name: "Pikslots",
+  /** Production origin, for absolute links (metadata, llms.txt). Override with DOCS_URL at build time. */
+  url: (process.env.DOCS_URL ?? "https://docs.pikslots.com").replace(/\/+$/, ""),
+  website: "https://pikslots.com",
+  github: GITHUB_REPO,
+  issues: `${GITHUB_REPO}/issues`,
+  /** Where this app lives in the repository, for "Edit on GitHub" links. */
+  editBase: `${GITHUB_REPO}/blob/main/packages/docs/apps/web`,
+  license: "MIT",
+}

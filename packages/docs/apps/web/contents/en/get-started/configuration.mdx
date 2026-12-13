@@ -1,0 +1,139 @@
+---
+title: Configuration
+description: Every environment variable, what it does, and which process reads it.
+---
+
+There is **one `.env` file, at the repository root**. The API loads it through `@nestjs/config`, and Vite is pointed at the same folder (`envDir`), so the frontend reads its `VITE_*` variables from it too.
+
+```bash
+cp .env.example .env
+```
+
+The API validates the file at startup against a class in `packages/api/src/shared/config/env.ts`. If something is missing or has the wrong type it refuses to start and names the variable:
+
+```txt
+[PikslotsConfigModule] Invalid environment variables:
+  REDIS_PASSWORD must be a string
+```
+
+## API
+
+### Core
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `NODE_ENV` | yes | | `development`, `production` or `test`. In production the session cookie is marked `Secure`. |
+| `PORT` | no | `3000` | Port the API listens on. |
+| `DATABASE_URL` | yes | | PostgreSQL connection string. |
+| `BACKEND_PUBLIC_URL` | yes | | Public origin of the API. |
+| `FRONTEND_PUBLIC_URL` | yes | | Public origin of the dashboard. Invite links are built from it. |
+| `CORS_ORIGINS` | yes | | Comma-separated origins allowed to call the API with credentials. `*` is a wildcard: `http://*.localhost:5173` allows every tenant subdomain. |
+| `ENABLE_API_DOCS` | no | `false` | Serve Swagger UI at `/api` and the OpenAPI document at `/api-json`. |
+
+### Tokens
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `INVITE_JWT_SECRET` | yes | | Signs the token inside an invitation link. |
+| `INVITE_JWT_EXPIRES_IN` | no | `7d` | How long an invitation link is valid. A resend is only allowed after this has passed. |
+| `JWT_SECRET` | yes | | Required by validation, not used at runtime. See the note below. |
+| `JWT_EXPIRES_IN` | no | `15m` | Not used at runtime. |
+| `JWT_REFRESH_SECRET` | yes | | Required by validation, not used at runtime. |
+| `JWT_REFRESH_EXPIRES_IN` | no | `7d` | Not used at runtime. |
+
+<Callout type="warning" title="The JWT variables are leftovers">
+Sign-in used to issue JWT access and refresh tokens. It now uses [server-side sessions](/docs/architecture/authentication) with a fixed lifetime of 7 days, set in `session.constants.ts`. The four `JWT_*` variables are still checked at startup, so they must be present, but changing them has no effect. Only the invite token is a JWT.
+</Callout>
+
+### Redis
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `REDIS_HOST` | yes | Used by the cache, BullMQ and the Socket.IO adapter. |
+| `REDIS_PORT` | yes | |
+| `REDIS_PASSWORD` | yes | The local container is started with `password`. |
+
+### Email
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `MAIL_HOST` | yes | SMTP host. `localhost` for Mailpit. |
+| `MAIL_PORT` | yes | `1025` for Mailpit. |
+| `MAIL_USER` | yes | Mailpit accepts anything. |
+| `MAIL_PASS` | yes | |
+| `MAIL_FROM` | yes | The From header, for example `"Pikslots" <noreply@example.com>`. A business can override the display name in its notification settings. |
+
+### Object storage
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `S3_ENABLED` | no | `false` | When `false` the other `S3_*` variables are not required and uploads are unavailable. |
+| `S3_HOST` | if enabled | | Endpoint URL, for example `http://localhost:9000`. |
+| `S3_REGION` | if enabled | | Any value for RustFS or MinIO, for example `us-east-1`. |
+| `S3_BUCKET_NAME` | if enabled | | Created at startup if it doesn't exist. |
+| `S3_ACCESS_KEY` | if enabled | | |
+| `S3_SECRET_KEY` | if enabled | | |
+| `S3_FORCED_PATH_STYLE` | no | | `true` for RustFS, MinIO and other stores that don't use virtual-hosted buckets. |
+
+## Frontend
+
+These are read by Vite and **compiled into the bundle**. Changing one means rebuilding the UI.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | | Base URL of the API, as the browser reaches it. Used for REST and for the websocket. |
+| `VITE_APP_ROOT_DOMAIN` | `localhost` | The domain tenants hang off. The dashboard is `app.<root>`, a booking page is `<slug>.<root>`. |
+| `VITE_APP_HTTPS_ENABLED` | unset | Set to `true` so generated booking-page links use `https`. Not in `.env.example`; add it yourself in production. |
+
+## Docs and marketing site
+
+| Variable | Read by | Default | Description |
+| --- | --- | --- | --- |
+| `DOCS_URL` | `packages/docs` | `https://docs.pikslots.com` | Origin used for canonical links and `llms.txt`. |
+| `API_URL` | `openapi:sync` script | `http://localhost:3000` | Where to fetch the OpenAPI document from. |
+| `SITE_URL` | `packages/site` | `https://pikslots.com` | Origin of the marketing site. |
+
+## A working local file
+
+```bash title=".env"
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/pikslots
+
+JWT_SECRET=change-me
+JWT_EXPIRES_IN=1h
+JWT_REFRESH_SECRET=change-me-too
+JWT_REFRESH_EXPIRES_IN=1d
+INVITE_JWT_SECRET=change-me-as-well
+INVITE_JWT_EXPIRES_IN=7d
+
+CORS_ORIGINS=http://localhost:5173,http://localhost:4173,http://*.localhost:5173
+BACKEND_PUBLIC_URL=http://localhost:3000
+FRONTEND_PUBLIC_URL=http://localhost:5173
+ENABLE_API_DOCS=true
+
+REDIS_HOST=localhost
+REDIS_PORT=6379
+REDIS_PASSWORD=password
+
+MAIL_HOST=localhost
+MAIL_PORT=1025
+MAIL_USER=dev@pikslots.com
+MAIL_PASS=anything
+MAIL_FROM='"Pikslots" <noreply@example.com>'
+
+S3_ENABLED=true
+S3_HOST=http://localhost:9000
+S3_REGION=us-east-1
+S3_BUCKET_NAME=pikslots
+S3_ACCESS_KEY=rustfsadmin
+S3_SECRET_KEY=rustfsadmin
+S3_FORCED_PATH_STYLE=true
+
+VITE_API_URL=http://localhost:3000
+VITE_APP_ROOT_DOMAIN=localhost
+```
+
+## Test environment
+
+End-to-end tests of the API read a second file, `.test.env`, also at the root. It points at a separate database (`pikslots_test`) so a test run never touches your development data. The test setup loads it over anything already in the environment. See [Testing](/docs/guides/testing).

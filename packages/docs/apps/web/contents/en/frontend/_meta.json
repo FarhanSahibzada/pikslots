@@ -1,0 +1,8 @@
+[
+  { "slug": "overview", "title": "Overview" },
+  { "slug": "routing", "title": "Routing and access" },
+  { "slug": "state-and-data", "title": "State and data fetching" },
+  { "slug": "forms", "title": "Forms" },
+  { "slug": "public-booking-page", "title": "Public booking page" },
+  { "slug": "design-system", "title": "Design system" }
+]

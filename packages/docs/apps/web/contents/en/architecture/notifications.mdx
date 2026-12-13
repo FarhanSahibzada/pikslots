@@ -1,0 +1,150 @@
+---
+title: Notifications and realtime
+description: How a booking turns into an in-app notification, a websocket push and an email.
+---
+
+When something happens to a booking, the team should hear about it: in the dashboard straight away, and by email. Pikslots does this with a queued job, a notifications table and a Socket.IO gateway.
+
+<Diagram title="From a booking to a notification" caption="The request that created the booking has already returned by the time the worker runs." scroll>
+  <Sequence>
+    <Actor id="uc" label="Booking use case" />
+    <Actor id="queue" label="Queue" meta="BullMQ on Redis" />
+    <Actor id="worker" label="Worker" meta="notification processor" />
+    <Actor id="pg" label="PostgreSQL" />
+    <Actor id="ws" label="Gateway" meta="Socket.IO" />
+    <Actor id="ui" label="Dashboard" />
+    <Message from="uc" to="queue" kind="async" label="booking_created" detail="booking.team.notification" />
+    <Message from="queue" to="worker" kind="async" label="Deliver the job" detail="3 attempts, exponential backoff" />
+    <Message from="worker" to="pg" label="Load the business and its team" />
+    <Message from="worker" to="worker" label="Decide who should hear about it" />
+    <Phase title="For each recipient" />
+    <Message from="worker" to="pg" label="Insert a notification row" detail="notifications" />
+    <Message from="worker" to="ws" label="Emit to the member's room" detail="user:<userId>" />
+    <Message from="ws" to="ui" kind="async" label="“notification” event" />
+    <Message from="ui" to="ui" label="Add to the store, play a sound, show a toast" />
+    <Message from="worker" to="worker" label="Send the email" detail="booking-team-notification.hbs" />
+  </Sequence>
+</Diagram>
+
+## What triggers a notification
+
+| Event | Queued by |
+| --- | --- |
+| `booking_created` | Creating a booking from the dashboard or from a public booking page |
+| `booking_updated` | Editing a booking. The job carries the previous values too. |
+| `booking_cancelled` | Deleting a booking |
+
+All three go to the `booking.team.notification` queue. The job data is a small snapshot (`bookingId`, date, start and end, service title, assignee, customer) plus `actorUserId`, which is `null` when the booking came from a public page.
+
+## Who receives it
+
+The worker (`BookingTeamNotificationProcessor`) applies three filters.
+
+**1. The business must want this kind of notification.** Each event maps to a switch in the business's team notification settings:
+
+| Event | Setting |
+| --- | --- |
+| Created | `teamNotifications.notifyBookingConfirmation` |
+| Updated | `teamNotifications.notifyBookingChanges` |
+| Cancelled | `teamNotifications.notifyBookingCancellations` |
+
+**2. The member must be notifiable.** That means active, not deleted, and neither `No Access` nor a Platform Owner. The person who made the change is excluded: you aren't notified about your own action.
+
+**3. The member's own mode must allow it.** Every member chooses a notification mode in their profile:
+
+| Mode | Receives |
+| --- | --- |
+| `all` | Every booking event in the business |
+| `focus` | Only bookings assigned to them, including ones just reassigned away from them |
+| `none` | Nothing |
+
+Each remaining member gets an in-app notification and, if they have an email address, an email. Addresses in the business's `extraCCEmails` receive the email only.
+
+The wording depends on what changed and who is reading: "New booking", "Booking assigned to you", "Booking reassigned", "Booking rescheduled" (with previous and new times), "Booking updated" or "Booking cancelled". Times are formatted in the business's time zone.
+
+## The realtime gateway
+
+`NotificationGateway` is a Socket.IO gateway on the API's own port and the default namespace.
+
+**Connecting.** The handshake must carry the `jid` session cookie. The gateway parses it from the raw `Cookie` header, loads the session, and disconnects the socket if there isn't one. Then it joins two rooms:
+
+| Room | Members |
+| --- | --- |
+| `user:<userId>` | Every open tab and device of one user |
+| `business:<businessId>` | Everyone signed in to that business |
+
+**Emitting.** `NotificationDispatchService.dispatch(...)` saves the row and then emits one event named `notification`. If the notification names a user it goes to that user's room, otherwise to the business room.
+
+```ts title="The event payload"
+{
+  id: string;
+  kind: 'booking' | 'team' | 'payment' | 'system';
+  title: string;
+  message: string;
+  body: string[];      // extra lines for the detail view
+  createdAt: string;   // ISO 8601
+  href?: string;       // where a click should go, e.g. '/home/bookings'
+}
+```
+
+**Scaling.** The gateway uses `@socket.io/redis-adapter`, so an event emitted by one API instance reaches sockets connected to another. The client connects with `transports: ['websocket']`, which avoids the sticky sessions that long-polling would need behind a load balancer.
+
+A failure to save or emit is logged and swallowed. A notification problem never fails the operation that caused it.
+
+## On the client
+
+```ts title="packages/ui/src/lib/realtime/socket.ts (abridged)"
+socket = io(import.meta.env.VITE_API_URL, { withCredentials: true, transports: ['websocket'] });
+
+socket.on('notification', (payload) => {
+  const added = notificationsStore.addNotification(payload); // false for a duplicate id
+  if (!added) return;
+  playNotificationSound();
+  toast.custom(NotificationToast, { id: payload.id, componentProps: { notification: { ...payload, read: false } } });
+});
+```
+
+- The socket is opened once, by the root layout, after `GET /sessions/me` succeeds. It is closed on sign-out and when a session expires.
+- `notificationsStore` holds the list and the unread count shown in the navigation. On load it fetches history from `GET /notifications`.
+- Sounds are synthesised with the Web Audio API (`chime` or `whistle`), following the member's preferences. Browsers only allow audio after the first click or key press.
+
+## The REST side
+
+| Endpoint | Does |
+| --- | --- |
+| `GET /notifications?onlyUnread=true` | The caller's notifications, newest first |
+| `PATCH /notifications/:notificationId/read` | Mark one as read |
+| `PATCH /notifications/read-all` | Mark all as read |
+
+## Appointment reminders
+
+`BookingReminderScheduler` runs every minute. It finds bookings that start between 10 and 11 minutes from now and are labelled `confirmed`, and sends the assigned member an "Upcoming appointment" notification. It is in-app only: no email is sent.
+
+## Emails to customers
+
+A customer receives one email: the booking confirmation, sent when a booking is created from a public page with an email address, or from the dashboard with the label `confirmed`. See [Email](/docs/backend/email).
+
+## Sending a notification from your own code
+
+Inject `NotificationDispatchService` and call `dispatch`. Target a user, a business, or both:
+
+```ts
+await this.notificationDispatchService.dispatch({
+  userId: member.id,
+  businessId: business.id,
+  kind: 'team',
+  iconClassName: NOTIFICATION_ICON_CLASS_NAMES.team,
+  title: 'You were added to a service',
+  message: `${service.title} is now on your booking page.`,
+  href: '/home/services',
+});
+```
+
+Call it from a queue worker rather than a request handler if the recipient list is long or you also send email.
+
+## Current limits
+
+- The reminder lead time is fixed at 10 minutes. The per-member reminder preference and the business's reminder setting are stored but not consulted.
+- The business's **customer** notification switches are stored but don't gate anything yet; customers aren't emailed about changes or cancellations.
+- A notification's read state is one flag on the row, so it isn't tracked per person for business-wide notifications.
+- The reminder scheduler has no cross-instance lock. Running several API instances sends each reminder once per instance.

@@ -1,0 +1,166 @@
+---
+title: Authentication and sessions
+description: Sign-in, the session cookie, how requests are authenticated, and how access is revoked.
+---
+
+Pikslots authenticates with **server-side sessions**. Signing in creates a session record and gives the browser an opaque id in an httpOnly cookie named `jid`. There are no access tokens or refresh tokens, and nothing about the session is readable from JavaScript.
+
+| Property | Value |
+| --- | --- |
+| Cookie name | `jid` |
+| Cookie flags | `HttpOnly`, `SameSite=Strict`, `Path=/`, and `Secure` when `NODE_ENV=production` |
+| Session id | A UUIDv7 |
+| Lifetime | 7 days, fixed (`SESSION_TTL_SECONDS` in `shared/security/session.constants.ts`) |
+| Stored in | PostgreSQL (`sessions` table) and Redis (`session:<id>`) |
+| Holds | `userId`, `role`, `businessId`, `os`, `browser`, `country`, `issuedAt`, `expiresAt` |
+
+## Signing in
+
+<Diagram title="POST /users/login" scroll>
+  <Sequence>
+    <Actor id="ui" label="Browser" />
+    <Actor id="api" label="API" meta="LoginUserUseCase" />
+    <Actor id="pg" label="PostgreSQL" />
+    <Actor id="redis" label="Redis" />
+    <Message from="ui" to="api" label="Credentials and device info" detail="usernameOrEmail, password, os, browser, country" />
+    <Message from="api" to="pg" label="Find the user" detail="by email if it contains @, else by username" />
+    <Message from="api" to="api" label="Compare the password, check role and status" detail="bcrypt" />
+    <Message from="api" to="pg" label="Insert the session" detail="sessions" />
+    <Message from="api" to="redis" label="Cache the session until it expires" detail="session:<id>" />
+    <Message from="api" to="redis" kind="async" label="Queue an audit entry" detail="audit.log.user.login" />
+    <Message from="api" to="ui" kind="reply" label="200 and Set-Cookie: jid" />
+    <Message from="ui" to="api" label="GET /sessions/me" />
+    <Message from="api" to="ui" kind="reply" label="The session: userId, role, businessId" />
+  </Sequence>
+</Diagram>
+
+A few details worth knowing:
+
+- **An unknown user and a wrong password look the same.** Both return a generic "Access denied", so the endpoint can't be used to find out which accounts exist.
+- **Sign-in is refused** for the role `No Access` and for the statuses `invited`, `inactive` and `suspended`, each with its own error.
+- **Device information is supplied by the client.** The UI derives the operating system and browser from the user agent and the country from the browser's locale. It is shown in the list of active sessions and is informational only.
+- **The response body is just `{ "message": "success" }`.** The UI then calls `GET /sessions/me` to learn who it is.
+
+## Authenticating a request
+
+`SessionVerifcationMiddleware` runs before every route:
+
+1. If the path is on the public list, continue.
+2. Read the `jid` cookie. If it is absent, answer 401.
+3. Look the session up in the cache. If it is missing or expired, answer 401.
+4. Copy `userId`, `role` and `businessId` into the request-scoped `SecurityContext`.
+
+The 401 always carries the same message, exported from `@pikslots/shared` as `SESSION_EXPIRED_MESSAGE`:
+
+```json
+{ "message": "Your session has expired. Please log in again.", "statusCode": 401, "timestamp": "…" }
+```
+
+The frontend's Axios interceptor matches on that exact text to clear its state and return to the login page.
+
+<Callout type="warning" title="Redis is the authority for a live request">
+The middleware reads only the cache. PostgreSQL holds the same sessions so they can be listed and restored (`GET /sessions/me` re-caches a session it finds only in the database), but a request whose session is not in Redis is rejected. Treat Redis as a store you need to keep, not as a disposable cache: flushing it signs everyone out.
+</Callout>
+
+### Public routes
+
+These need no cookie:
+
+| Route | Purpose |
+| --- | --- |
+| `POST /users/login` | Sign in |
+| `POST /users/invite/request-otp`, `POST /users/invite/accept` | Accepting an invitation |
+| `POST /users/password/forgot`, `/verify-otp`, `/reset` | Password reset |
+| `GET /users/free-slots/:userId`, `POST /users/available-dates/:userId` | Availability for the booking page |
+| `GET /public-booking-page/:businessSlug/booking-details`, `POST /public-booking/register` | The booking page itself |
+| `GET /onboarding/status`, `POST /onboarding/complete` | First-run setup |
+| `GET /health` | Liveness check |
+| `/api`, `/api/*` | Swagger UI |
+
+The list is an array at the top of `session.verifcation.middleware.ts`. A new public endpoint must be added there.
+
+## What a session remembers
+
+A session is a **snapshot** taken at sign-in. If a member's role changes, their existing sessions keep the old role until they sign in again. The operations where that would matter revoke sessions explicitly:
+
+| Event | Effect on sessions |
+| --- | --- |
+| Sign out | The current session is deleted |
+| Password reset | All of the user's sessions are deleted |
+| Suspending a member (`PATCH /users/:userId/ban`) | All of their sessions are deleted |
+| Deleting a member | All of their sessions are deleted |
+| A Platform Owner switching business | All of their sessions are replaced by one new session |
+| An admin removing a device (`DELETE /sessions/:id`) | That session is deleted |
+
+Revocation removes the row from PostgreSQL and the key from Redis, so it takes effect on the next request.
+
+## Managing sessions
+
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /sessions/me` | Anyone signed in | The current session |
+| `GET /sessions/user/:userId` | Platform Owner; Business Owner and Admin for members of their business | A member's sessions, newest first |
+| `DELETE /sessions/:id` | Platform Owner; Business Owner and Admin for sessions in their business | Sign a device out. You cannot delete your own session this way; use sign-out. |
+
+## Invitations
+
+Team members don't register. Someone above them invites them, and they set their own password.
+
+<Diagram title="From invitation to first sign-in" scroll>
+  <Sequence>
+    <Actor id="admin" label="Inviter" meta="dashboard" />
+    <Actor id="api" label="API" />
+    <Actor id="mail" label="Email" />
+    <Actor id="user" label="New member" meta="/user-invite" />
+    <Phase title="Invite" />
+    <Message from="admin" to="api" label="POST /users/invite" detail="name, email, username, role, businessId" />
+    <Message from="api" to="api" label="Create the user with status “invited”" />
+    <Message from="api" to="mail" kind="async" label="Invitation link" detail="{FRONTEND_PUBLIC_URL}/user-invite?jid=<invite JWT>" />
+    <Phase title="Accept" />
+    <Message from="mail" to="user" kind="async" label="Opens the link, chooses a password" />
+    <Message from="user" to="api" label="POST /users/invite/request-otp" detail="{ token }" />
+    <Message from="api" to="mail" kind="async" label="6-digit code, valid 5 minutes" />
+    <Message from="user" to="api" label="POST /users/invite/accept" detail="{ token, otp, newPassword }" />
+    <Message from="api" to="api" label="Status becomes “active”, email verified" />
+    <Message from="api" to="user" kind="reply" label="200. No session yet: sign in." />
+  </Sequence>
+</Diagram>
+
+- The link contains an **invite JWT** signed with `INVITE_JWT_SECRET`, carrying `userId` and `businessId`, valid for `INVITE_JWT_EXPIRES_IN`. This is the only JWT in the system.
+- The query parameter is called `jid`, like the session cookie. They are unrelated.
+- The one-time code is single use and lives in the cache under `invite:otp:<userId>`.
+- **Resending** (`POST /users/:userId/invite/resend`) is only allowed once the previous link has expired, and answers 409 otherwise. The time of the last invitation is stored in `users.invited_at`.
+- Who may invite whom is decided by [the role ladder](/docs/architecture/roles-and-permissions).
+
+## Password reset
+
+Three public calls, built so that they reveal nothing about which emails have accounts.
+
+<Diagram title="Password reset">
+  <Flow columns="3">
+    <FlowStep title="Request a code" meta="POST /users/password/forgot" tone="brand">Always answers success. If the account is active, a 6-digit code is emailed. A second request within 60 seconds is silently ignored.</FlowStep>
+    <FlowStep title="Verify the code" meta="POST /users/password/verify-otp" tone="amber">Returns a single-use `resetToken`, valid 10 minutes. Five wrong attempts discard the code.</FlowStep>
+    <FlowStep title="Set the password" meta="POST /users/password/reset" tone="green">Consumes the token, stores the new hash, and signs the user out everywhere.</FlowStep>
+  </Flow>
+</Diagram>
+
+| Cache key | Holds | Lifetime |
+| --- | --- | --- |
+| `password-reset:otp:<userId>` | The code | 5 minutes |
+| `password-reset:cooldown:<userId>` | A marker that blocks re-sending | 60 seconds |
+| `password-reset:attempts:<userId>` | Wrong-attempt counter | 5 minutes |
+| `password-reset:token:<token>` | The user the reset token belongs to | 10 minutes |
+
+## The websocket
+
+The realtime gateway authenticates the same way. On connection it reads the `jid` cookie from the handshake headers and loads the session; without one the socket is disconnected. See [Notifications and realtime](/docs/architecture/notifications).
+
+## Deploying with cookies
+
+Because the cookie is `SameSite=Strict` and has no `Domain` attribute, the browser only sends it when the dashboard and the API are on the **same site**, for example `app.example.com` and `api.example.com`. Three settings have to agree:
+
+- `VITE_API_URL` points at the API's public origin.
+- `CORS_ORIGINS` lists the dashboard's origin (wildcards are allowed).
+- `NODE_ENV=production`, so the cookie is `Secure`, and the API is served over HTTPS.
+
+Booking pages on tenant subdomains don't need the cookie; everything they call is public.

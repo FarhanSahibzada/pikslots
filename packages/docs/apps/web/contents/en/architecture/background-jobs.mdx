@@ -1,0 +1,127 @@
+---
+title: Background jobs
+description: The queues, the workers that consume them, and the scheduled tasks.
+---
+
+Work that doesn't need to finish before the response is sent goes through [BullMQ](https://docs.bullmq.io), backed by Redis. Producers and workers live in the same API process.
+
+<Diagram title="Producer, queue, worker">
+  <Flow columns="3" numbered="false">
+    <FlowStep title="A use case adds a job" tag="Producer" tone="brand" meta="@InjectQueue(name) → queue.add(jobName, data)">The request continues and returns.</FlowStep>
+    <FlowStep title="Redis holds it" tag="Queue" tone="amber" meta="removeOnComplete: true · removeOnFail: false">Finished jobs are removed. Failed jobs stay for inspection.</FlowStep>
+    <FlowStep title="A processor handles it" tag="Worker" tone="green" meta="@Processor(name) extends WorkerHost">Throwing marks the job failed, and BullMQ retries if the queue allows it.</FlowStep>
+  </Flow>
+</Diagram>
+
+## The queues
+
+Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; registration is in `queue.config.ts`.
+
+| Queue | Added when | The worker |
+| --- | --- | --- |
+| `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
+| `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
+| `sync.service.to.users` | A service is created or edited | Makes the service's team members match the submitted list |
+| `sync.service.service.groups` | A service is created or edited | Makes the service's groups match the submitted list |
+| `sync.service.group.services` | A service group is created or edited | Makes the group's services match the submitted list |
+| `sync.class.class.groups` | A class is created or edited | Makes the class's groups match the submitted list |
+| `sync.class.group.classes` | A class group is created or edited | Makes the group's classes match the submitted list |
+| `user.assign.to.business` | A user is assigned to a business | Applies the assignment |
+
+Only `booking.team.notification` configures retries. The others get BullMQ's default of one attempt.
+
+### The sync jobs
+
+Services, groups and team members are related many-to-many through join tables. The forms in the dashboard submit the **whole desired list** ("this service is performed by these three people"), and a sync job turns that into inserts and deletes:
+
+1. Load the current assignments.
+2. Insert a row for each id that is new.
+3. Delete the row for each id that is gone.
+
+Because this happens after the response, a freshly saved service can show its old assignments for a moment. The UI refetches after saving.
+
+## The audit log
+
+Mark a handler and the rest is automatic:
+
+```ts
+@AuditLog<EditServiceDto>({
+  action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_UPDATED,
+  description: ({ body }) => `Service '${body.title}' was updated`,
+  entityType: 'service',
+  entityId: ({ params }) => params.serviceId,
+  businessId: ({ body }) => body.businessId,
+})
+@Patch(SERVICE_ENDPOINTS.UPDATE)
+```
+
+`AuditLogInterceptor` runs after the handler. If the response status is below 400 it queues an entry with the caller, the action, the entity, the description and the client IP. Failed requests are never logged, and a queue failure never fails the request. [Audit log](/docs/backend/audit-log) has the details.
+
+## Scheduled tasks
+
+`@nestjs/schedule` is enabled in the root module. There is one task today:
+
+| Task | Schedule | Does |
+| --- | --- | --- |
+| `BookingReminderScheduler.scanUpcomingBookings` | Every minute | Sends an in-app reminder for confirmed bookings starting in 10 minutes |
+
+<Callout type="warning" title="Cron runs in every instance">
+A `@Cron` method fires in each API process. If you run more than one instance, either make the task idempotent or guard it with a lock in Redis. The reminder task has no such guard yet.
+</Callout>
+
+## Adding a queue
+
+<Steps>
+  <Step title="Name it">
+
+Add the name to `PIKSLOT_EVENTS` (or export a constant) in `shared/queue/jobs/pikslot.events.ts`, and define the job's data type next to it in `shared/queue/jobs/`.
+
+  </Step>
+  <Step title="Register it">
+
+Add it to `REGISTERED_QUEUES` in `shared/queue/queue.config.ts`. Set `defaultJobOptions` there if the job should be retried:
+
+```ts
+{
+  name: MY_QUEUE,
+  defaultJobOptions: { attempts: 3, backoff: { type: 'exponential', delay: 5_000 } },
+},
+```
+
+  </Step>
+  <Step title="Write the processor">
+
+Put it in the module's `events/` folder and list it in the module's providers.
+
+```ts title="modules/<feature>/events/my.job.processor.ts"
+@Processor(MY_QUEUE)
+export class MyJobProcessor extends WorkerHost {
+  async process(job: Job<MyJobData>): Promise<void> {
+    const result = await this.repository.doSomething(job.data);
+    if (!result.ok) throw new Error(result.error.message); // lets BullMQ retry
+  }
+}
+```
+
+  </Step>
+  <Step title="Produce jobs">
+
+```ts
+constructor(@InjectQueue(MY_QUEUE) private readonly queue: Queue<MyJobData>) {}
+
+await this.queue.add('my_job', { /* … */ });
+```
+
+  </Step>
+</Steps>
+
+## Guidelines
+
+- **Make jobs safe to run twice.** Retries and multiple instances both cause repeats. The sync jobs are idempotent because they converge on a target list.
+- **Keep job data small and self-contained.** Pass ids and a snapshot of what the worker needs to describe the event, not whole entities.
+- **Throw for failures worth retrying**, log and return for ones that aren't. A worker inside a loop over recipients should catch per recipient so one bad address doesn't block the rest.
+- **Don't queue what the caller needs to know about.** If the response depends on it, do it in the use case.
+
+## Inspecting queues locally
+
+RedisInsight runs at [http://localhost:5540](http://localhost:5540) with the Docker services. BullMQ's keys are prefixed `bull:<queue name>:`. Failed jobs are kept, so `bull:audit.log:failed` is the first place to look when an entry is missing.

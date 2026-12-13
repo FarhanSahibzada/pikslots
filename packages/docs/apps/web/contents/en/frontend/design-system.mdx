@@ -1,0 +1,83 @@
+---
+title: Design system
+description: Colour tokens, type, components and the logo used across the product.
+---
+
+The product, the marketing site and these docs share one visual language: **indigo** as the primary colour, **amber** as the accent, neutral greys with a slight purple tint, and **square corners**.
+
+## Tokens
+
+Tokens are CSS variables defined in `packages/ui/src/routes/layout.css` and exposed to Tailwind with `@theme inline`, so `bg-primary` and `text-muted-foreground` work as utilities.
+
+| Token | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| `--primary` | `oklch(0.457 0.24 277)` | `oklch(0.398 0.195 277)` | Buttons, active states |
+| `--primary-foreground` | `oklch(0.962 0.018 272)` | same | Text on primary |
+| `--background` | `oklch(1 0 0)` | `oklch(0.145 0.008 326)` | Page |
+| `--foreground` | `oklch(0.145 0.008 326)` | `oklch(0.985 0 0)` | Text |
+| `--card`, `--popover` | white | `oklch(0.212 0.019 322)` | Raised surfaces |
+| `--muted`, `--accent` | `oklch(0.96 0.003 326)` | `oklch(0.263 0.024 320)` | Quiet backgrounds, hover |
+| `--muted-foreground` | `oklch(0.542 0.034 323)` | `oklch(0.711 0.019 323)` | Secondary text |
+| `--border`, `--input` | `oklch(0.922 0.005 326)` | white at 10% and 15% | Lines |
+| `--destructive` | `oklch(0.577 0.245 27)` | `oklch(0.704 0.191 22)` | Errors, destructive actions |
+| `--chart-1` … `--chart-5` | Five indigo steps, light to dark | same | Charts; `chart-1` often replaces `primary` for text in dark mode |
+| `--radius` | `0rem` | same | Every corner |
+
+The brand indigo is `#432dd7` as a hex value, used for the favicon and the browser theme colour. Amber is Tailwind's `amber-400` (`#fbbf24`).
+
+<Callout title="Use tokens, not colours">
+Write `bg-primary`, `text-muted-foreground`, `border-border`. A raw colour such as `bg-indigo-600` won't follow dark mode and will drift from the brand.
+</Callout>
+
+## Type
+
+| Role | Font |
+| --- | --- |
+| Interface and headings | Roboto Variable |
+| Code and figures | Fira Code Variable |
+
+Both are bundled with the app through `@fontsource-variable`, so nothing is fetched from a font service at runtime.
+
+## Dark mode
+
+A small inline script in `app.html` adds the `dark` class to `<html>` before first paint, from the saved choice or the device setting, so there is no flash. `themeStore` then manages it: `themeStore.toggle()` and `themeStore.set('dark')` save the choice to `localStorage`. Write dark variants with Tailwind's `dark:` prefix.
+
+## Components
+
+UI primitives are [shadcn-svelte](https://www.shadcn-svelte.com) components built on Bits UI. They are source files in `src/lib/components/ui`, owned by this repository, so you can read and change them.
+
+```bash
+cd packages/ui
+bunx shadcn-svelte@latest add tooltip
+```
+
+| Group | Components |
+| --- | --- |
+| Inputs | Button, Input, Label, Select, Switch, Checkbox, Toggle, Calendar |
+| Layout | Card, Tabs, Accordion, Sidebar, Separator |
+| Overlays | Dialog, Sheet, Drawer, Dropdown menu, Popover, Tooltip |
+| Data | Table, Badge, Avatar |
+| States | Skeleton, Empty |
+
+App-level components sit one folder up, in `src/lib/components`: the logo, the navigation, the settings sidebar, `pikslot-empty` for empty states, and `dialog-heading`.
+
+Icons come from `@tabler/icons-svelte` and `@lucide/svelte`. Notification icons are named by their Tabler name on the server, so the two sides agree.
+
+## The logo
+
+The logo is text, not an image. `pikslots-logo.svelte` renders the wordmark "pikslots" in bold with tight tracking, an indigo "p", and a small **amber square in place of the dot on the i**: the picked slot.
+
+```html
+<PikslotsLogo class="text-2xl" />            <!-- indigo p, on a normal surface -->
+<PikslotsLogo tone="inherit" class="text-2xl" /> <!-- single colour, on an indigo panel -->
+```
+
+It scales with `font-size`. The app icon (`src/lib/assets/app-icon.svg`) is the white "p" and amber square on an indigo tile.
+
+## Conventions
+
+- **Square corners.** `--radius` is zero; don't add `rounded-*` to product UI. The public booking page is the exception, where the business chooses its button shape.
+- **One primary action per view**, in indigo. Secondary actions are outline or ghost buttons.
+- **Amber is an accent**, for the logo dot, warnings and highlights. Not for buttons.
+- **Every state is designed**: loading (skeleton), empty (`pikslot-empty`), and error (toast).
+- **Feedback is a toast** from `svelte-sonner`, top right.

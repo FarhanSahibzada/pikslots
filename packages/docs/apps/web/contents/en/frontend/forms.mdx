@@ -1,0 +1,151 @@
+---
+title: Forms
+description: The two form patterns in the dashboard, and when to use each.
+---
+
+The dashboard has two kinds of form, and each has an established pattern.
+
+| | Settings form | Validated form |
+| --- | --- | --- |
+| Purpose | Edit part of something that already exists | Create something, or collect input that must be checked |
+| Examples | Brand details, booking policies, notification rules | Login, invite a member, new service, new booking |
+| State | Local `$state`, synced from a store | sveltekit-superforms |
+| Validation | By the API | Zod schema, then the API |
+| Save button | Enabled only when something changed | Enabled when the form is valid |
+
+## Settings forms
+
+Every business settings page works the same way: copy values from the store into local state, track whether they differ, save, and write the result back to the store.
+
+```html title="packages/ui/src/modules/settings/general/general.svelte (abridged)"
+<script lang="ts">
+  const business = $derived(businessStore.selectedBusiness);
+
+  // 1. Local state for each field
+  let language = $state('en');
+
+  // 2. Sync from the store, on load and after every save
+  $effect(() => {
+    if (business) {
+      language = business.locationDetails.language;
+    }
+  });
+
+  // 3. Has anything changed?
+  const isDirty = $derived(!!business && language !== business.locationDetails.language);
+
+  // 4. The mutation
+  const updateMutation = createMutation<
+    BusinessUpdateGeneralResult,
+    AxiosError<BaseErrorResponse>,
+    BusinessUpdateGeneralInput
+  >(() => ({
+    mutationFn: updateBusinessGeneral
+  }));
+
+  // 5. React to the outcome
+  $effect(() => {
+    if (updateMutation.data) {
+      businessStore.setSelectedBusiness(updateMutation.data);
+      toast.success('General settings saved successfully.');
+    }
+    if (updateMutation.isError) {
+      toast.error(updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.');
+    }
+  });
+
+  function handleSave() {
+    if (!business) return;
+    updateMutation.mutate({ id: business.id, language });
+  }
+</script>
+
+<Button onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+  {updateMutation.isPending ? 'Saving...' : 'Save'}
+</Button>
+```
+
+Why it's built this way:
+
+- **The store is the source of truth.** Every settings endpoint returns the whole updated business, so writing it to `businessStore` updates every screen that reads it, and step 2 resets the form to the saved values, which turns `isDirty` off again.
+- **The dirty check drives the button.** There is nothing to save until something differs.
+- **A skeleton shows while `business` is `null`**, during the first load.
+
+### Details that are easy to miss
+
+| Situation | What to do |
+| --- | --- |
+| Comparing arrays or objects for the dirty check | Compare serialised values: `JSON.stringify(local) !== JSON.stringify(business.section.list)` |
+| The input type carries `id` for the URL | Remove it from the body in the mutation: `const { id, ...body } = input` |
+| The domain spells a field differently | The business entity has `brandApperanceDetails` and `gallaryPhotosUrls`; use the spelling the response actually has |
+| Uploading an image as part of the form | Upload first, then send the returned key. See [File uploads](/docs/backend/file-uploads). |
+
+## Validated forms
+
+Forms that create something use [sveltekit-superforms](https://superforms.rocks) in single-page mode with a Zod schema. Superforms handles field state, errors and submission; a mutation does the request.
+
+A typical example, inviting a team member:
+
+```ts title="validations/invite-team-member.schema.ts"
+import { z } from 'zod';
+
+export const inviteTeamMemberSchema = z.object({
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.email('Enter a valid email'),
+  role: z.enum(['Admin', 'Enhanced', 'Standard', 'No Access']),
+});
+```
+
+```html title="The component"
+<script lang="ts">
+  import { superForm, defaults } from 'sveltekit-superforms';
+  import { zod4 as zod } from 'sveltekit-superforms/adapters';
+
+  const mutation = createMutation(() => inviteUserMutationOptions());
+
+  const form = superForm(defaults(zod(inviteTeamMemberSchema)), {
+    SPA: true,
+    resetForm: false,
+    validators: zod(inviteTeamMemberSchema),
+    onUpdate({ form }) {
+      if (form.valid) mutation.mutate({ ...form.data, businessId });
+    },
+  });
+
+  const { form: values, errors, enhance } = form;
+</script>
+
+<form method="POST" use:enhance>
+  <Input bind:value={$values.email} aria-invalid={$errors.email ? 'true' : undefined} />
+  {#if $errors.email}<p class="text-destructive text-sm">{$errors.email}</p>{/if}
+
+  <Button type="submit" disabled={mutation.isPending}>Send invitation</Button>
+</form>
+```
+
+- `SPA: true` tells superforms there is no server action; `onUpdate` is where you submit.
+- The adapter is `zod4`, imported as `zod`, because the project uses Zod 4.
+- Schemas live next to the feature in a `validations/` folder (or `utils/schema.ts` for onboarding).
+
+The forms built this way include login, forgot password, accepting an invitation, onboarding, customers, bookings, services and classes and their groups, profile editing, inviting a member and creating a business.
+
+### Schemas built at runtime
+
+The contact step of the public booking page can't have a fixed schema: a business chooses which fields are shown and required, and can add its own. That component builds the Zod schema from `business.bookingContactFields` when it mounts.
+
+## Feedback
+
+| Moment | Pattern |
+| --- | --- |
+| Saving | Disable the button and change its label while `mutation.isPending` |
+| Saved | `toast.success(...)` from `svelte-sonner` |
+| Failed | `toast.error(error.response?.data?.message ?? 'A fallback sentence.')` |
+| Field invalid | The message under the field, from `$errors` |
+| Loading the form's data | A `Skeleton` in place of the fields |
+
+The API joins all validation messages into one string, so a failed save shows them together in a single toast.
+
+## Client and server validation
+
+Zod on the client is for quick feedback. It does not protect anything: the same rules must exist in the endpoint's [DTO](/docs/backend/validation). When you add a rule, add it on both sides.

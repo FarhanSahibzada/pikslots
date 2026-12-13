@@ -1,0 +1,99 @@
+---
+title: Email
+description: The mailer, the templates, and which flows send what.
+---
+
+Email goes out over SMTP through `@nestjs-modules/mailer` (Nodemailer) with Handlebars templates. In development every message lands in [Mailpit](http://localhost:8025) instead of a real inbox.
+
+## The service
+
+There is one method. It is typed so that each template name requires exactly its own context, and it returns a `Result` instead of throwing:
+
+```ts
+const sent = await this.emailService.sendEmail({
+  to: user.email,
+  subject: 'Your Pikslots verification code',
+  template: 'otp',
+  context: { firstName: user.name.firstName, otp, otpExpiryInMins: 5 },
+  fromName: 'Glow Salon', // optional: overrides the display name, keeps the MAIL_FROM address
+});
+
+if (!sent.ok) {
+  // sent.error.kind === 'email_sending_failed'
+}
+```
+
+Transport settings come from `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS` and `MAIL_FROM`. See [Configuration](/docs/get-started/configuration#email).
+
+## Templates
+
+Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with shared pieces in `partials/` (the logo). Handlebars runs in strict mode, so a variable missing from the context is an error rather than an empty string.
+
+| Template | Context | Sent when |
+| --- | --- | --- |
+| `welcome` | `firstName`, `email`, `role`, `acceptUrl` | A Business Owner is invited |
+| `user-invite` | `firstName`, `businessName`, `acceptUrl` | An Admin, Enhanced or Standard member is invited |
+| `otp` | `firstName`, `otp`, `otpExpiryInMins`, optional `intro` | Accepting an invitation; resetting a password |
+| `booking-confirmation` | `firstName`, `isTeamMember`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency` | A booking is confirmed (to the customer) |
+| `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled (to the team) |
+
+The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.email.service.ts`.
+
+## Who sends what, and how
+
+| Flow | Template | Sent | If sending fails |
+| --- | --- | --- | --- |
+| Invite a member | `welcome` or `user-invite` | During the request | The request fails |
+| Resend an invitation | same | During the request | An error is returned |
+| Invitation code | `otp` | During the request | An error is returned |
+| Password reset code | `otp` | During the request | An error is returned |
+| Booking confirmation to the customer | `booking-confirmation` | During the request | Logged; the booking stands |
+| Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
+
+Members with the role `No Access` are never emailed an invitation, since they can't sign in.
+
+### Booking emails
+
+- Dates and times are formatted in the **business's time zone**, not the server's.
+- Prices are stored in the smallest currency unit and divided by 100 for display.
+- Team emails use the business's `notificationCustomization`: `emailSenderName` becomes the From name (falling back to the business name) and `emailSignature` is appended.
+- The confirmation goes out when a booking comes from a public page with an email address, or from the dashboard with the label `confirmed`.
+
+## Adding a template
+
+<Steps>
+  <Step title="Create the file">
+
+Add `templates/my-template.hbs`. Reuse the logo partial for a consistent header:
+
+```html
+{{> logo}}
+<p>Hi {{firstName}},</p>
+<p>{{message}}</p>
+```
+
+  </Step>
+  <Step title="Declare its context">
+
+Add an entry to `EmailTemplateContextMap`:
+
+```ts
+'my-template': { firstName: string; message: string };
+```
+
+`sendEmail({ template: 'my-template', context })` is now type-checked.
+
+  </Step>
+  <Step title="Decide where it is sent from">
+
+If the caller is waiting for the result (a code they must type in), send it in the use case and return an error when it fails. If it's a notification, send it from a [queue worker](/docs/architecture/background-jobs) so a slow mail server doesn't slow the request down.
+
+  </Step>
+</Steps>
+
+Template files are copied to the build output by an `assets` rule in `nest-cli.json`, so new `.hbs` files need no extra configuration.
+
+## Testing email
+
+- **Locally**, open Mailpit at [http://localhost:8025](http://localhost:8025). It accepts any credentials and keeps up to 5,000 messages.
+- **In end-to-end tests**, `PikslotEmailService` is replaced by a mock that records what would have been sent, so tests can assert on recipients and contexts, and read one-time codes.

@@ -1,0 +1,97 @@
+---
+title: File uploads
+description: How images get from the browser to object storage and back onto the page.
+---
+
+Images (logos, banners, gallery photos, avatars) are stored in S3-compatible object storage. Files never pass through the API: the browser uploads **directly** to storage with a short-lived presigned URL, and the API only stores the object's key.
+
+<Diagram title="Uploading an avatar" scroll>
+  <Sequence>
+    <Actor id="ui" label="Browser" />
+    <Actor id="api" label="API" />
+    <Actor id="s3" label="Object storage" meta="S3 / RustFS" />
+    <Actor id="pg" label="PostgreSQL" />
+    <Message from="ui" to="api" label="Ask for an upload URL" detail="POST /s3/presigned-upload" />
+    <Message from="api" to="ui" kind="reply" label="A presigned PUT URL, valid 1 hour" />
+    <Message from="ui" to="s3" label="PUT the file" detail="Content-Type must match" />
+    <Message from="ui" to="api" label="Save the key" detail="PATCH /users/:userId/avatar { avatarKey }" />
+    <Message from="api" to="pg" label="Store the key on the record" />
+    <Message from="api" to="s3" label="Delete the previous object" />
+    <Phase title="Later, when reading" />
+    <Message from="ui" to="api" label="GET /users/me" />
+    <Message from="api" to="ui" kind="reply" label="avatarUrl: a presigned GET URL, valid 1 hour" />
+  </Sequence>
+</Diagram>
+
+## Step 1: ask for an upload URL
+
+<Endpoint method="POST" path="/s3/presigned-upload">Any signed-in role except No Access</Endpoint>
+
+```json title="Request"
+{
+  "filename": "avatar.png",
+  "contentType": "image/png",
+  "path": "glow-salon/users/0197a3c2-…/avatar"
+}
+```
+
+```json title="Response"
+{ "data": { "url": "https://storage.example.com/pikslots/glow-salon/users/…/avatar/avatar.png?X-Amz-…" } }
+```
+
+The object key is `path` + `/` + `filename`. The content type is part of the signature, so the upload must send the same `Content-Type` header.
+
+## Step 2: upload
+
+The browser sends the file with a plain `PUT` to the returned URL. No cookie or API involvement.
+
+## Step 3: tell the API
+
+Each kind of image has an endpoint that records the key:
+
+| Image | Endpoint | Body |
+| --- | --- | --- |
+| A member's avatar | `PATCH /users/:userId/avatar` | `{ avatarKey }` |
+| A service's image | `PATCH /service/:serviceId/avatar` | `{ avatarKey }` |
+| Business logo and banner | `PATCH /business/:id/brand-details-images` | `{ brandLogoKey, bannerImageKey }`; an empty string keeps the current image |
+| Business gallery | `PATCH /business/:id/gallery-photos` | `{ galleryPhotosKeys: string[] }`, up to 10. The list replaces the gallery. |
+| A customer's photo | `PATCH /customer/:customerId/profile-image` | `{ profileImageKey }` |
+
+These use cases run the usual permission check, store the key, and **delete the object that was replaced** so storage doesn't fill up with orphans. For the gallery, anything no longer in the list is deleted.
+
+<Callout title="Singular paths">
+The image endpoints use singular nouns (`/service/…`, `/business/…`, `/customer/…`) while the rest of each resource is plural. Use the constants from `@pikslots/shared` (`SERVICE_ENDPOINTS.UPDATE_SERVICE_AVATAR` and friends) rather than typing paths.
+</Callout>
+
+## Reading images
+
+The database holds **keys, not URLs**. The response mappers (for users, services, businesses and the public booking page) turn each key into a presigned download URL that is valid for an hour.
+
+Two consequences for clients:
+
+- An image URL from an API response expires. Don't store it; fetch the record again.
+- Endpoints that accept a list of images (the gallery, appearance) also accept the presigned URLs they handed out and reduce them back to keys, so a client can send back what it received.
+
+## In the frontend
+
+`modules/api/s3/upload.avatar.mutation.ts` wraps steps 1 and 2 and returns the key for step 3. Keys are organised by tenant:
+
+```txt
+<business slug>/<folder>/<record id>/<type>/<filename>
+```
+
+Image pickers crop on the client first (`svelte-easy-crop`, then `getCroppedFile` draws the crop onto a canvas), so what is uploaded is already the final image.
+
+## Configuration
+
+| Setting | Effect |
+| --- | --- |
+| `S3_ENABLED=false` | The S3 client isn't created and the `S3_*` variables aren't required. Image features are unavailable; everything else works. |
+| `S3_ENABLED=true` | On startup the API creates the bucket if it's missing and sets a CORS policy on it so browsers can upload. |
+| `S3_FORCED_PATH_STYLE=true` | Needed for RustFS, MinIO and similar stores. |
+
+For local development, `docker compose -f docker/rustfs.yml up -d` starts RustFS on port 9000 with the keys `rustfsadmin` / `rustfsadmin`.
+
+## In production
+
+The presigned-upload endpoint signs whatever path and content type it is asked for. If you expose Pikslots publicly, add limits at the storage layer: a bucket policy restricting content types and object size, and a lifecycle rule for abandoned uploads.

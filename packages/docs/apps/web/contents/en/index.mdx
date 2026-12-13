@@ -1,0 +1,115 @@
+---
+title: Introduction
+description: What Pikslots is, how the codebase is organised, and where to go next.
+---
+
+Pikslots is an open-source, multi-tenant platform for appointment booking. A business (a salon, a clinic, a studio, a consultant) gets a branded booking page at `{slug}.yourdomain.com`, and its team runs everything from one dashboard at `app.yourdomain.com`.
+
+These docs are for developers: people running Pikslots themselves, fixing a bug, or adding a feature.
+
+<Cards>
+  <Card title="Quick start" href="/docs/get-started/quick-start" icon="rocket">
+    Clone the repository and have the API, dashboard and a demo business running in a few minutes.
+  </Card>
+  <Card title="Architecture overview" href="/docs/architecture/overview" icon="layers">
+    The packages, how they depend on each other, and what runs where.
+  </Card>
+  <Card title="Add a feature" href="/docs/guides/adding-a-feature" icon="workflow">
+    One change followed through every layer, from the domain to a Svelte component.
+  </Card>
+  <Card title="API reference" href="/reference" icon="braces">
+    All 105 REST endpoints, generated from the API's own OpenAPI document.
+  </Card>
+</Cards>
+
+## The system at a glance
+
+<Diagram title="System overview" caption="Solid lines are synchronous calls. Dashed amber lines are asynchronous: a websocket push or a queued job.">
+  <Tiers>
+    <Tier label="Who uses it" columns="2">
+      <Node title="Customers" meta="{slug}.yourdomain.com" icon="users">Browse services, pick a time and book. No account needed.</Node>
+      <Node title="Business team" meta="app.yourdomain.com" icon="store">Owners and staff manage the calendar, services, customers and settings.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="HTTPS" />
+    </Wires>
+    <Tier label="packages/ui" meta="SvelteKit, built as a static single-page app" tone="brand" columns="2">
+      <Node title="Public booking pages" meta="modules/public-booking" icon="calendar-check" />
+      <Node title="Dashboard" meta="routes/home" icon="dashboard" />
+    </Tier>
+    <Wires>
+      <Wire label="REST + jid cookie" />
+      <Wire label="Socket.IO" kind="async" dir="up" />
+    </Wires>
+    <Tier label="packages/api" meta="NestJS" tone="brand" columns="4">
+      <Node title="Controllers" meta="guards, DTOs" icon="route" />
+      <Node title="Use cases" meta="one per operation" icon="workflow" />
+      <Node title="Workers" meta="BullMQ, cron" icon="cog" />
+      <Node title="Gateway" meta="notifications" icon="radio" />
+    </Tier>
+    <Wires>
+      <Wire label="implements" />
+    </Wires>
+    <Tier label="packages/domain" meta="Plain TypeScript, no framework" columns="1">
+      <Node title="Entities, use-case interfaces, repository interfaces, permission rules" meta="Result<T, E> everywhere, nothing throws" icon="boxes" tone="brand" />
+    </Tier>
+    <Wires>
+      <Wire label="SQL" />
+      <Wire label="sessions, queues" />
+      <Wire label="SMTP" kind="async" />
+      <Wire label="presigned URLs" />
+    </Wires>
+    <Tier label="Infrastructure" tone="amber" columns="4">
+      <Node title="PostgreSQL 18" meta="Kysely" icon="database" />
+      <Node title="Redis 8" meta="cache, BullMQ, pub/sub" icon="zap" />
+      <Node title="SMTP" meta="Mailpit in dev" icon="mail" />
+      <Node title="S3 storage" meta="RustFS in dev" icon="storage" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+## What's in the product
+
+| Area | What it covers |
+| --- | --- |
+| Booking | Public booking pages per business and per team member, services and service groups, free-slot calculation, a team calendar with month, week and list views |
+| Schedules | Working hours per team member, weekly breaks, time off |
+| Customers | Profiles, search, booking history, CSV export |
+| Team | Email invitations, six roles, suspension, per-member notification preferences, active sessions per device |
+| Business settings | Brand and appearance, location, hours, links, booking policies, contact fields, labels, notification rules |
+| Notifications | In-app notifications over websockets, booking emails, an appointment reminder |
+| Platform | Cookie sessions, password reset, first-run onboarding, an audit log, OpenAPI docs |
+
+Some parts are scaffolded but not finished. [Known limitations](/docs/reference/known-limitations) lists them so you don't go looking for code that isn't there.
+
+## How the docs are organised
+
+| Section | Read it when you want to |
+| --- | --- |
+| **Get started** | Run the project, find your way around the repository, look up a command or an environment variable |
+| **Architecture** | Understand a design decision: layering, tenancy, sessions, permissions, availability, notifications |
+| **Backend** | Work in `packages/api` and `packages/domain` |
+| **Frontend** | Work in `packages/ui` |
+| **Guides** | Do a specific job: add a feature, test, deploy, contribute, translate these docs |
+| **Reference** | Look something up: the database schema, the domain model, the REST API |
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| API | NestJS 11 on Bun, class-validator, Swagger |
+| Database | PostgreSQL 18 with [Kysely](https://kysely.dev) (typed SQL, no ORM) |
+| Cache and queues | Redis 8, Cacheable with Keyv, BullMQ |
+| Realtime | Socket.IO with the Redis adapter |
+| Email | Nodemailer with Handlebars templates |
+| Files | AWS S3 SDK against any S3-compatible store |
+| Dashboard and booking pages | SvelteKit 2 with Svelte 5 runes, static adapter |
+| UI | Tailwind CSS 4, shadcn-svelte, Bits UI, FullCalendar |
+| Data fetching | TanStack Svelte Query with Axios |
+| Forms | sveltekit-superforms with Zod |
+| Monorepo | Nx 22 on Bun workspaces |
+| Tests | Jest (API), Vitest (domain, datetime), Playwright (UI) |
+
+<Callout type="tip" title="Using an AI assistant?">
+The whole site is available as plain text at [`/llms.txt`](/llms.txt) (an index) and [`/llms-full.txt`](/llms-full.txt) (every page).
+</Callout>

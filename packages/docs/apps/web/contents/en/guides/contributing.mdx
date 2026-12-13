@@ -1,0 +1,107 @@
+---
+title: Contributing
+description: How to propose a change, the standards it should meet, and what CI checks.
+---
+
+Contributions are welcome: bug reports, ideas, documentation and code. Pikslots is released under the MIT license.
+
+## Workflow
+
+<Steps>
+  <Step title="Fork and branch">
+
+```bash
+git clone https://github.com/<you>/pikslots.git
+cd pikslots
+bun install
+git checkout -b feature/short-description
+```
+
+  </Step>
+  <Step title="Make the change">
+
+Follow the structure that is already there. [Adding a feature](/docs/guides/adding-a-feature) walks through a typical change, and [Clean architecture](/docs/architecture/clean-architecture#where-to-put-new-code) says where each kind of code belongs.
+
+  </Step>
+  <Step title="Check it locally">
+
+```bash
+bun run format
+bun run lint
+bun run test
+```
+
+If you touched the API's behaviour, run the end-to-end tests too: `bun run test-e2e`. See [Testing](/docs/guides/testing).
+
+  </Step>
+  <Step title="Open a pull request against main">
+
+Say what the change does and why, and how you tested it. Screenshots help for anything visual.
+
+  </Step>
+</Steps>
+
+## What CI runs
+
+Every pull request to `main` runs three workflows. All must pass.
+
+| Workflow | Checks |
+| --- | --- |
+| CI | Formatting (`format-check`), lint, unit tests |
+| Backend E2E | The API's end-to-end tests against real PostgreSQL, Redis and S3 storage |
+| Frontend E2E | Playwright against a running API with seed data |
+
+A pre-commit hook (Husky) is installed by `bun install`.
+
+## Standards
+
+### Code
+
+- **TypeScript everywhere**, with strict mode on.
+- **Formatting is Prettier's job.** Run `bun run format`; don't format by hand.
+- **Use Bun.** The root `package.json` refuses npm, yarn and pnpm.
+- **Name files the way their neighbours are named.** See [Naming conventions](/docs/get-started/project-structure#naming-conventions).
+
+### Backend
+
+- Business rules go in `packages/domain`, with no framework imports.
+- Use cases return `Result`; they don't throw.
+- Every use case that touches tenant data compares the caller's business with the stored record.
+- New endpoints get a path in `packages/shared`, a DTO, and Swagger docs with a `summary`.
+- Schema changes are migrations. Never edit one that has been merged.
+
+### Frontend
+
+- Pages are thin; logic lives in `src/modules`.
+- API calls go in `src/modules/api/<resource>/`, using paths and types from `@pikslots/shared`.
+- Use design tokens (`bg-primary`), not raw colours.
+- Add a `data-testid` to elements a test needs to find.
+
+### Tests
+
+- A new rule or use case comes with tests, including a caller from another business.
+- A bug fix comes with a test that fails without the fix.
+
+## Commit messages
+
+The history uses [Conventional Commits](https://www.conventionalcommits.org) with the package as the scope:
+
+```txt
+feat(api): add waitlist settings to businesses
+fix(ui): keep the selected day when slots reload
+docs: explain the session cookie
+```
+
+## Reporting a bug
+
+Open an issue on [GitHub](https://github.com/AfaqJaved/pikslots/issues) with:
+
+- What you did, what you expected, and what happened
+- The API's log output, if there is any
+- Your Bun version and operating system
+
+For a security problem, please contact the maintainers privately rather than opening a public issue.
+
+## Improving these docs
+
+The docs live in the same repository, in `packages/docs`. Each page has an **Edit on GitHub** link. [Writing docs](/docs/guides/writing-docs) explains the format and the components, and [Translating the docs](/docs/guides/translating-the-docs) explains how to add a language.

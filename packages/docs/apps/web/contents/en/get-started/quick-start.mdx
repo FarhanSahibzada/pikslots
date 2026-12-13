@@ -1,0 +1,124 @@
+---
+title: Quick start
+description: Run the API, the dashboard and a demo business on your machine.
+---
+
+You need two things installed:
+
+| Tool | Version | Used for |
+| --- | --- | --- |
+| [Bun](https://bun.sh) | 1.3.x | Package manager, script runner, and the runtime for migrations |
+| [Docker](https://www.docker.com) | Any recent version, with Compose v2 | PostgreSQL, Redis, Mailpit and RustFS |
+
+<Steps>
+  <Step title="Clone and install">
+
+```bash
+git clone https://github.com/AfaqJaved/pikslots.git
+cd pikslots
+bun install
+```
+
+One install at the root covers every package in the workspace.
+
+  </Step>
+  <Step title="Create your environment file">
+
+```bash
+cp .env.example .env
+```
+
+The defaults work with the Docker services below. The API validates the file when it starts and tells you exactly which variable is missing or malformed. [Configuration](/docs/get-started/configuration) describes every variable.
+
+  </Step>
+  <Step title="Start the infrastructure">
+
+```bash
+bun run docker:up
+```
+
+This starts PostgreSQL, Redis and Mailpit. Image uploads also need an S3-compatible store; start RustFS if you want them:
+
+```bash
+docker compose -f docker/rustfs.yml up -d
+```
+
+| Service | Port | Notes |
+| --- | --- | --- |
+| PostgreSQL 18 | `5432` | Database `pikslots`, user and password `postgres` |
+| Redis 8 | `6379` | Password `password` |
+| RedisInsight | `5540` | A GUI for Redis |
+| Mailpit | `1025` (SMTP), `8025` (inbox) | Catches every email the API sends |
+| RustFS | `9000`, `9001` | Only when started; keys `rustfsadmin` / `rustfsadmin` |
+
+<Callout type="warning" title="No object storage?">
+Set `S3_ENABLED=false` in `.env` if you don't start RustFS. The API then skips S3 at startup, and everything except image upload works.
+</Callout>
+
+  </Step>
+  <Step title="Start everything">
+
+```bash
+bun run dev
+```
+
+Nx builds the shared packages, then starts every package in watch mode. The API applies pending database migrations each time it boots, so there is no separate migration step.
+
+  </Step>
+  <Step title="Create the first account">
+
+Open [http://localhost:5173](http://localhost:5173). On a fresh database the login screen sends you to **onboarding**, where you create the platform owner and the first business.
+
+Prefer ready-made data? Load the seed instead. It creates a platform owner, a demo business and one user for each role:
+
+```bash
+docker exec -i pikslots_postgres psql -U postgres -d pikslots \
+  < packages/api/src/shared/database/seeders/01-seed.platform.owner.sql
+```
+
+| Username | Password | Role |
+| --- | --- | --- |
+| `afaqjaved` | `admin12345` | Platform Owner |
+| `businessowner` | `admin12345` | Business Owner |
+| `admin` | `admin12345` | Admin |
+| `enhanced` | `admin12345` | Enhanced |
+| `standard` | `admin12345` | Standard |
+
+  </Step>
+</Steps>
+
+## What's running
+
+| What | URL |
+| --- | --- |
+| Dashboard | [http://localhost:5173](http://localhost:5173) |
+| A business's booking page | `http://{slug}.localhost:5173`, for the seed: [http://afaqs-demo-business.localhost:5173](http://afaqs-demo-business.localhost:5173) |
+| API | [http://localhost:3000](http://localhost:3000) |
+| API docs (Swagger UI) | [http://localhost:3000/api](http://localhost:3000/api) |
+| Mailpit inbox | [http://localhost:8025](http://localhost:8025) |
+| Marketing site | [http://localhost:4321](http://localhost:4321) |
+| These docs | [http://localhost:3000](http://localhost:3000) by default, so start them on another port: see [Commands](/docs/get-started/commands#docs-and-marketing-site) |
+
+<Callout title="One frontend, two faces">
+The same frontend serves the dashboard and the booking pages, and it decides which to show from the hostname. `localhost` is the dashboard and `anything.localhost` is that business's booking page. Browsers resolve `*.localhost` to your machine without any setup. [Multi-tenancy](/docs/architecture/multi-tenancy) explains the mechanism.
+</Callout>
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+| --- | --- |
+| The API exits with `Invalid environment variables` | A variable in `.env` is missing or has the wrong type. The message names it. |
+| `ECONNREFUSED` to port 6379 or 5432 on startup | Docker services aren't up. Run `bun run docker:up` and check `docker ps`. |
+| Redis `NOAUTH` or `WRONGPASS` | `REDIS_PASSWORD` in `.env` doesn't match the container's (`password`). |
+| The API hangs or fails at `S3` on boot | `S3_ENABLED=true` but RustFS isn't running or the `S3_*` values are empty. Start RustFS or set `S3_ENABLED=false`. |
+| Login succeeds but every request returns 401 | The browser isn't sending the session cookie. The origin you opened must be listed in `CORS_ORIGINS`. |
+| An invite or OTP email never arrives | It did: look in Mailpit at port 8025. Also check `MAIL_HOST=localhost` and `MAIL_PORT=1025`. |
+| Port 3000 or 5173 is in use | Change `PORT` in `.env`, or stop the other process. |
+| `bun install` fails after switching branches | Delete `node_modules` and run `bun install` again. |
+
+## Next steps
+
+<Cards>
+  <Card title="Project structure" href="/docs/get-started/project-structure" icon="folder">What each package and folder is for.</Card>
+  <Card title="Architecture overview" href="/docs/architecture/overview" icon="layers">How the pieces fit together.</Card>
+</Cards>

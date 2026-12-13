@@ -1,0 +1,198 @@
+---
+title: Use cases and results
+description: How an operation is written, how errors travel as values, and how they become HTTP responses.
+---
+
+A use case is one thing the system can do: register a booking, suspend a member, update business hours. It has an interface in the domain and an implementation in the API.
+
+## Result
+
+Nothing in the domain or the application layer throws to signal a failure. Functions return a `Result`:
+
+```ts title="packages/domain/src/shared/result.ts"
+export type Result<T, E = ErrorShape> = { ok: true; value: T } | { ok: false; error: E };
+
+export const ok = <T>(value: T): Result<T, never> => ({ ok: true, value });
+export const err = <E>(error: E): Result<never, E> => ({ ok: false, error });
+```
+
+The caller has to look at `ok` before it can touch `value`, and TypeScript narrows the type for you:
+
+```ts
+const found = await this.bookingRepository.findById(id);
+if (!found.ok) return err(found.error);   // pass the failure up unchanged
+if (!found.value) return err(NOT_FOUND);  // found nothing
+
+const booking = found.value;              // Booking
+```
+
+## Errors
+
+Every error is a plain object with at least three fields:
+
+```ts title="packages/domain/src/shared/error.shape.ts"
+export interface ErrorShape {
+  readonly kind: string;      // machine-readable discriminant
+  readonly message: string;   // for logs and for the client
+  readonly timestamp: Date;
+}
+```
+
+The domain defines five general kinds, and each feature adds its own specific ones.
+
+| Kind | Type | Produced by | Means |
+| --- | --- | --- | --- |
+| `infrastructure` | `InfrastructureError` | Repositories, services | The database, network or disk failed. Carries the original `cause` for logging. |
+| `not_found` | `NotFoundError` | Repositories | A lookup returned nothing |
+| `conflict` | `ConflictError` | Repositories | Valid input collides with existing state |
+| `validation` | `ValidationError` | Entities | A domain invariant was broken |
+| `unauthorized` | `UnauthorizedError` | Use cases | The caller may not do this |
+
+Feature-specific errors follow the same shape with a more precise `kind` and extra fields, for example `booking_conflict` (with `startTime` and `endTime`), `service_not_found`, `user_suspended` (with the reason), `invalid_otp`.
+
+<Callout title="Not found, or not allowed?">
+When revealing that a record exists would itself be a leak, return `unauthorized` rather than `not_found`. Sign-in does this: an unknown user and a wrong password produce the same error.
+</Callout>
+
+## Writing a use case
+
+<Steps>
+  <Step title="Describe it in the domain">
+
+An interface listing every possible error, and a token. Operations with more than one input take a command object, such as `RegisterBookingCommand`.
+
+```ts title="packages/domain/src/service/usecases/delete.service.usecase.ts"
+export const IDeleteServiceUseCase = Symbol('IDeleteServiceUseCase');
+
+export interface DeleteServiceUseCase {
+  execute(
+    id: string,
+  ): Promise<Result<void, ServiceNotFoundError | UnauthorizedError | InfrastructureError>>;
+}
+```
+
+Export it from the feature's `usecases/index.ts`.
+
+  </Step>
+  <Step title="Implement it in the API">
+
+The body almost always has the same beats: **load, authorise, change, save**.
+
+```ts title="packages/api/src/modules/service/usecases/delete.service.usecase.impl.ts"
+@Injectable()
+export class DeleteServiceUseCaseImpl implements DeleteServiceUseCase {
+  constructor(
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
+    private readonly securityContext: SecurityContext,
+  ) {}
+
+  async execute(id: string) {
+    // Load
+    const serviceFound = await this.serviceRepository.findById(id);
+    if (!serviceFound.ok) return err(serviceFound.error);
+    if (!serviceFound.value) return err(SERVICE_NOT_FOUND_ERROR);
+
+    // Authorise, against the stored record
+    const isPartOfSameBusiness = this.securityContext.businessId === serviceFound.value.businessId;
+    if (!Service.canDeleteService(this.securityContext.role, isPartOfSameBusiness))
+      return err(UNAUTHORIZED_ERROR);
+
+    // Change and save
+    const deleteServiceResult = await this.serviceRepository.delete(id);
+    if (!deleteServiceResult.ok) return err(deleteServiceResult.error);
+
+    return ok(deleteServiceResult.value);
+  }
+}
+```
+
+An update has one more beat between authorising and saving: call a method on the entity, which returns a new instance, and pass that to `repository.update(...)`.
+
+  </Step>
+  <Step title="Register it">
+
+Add it to the module's provider array and to its factory.
+
+```ts
+// usecases/index.ts
+{ useClass: DeleteServiceUseCaseImpl, provide: IDeleteServiceUseCase },
+
+// factory/service.usecases.factory.ts
+@Inject(IDeleteServiceUseCase)
+public readonly deleteServiceUseCase: DeleteServiceUseCase;
+```
+
+  </Step>
+  <Step title="Call it from the controller">
+
+```ts
+const result = await this.factory.deleteServiceUseCase.execute(serviceId);
+
+if (!result.ok) {
+  const errorResponse = mapServiceError(result.error);
+  res.status(errorResponse.statusCode);
+  return errorResponse;
+}
+
+return new PikslotsBaseResponse({ message: 'success' }, HttpStatus.OK);
+```
+
+  </Step>
+</Steps>
+
+## From error to HTTP
+
+Each module has one file that turns error kinds into responses. It is a `Record` keyed by `kind`, so adding a new error to a use case's signature without mapping it is a compile error.
+
+```ts title="packages/api/src/modules/booking/errors/booking.errors.map.ts"
+const bookingErrorMap: Record<BookingError['kind'], (error: BookingError) => PikslotsBaseErrorResponse> = {
+  booking_not_found: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  booking_conflict: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  unauthorized: (error) => new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  infrastructure: () =>
+    new PikslotsBaseErrorResponse('Something went wrong. Please try again later.', HttpStatus.INTERNAL_SERVER_ERROR),
+};
+```
+
+| Error kind | Status |
+| --- | --- |
+| `validation`, `invalid_otp`, and similar | 400 |
+| `unauthorized` | 401 |
+| `*_not_found` | 404 |
+| `*_already_exists`, `*_conflict` | 409 |
+| `infrastructure` | 500, always with a generic message |
+
+An infrastructure error's `cause` and real message are for logs. They are never sent to the client.
+
+## Entities
+
+Entities are immutable. A method that changes something returns a new instance and stamps the audit fields:
+
+```ts
+updateGeneral(value: { language: string; updatedBy: string }): Business {
+  return new Business({
+    ...this.props,
+    locationDetails: { ...this.props.locationDetails, language: value.language },
+    updatedAt: new Date(),
+    updatedBy: value.updatedBy,
+  });
+}
+```
+
+Two static constructors cover the two ways an entity comes into being:
+
+| Method | Use it when | Does |
+| --- | --- | --- |
+| `Entity.create(input)` | Something new is being made | Applies defaults and invariants, sets `createdAt` |
+| `Entity.reconstitute(props)` | Loading from the database | Trusts the data and rebuilds the instance |
+
+## Rules of thumb
+
+- **One use case, one operation.** If you're adding a second public method, it's a second use case.
+- **No HTTP types.** A use case never sees `Request`, `Response` or a DTO class; it receives a plain command.
+- **Authorise before you write.** The check comes right after loading, and uses the loaded record.
+- **`save` inserts, `update` updates.** Repositories keep them separate; calling `save` for an existing row fails on the primary key.
+- **Side effects go last.** Queue jobs and send emails after the write has succeeded.
+- **Return the first failure as is.** Don't wrap or rename errors on the way up.
+- **Tests sit next to the code** as `*.usecase.impl.test.ts` and use the repository fakes. See [Testing](/docs/guides/testing).

@@ -1,0 +1,174 @@
+---
+title: Translating the docs
+description: How the site handles languages, and the steps to add Russian or any other language.
+---
+
+The docs are built to be translated. Every URL starts with a language code (`/en/docs/…`), every piece of interface text comes from a dictionary, and a language can be switched on before a single page is translated: pages without a translation show the English text with a notice.
+
+The site ships in English. Russian is the planned second language, matching the marketing site, and is the example used below.
+
+## How it works
+
+<Diagram title="Where each kind of text lives">
+  <Tiers>
+    <Tier label="Pages" meta="long text" tone="brand" columns="2">
+      <Node title="contents/en/" meta="the source of truth" icon="file">Decides which pages exist and their order.</Node>
+      <Node title="contents/ru/" meta="same file names" icon="languages">Supplies the translated text and titles.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="a missing page falls back to English" dir="up" />
+    </Wires>
+    <Tier label="Interface" meta="short text" columns="2">
+      <Node title="dictionaries/en.json" meta="search, buttons, home page" icon="braces">Complete.</Node>
+      <Node title="dictionaries/ru.json" meta="same keys" icon="braces">A missing key falls back to English.</Node>
+    </Tier>
+  </Tiers>
+</Diagram>
+
+| Kind of text | Where | Fallback |
+| --- | --- | --- |
+| Page content | `contents/<language>/**/*.mdx` | The English page, with a "not translated yet" notice and a link to help |
+| Sidebar titles | `contents/<language>/**/_meta.json` | The English title |
+| Interface text: search, buttons, the home page, the 404 page | `dictionaries/<language>.json` | The English string for that key |
+| Diagram labels | Inside the page's MDX | Translated with the page |
+| API reference | `contents/openapi/pikslots.json` | English only: it is generated from the API |
+
+The English tree decides which pages exist and in what order. A translation never needs its own structure, so it can't get out of sync: a page added in English appears in every language's sidebar at once.
+
+## Adding a language
+
+<Steps>
+  <Step title="Register it">
+
+```ts title="lib/i18n.ts"
+export const locales = ["en", "ru"] as const
+
+export const localeNames: Record<Locale, string> = {
+  en: "English",
+  ru: "Русский",
+}
+```
+
+The language switcher appears in the sidebar and the header as soon as there are two languages.
+
+  </Step>
+  <Step title="Translate the dictionary">
+
+Copy `dictionaries/en.json` to `dictionaries/ru.json`, translate the values, and register it:
+
+```ts title="lib/dictionary.ts"
+import en from "@/dictionaries/en.json"
+import ru from "@/dictionaries/ru.json"
+
+const dictionaries: Record<Locale, DeepPartial<Dictionary>> = {
+  en,
+  ru,
+}
+```
+
+Keep the keys and the `{placeholders}` exactly as they are. You can translate part of the file and leave the rest out.
+
+  </Step>
+  <Step title="Create the content folder">
+
+```bash
+mkdir -p contents/ru
+cp contents/en/_meta.json contents/ru/_meta.json
+```
+
+Translate the `title` values in `_meta.json`; leave every `slug` unchanged. At this point `/ru/docs` works: the interface is Russian and every page shows the English text with a notice.
+
+  </Step>
+  <Step title="Translate pages, one at a time">
+
+Copy a page to the same path under `contents/ru/` and translate it. As soon as the file exists, that page is served in Russian.
+
+```bash
+mkdir -p contents/ru/get-started
+cp contents/en/get-started/quick-start.mdx contents/ru/get-started/quick-start.mdx
+cp contents/en/get-started/_meta.json contents/ru/get-started/_meta.json
+```
+
+  </Step>
+</Steps>
+
+## What to translate in a page
+
+| Translate | Leave as is |
+| --- | --- |
+| `title` and `description` in the frontmatter | The frontmatter keys |
+| Paragraphs, headings, list items, table cells | File names, slugs and URLs |
+| The text inside components: `<Callout title="…">`, a `<Node>`'s `title` and description, a `<Message>`'s `label` | Component and prop names; `id`, `from`, `to`, `icon`, `tone`, `kind`, `columns` |
+| Comments in code, where they help | Code, commands, identifiers, paths, environment variable names |
+| | Role names (`Platform Owner`, `Business Owner`, …): they are values in the API |
+
+Links stay exactly as written. They have no language code, and the site adds the reader's language:
+
+```md
+См. [Мультитенантность](/docs/architecture/multi-tenancy).
+```
+
+Diagrams need no special handling, because their text is in the page:
+
+```md
+<Message from="ui" to="api" label="Учётные данные и сведения об устройстве" />
+```
+
+`PackageGraph` and `Erd` have built-in English captions. Pass translated ones as props:
+
+```md
+<Erd
+  identity="Идентификация и арендаторы"
+  catalog="Каталог"
+  scheduling="Расписание"
+  crm="Клиенты"
+  activity="Активность"
+  note="Стрелка ведёт от таблицы с внешним ключом к таблице, на которую он ссылается."
+/>
+```
+
+## Headings and anchors
+
+Heading anchors are generated from the heading's text, so a translated heading has a different anchor. Links to a section of another page (`/docs/backend/database#changing-the-schema`) point at the English anchor and will land at the top of a translated page instead of the section. When you translate a page, check the links that point into it from pages already translated.
+
+## Fonts
+
+The body font (Inter) and the code font (Fira Code) are loaded with their Cyrillic subsets. The heading font, Bricolage Grotesque, has no Cyrillic letters, so `app/site.css` sets Russian headings in Inter:
+
+```css
+html:lang(ru) {
+  --font-display: var(--font-sans);
+}
+```
+
+For a language in another script, add its subset to the font definitions in `app/[lang]/layout.tsx` and a similar rule if the heading font doesn't cover it.
+
+## How readers reach a language
+
+- Every URL carries its language: `/en/docs/…`, `/ru/docs/…`.
+- A URL without one, such as `/` or an old `/docs/…` link, is redirected by `proxy.ts`. It uses the reader's saved choice if they've used the switcher, then the browser's `Accept-Language`, then English.
+- The switcher links to the same page in the other language and remembers the choice in a cookie.
+- Each page declares its alternates (`hreflang`), so search engines show the right version.
+- Search is per language: it indexes the translated titles and headings where they exist.
+- `llms.txt` and `llms-full.txt` are English only.
+
+## Keeping translations current
+
+When an English page changes, its translations don't change with it. Two habits keep them honest:
+
+- In a pull request that changes an English page, note which translations are now behind.
+- To see what changed in the English source since a translation was last touched:
+
+```bash
+git log -1 --format=%H -- contents/ru/get-started/quick-start.mdx
+git diff <that commit> HEAD -- contents/en/get-started/quick-start.mdx
+```
+
+## Checking a translation
+
+```bash
+bunx nx run docs:dev -- -p 3001     # open http://localhost:3001/ru/docs
+bunx nx run docs:build              # builds every page in every language
+```
+
+Before opening a pull request, look at the page in both themes, and check that diagrams still fit: Russian text is often longer than English, so shorten a label rather than letting it wrap badly.

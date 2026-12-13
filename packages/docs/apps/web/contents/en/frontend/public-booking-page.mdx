@@ -1,0 +1,144 @@
+---
+title: Public booking page
+description: The customer-facing booking flow, how it is themed per business, and which endpoints it uses.
+---
+
+The public booking page is what a business's customers see at `<slug>.<root>`. It lives in `src/modules/public-booking` and needs no sign-in: every endpoint it calls is public.
+
+## Loading the page
+
+One request fetches everything needed to render the page:
+
+<Endpoint method="GET" path="/public-booking-page/:businessSlug/booking-details">Public</Endpoint>
+
+```ts title="Response data"
+{
+  business: {
+    id, name, slug, about,
+    brandDetail, brandApperanceDetails,       // logo, banner, colour, button shape, theme, gallery
+    locationDetails,                          // address, currency, timeZone
+    bookingPolicies, bookingSetup,            // rules and which sections are shown
+    bookingContactFields, bookingCustomization, bookingLabelOverrides,
+    businessHours, businessLinks, contactDetails
+  },
+  services: {
+    groups: [{ id, name, services: Service[] }],
+    services: Service[]                       // not in any group
+  },
+  teamMembers: [{ id, username, name, avatarUrl, role, serviceIds }]
+}
+```
+
+Services hidden from the booking page are left out, groups with nothing visible are dropped, and image keys arrive as ready-to-use URLs. `serviceIds` says which services each team member performs.
+
+The page shows tabs for services, team, gallery and reviews according to the business's `bookingSetup` switches, plus a sidebar with hours, contact details and links.
+
+## The booking flow
+
+`booking-flow/booking-flow-state.svelte.ts` holds the flow's state: the current step, the selections so far, and a history stack for the Back button.
+
+<Diagram title="Steps of a booking" caption="A customer can start from a service or from a team member. Both paths meet at the date and time step.">
+  <Flow columns="5">
+    <FlowStep title="Choose a service" meta="service · member-service" tone="brand">Or start from a team member and pick one of their services.</FlowStep>
+    <FlowStep title="Choose a team member" meta="team-member" tone="brand">Skipped when the business turns team selection off or has one member.</FlowStep>
+    <FlowStep title="Pick a date and time" meta="datetime" tone="amber">Enabled days come from available dates, times from free slots.</FlowStep>
+    <FlowStep title="Enter contact details" meta="contact" tone="amber">The fields the business configured, validated with Zod.</FlowStep>
+    <FlowStep title="Confirmation" meta="confirmation" tone="green">The booking reference, and optionally "book another".</FlowStep>
+  </Flow>
+</Diagram>
+
+| Entry point | When |
+| --- | --- |
+| `startWithService(service)` | The customer clicked a service |
+| `startWithTeamMember(member)` | The customer clicked a team member, or opened `/<username>` |
+| `startBlank()` | The customer clicked a general "Book" button |
+
+`resolve-team-step.ts` decides whether the team step appears. It is skipped when `bookingSetup.skipTeamSelection` is on or there is at most one eligible member, and in that case a member is chosen automatically. "Any available" picks one of the eligible members at random.
+
+### Team member links
+
+`<slug>.<root>/<username>` opens the flow already scoped to one team member, which is the link staff share with their own clients. The URL is the source of truth: the page looks the username up in `teamMembers` and shows a not-found state if there is no match.
+
+## Date and time
+
+The date step makes two calls. Both take the **business's** time zone.
+
+| Call | Purpose |
+| --- | --- |
+| `POST /users/available-dates/:userId` with `{ businessId, serviceId, businessTimezone }` | Which days to enable in the calendar |
+| `GET /users/free-slots/:userId` with `businessId`, `date`, `durationInMins`, `bufferTimeInMins`, `businessTimezone` | The times for the selected day |
+
+A day is disabled when it isn't in the returned dates or when the business is closed on that weekday. While the slots for a newly selected day load, the previous day's slots stay on screen (`placeholderData`).
+
+<Callout title="Whose time zone?">
+Times are displayed in the business's time zone, with a visible label: "Times shown in Asia/Karachi". An appointment happens at the business's location, so this is the zone that matters to the customer, and it avoids two people looking at the same slot and seeing different times. See [Availability and time zones](/docs/architecture/availability).
+</Callout>
+
+Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12- or 24-hour format.
+
+## Submitting
+
+<Endpoint method="POST" path="/public-booking/register">Public</Endpoint>
+
+```json
+{
+  "businessId": "0197a3c2-…",
+  "serviceId": "0197a3c5-…",
+  "userId": "0197a3c9-…",
+  "bookingDate": "2026-06-26",
+  "bookingStartTime": "2026-06-26T04:00:00.000Z",
+  "bookingEndTime": "2026-06-26T05:00:00.000Z",
+  "contact": {
+    "firstName": "Sara",
+    "lastName": "Khan",
+    "email": "sara@example.com",
+    "phone": "+923001234567",
+    "customFields": { "How did you hear about us?": "Instagram" }
+  },
+  "termsAccepted": true
+}
+```
+
+The API finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+
+```json
+{ "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }
+```
+
+A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+
+## Branding
+
+Each business styles its own page. `booking-theme-wrapper.svelte` wraps the whole page and sets CSS variables on its root element, so the theme applies to the booking page only and never leaks into the dashboard.
+
+| Business setting | Becomes |
+| --- | --- |
+| `brandColor` | `--brand`, and `--brand-foreground` as black or white, whichever reads better against it |
+| `brandButtonShape` | `--brand-radius`: `pill` → fully round, `rounded` → 12px, otherwise square |
+| `theme` | The light or dark token set; `system` follows the visitor's device |
+
+Components use them through Tailwind's variable syntax:
+
+```html
+<button class="bg-(--brand) text-(--brand-foreground) rounded-(--brand-radius)">Book now</button>
+```
+
+The booking page's theme is independent of the dashboard's `themeStore`.
+
+## What the business controls
+
+Most of the page's behaviour is data, set in **Settings → Booking preferences**:
+
+| Setting group | Controls |
+| --- | --- |
+| `bookingSetup` | Which sections appear (services, team, about, classes), whether team selection is skipped, whether Pikslots branding is shown |
+| `bookingContactFields` | Which of name, email, phone and address are asked for and required, plus custom fields |
+| `bookingCustomization` | 12- or 24-hour time, week start, whether prices, durations and business hours are shown, the "book another" button |
+| `bookingLabelOverrides` | The words for "service", "class", "team member" and address parts; terms and conditions; a redirect link |
+| `bookingPolicies` | Schedule window, lead time, cancellation policy, and the policy text shown in a dialog |
+
+Not every stored setting is acted on yet. [Known limitations](/docs/reference/known-limitations) lists the ones that are saved but have no effect.
+
+## Trying it locally
+
+With the seed data loaded, open [http://afaqs-demo-business.localhost:5173](http://afaqs-demo-business.localhost:5173). Share links for a business and its members are generated by `bookingPageUrl(slug)` and `teamMemberBookingPageUrl(slug, username)` in `utils/tenant-host.ts`, and appear in the dashboard under Services and in each member's profile.

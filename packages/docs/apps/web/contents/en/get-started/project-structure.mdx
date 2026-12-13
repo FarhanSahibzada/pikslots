@@ -1,0 +1,132 @@
+---
+title: Project structure
+description: What each package and top-level folder is for.
+---
+
+Pikslots is one repository with several packages, managed by [Nx](https://nx.dev) on top of Bun workspaces.
+
+```txt
+pikslots/
+├── packages/
+│   ├── api/          NestJS REST API, queue workers, websocket gateway
+│   ├── ui/           SvelteKit app: the dashboard and the public booking pages
+│   ├── domain/       Entities, use-case and repository interfaces, permission rules
+│   ├── shared/       Endpoint paths and request/response types used by api and ui
+│   ├── datetime/     Time zone helpers built on Luxon
+│   ├── site/         The marketing site (Astro)
+│   └── docs/         This documentation site (Next.js)
+├── docker/           Compose files for local infrastructure
+├── deployment/       Compose files that build and run the images
+├── .github/          CI workflows
+├── .env.example      Template for the single root .env
+└── nx.json           Task defaults: what depends on what, what is cached
+```
+
+## The packages
+
+<Diagram title="Package dependencies" caption="An arrow means “imports from”. The domain package imports nothing from the workspace.">
+  <PackageGraph />
+</Diagram>
+
+| Package | npm name | Depends on | Role |
+| --- | --- | --- | --- |
+| `packages/domain` | `@pikslots/domain` | nothing | The business rules. No NestJS, no SQL, no HTTP. |
+| `packages/shared` | `@pikslots/shared` | nothing | The contract between API and UI: endpoint path constants and TypeScript types. |
+| `packages/datetime` | `@pikslots/datetime` | Luxon | Conversions between local working hours and UTC. |
+| `packages/api` | `@pikslots/api` | domain, shared, datetime | Implements the domain's interfaces with NestJS, Kysely, BullMQ and Socket.IO. |
+| `packages/ui` | `ui` | shared, datetime | The single-page app. It never imports the domain. |
+| `packages/site` | `site` | nothing | Static marketing site in English and Russian. |
+| `packages/docs` | `docs` | its own vendored packages | These docs. See [Writing docs](/docs/guides/writing-docs). |
+
+The three library packages (`domain`, `shared`, `datetime`) are built with `tsup` into `dist/` and consumed from there. Nx builds them before anything that depends on them, which is why `bun run dev` works from a clean checkout.
+
+## Inside the API
+
+```txt
+packages/api/src/
+├── main.ts                     Bootstrap: validation pipe, CORS, cookies, websockets, Swagger
+├── pikslots.app.module.ts      Root module; applies the session middleware to every route
+├── health.controller.ts
+├── modules/                    One folder per feature
+│   ├── user/                   Sign-in, profile, team, invitations, password reset, availability
+│   ├── session/
+│   ├── business/               Tenants and all of their settings
+│   ├── onboarding/
+│   ├── service/  service-group/  service-group-assignment/  service-user-assignment/
+│   ├── class/    class-group/    class-group-assignment/
+│   ├── customer/
+│   ├── booking/                Includes the queue worker and the reminder cron
+│   ├── public-booking-page/
+│   ├── break/  timeoff/
+│   ├── notification/
+│   └── audit-log/
+└── shared/                     Infrastructure every module uses
+    ├── config/                 Environment validation
+    ├── database/               Kysely setup, table types, migrations, seeders
+    ├── security/               Session middleware, roles guard, hashing, invite JWT
+    ├── cache/                  Redis cache: sessions, one-time codes, reset tokens
+    ├── queue/                  BullMQ queues and job types
+    ├── realtime/               Socket.IO gateway and notification dispatch
+    ├── email/                  Mailer and Handlebars templates
+    ├── s3/                     Presigned uploads
+    ├── decorators/validations/ Reusable class-validator decorators
+    └── types/                  The response envelopes
+```
+
+Every feature module has the same internal layout. [Backend overview](/docs/backend/overview) walks through it.
+
+## Inside the domain
+
+```txt
+packages/domain/src/
+├── shared/                     Result<T, E>, the base error types, WeekDay, audit fields
+└── <feature>/                  user, business, booking, service, customer, ...
+    ├── <feature>.entity.ts     State, behaviour and static permission rules
+    ├── value-objects/          Structured values an entity is made of
+    ├── errors/                 Feature-specific error types
+    ├── repository/             The repository interface and its injection token
+    ├── usecases/               One interface and one command type per operation
+    └── events/                 Payloads of queued jobs
+```
+
+## Inside the UI
+
+```txt
+packages/ui/src/
+├── routes/                     SvelteKit pages; thin wrappers around modules
+│   ├── +layout.svelte          Query client, theme, session bootstrap, websocket
+│   ├── [[username]]/           Hostname switch: booking page, dashboard or login
+│   ├── login/  forgot-password/  user-invite/  onboarding/
+│   └── home/                   The dashboard and all settings pages
+├── modules/
+│   ├── api/                    One folder per resource: queries, mutations, models
+│   ├── core/store/             Rune stores: auth, business, notifications, theme
+│   ├── public-booking/         The customer-facing booking flow
+│   ├── bookings/  services/  customers/  notifications/
+│   ├── settings/               Brand, booking preferences, team, notifications, profile
+│   └── home/                   Dashboard shell, sidebar, navigation menu
+├── lib/
+│   ├── components/ui/          shadcn-svelte components
+│   ├── http/axios.ts           The API client
+│   └── realtime/               Socket.IO client and notification sounds
+└── utils/                      Tenant host parsing, role guard, formatting
+```
+
+## Naming conventions
+
+File names are lowercase words separated by dots, and they say what the file is:
+
+| Pattern | Example |
+| --- | --- |
+| `<feature>.entity.ts` | `booking.entity.ts` |
+| `<verb>.<thing>.usecase.ts` (interface, domain) | `register.booking.usecase.ts` |
+| `<verb>.<thing>.usecase.impl.ts` (implementation, API) | `register.booking.usecase.impl.ts` |
+| `<feature>.repository.impl.ts` and `.fake.impl.ts` | `booking.repository.impl.ts` |
+| `<verb>.<thing>.dto.ts` | `register.booking.dto.ts` |
+| `<feature>.errors.map.ts` | `booking.errors.map.ts` |
+| `<name>.test.ts` next to the code | `user.entity.test.ts` |
+| `get.<thing>.query.ts`, `<verb>.<thing>.mutation.ts` (UI) | `update.business.general.mutation.ts` |
+
+<Callout title="Spellings you'll meet in the code">
+A few names are misspelled in the source and are kept that way so references stay consistent: the `factroy/` folder in the business module, `brandApperanceDetails` and `gallaryPhotosUrls` on the business entity, `SessionVerifcationMiddleware`, and the `utlis/` folder in the UI stores. Search for the spelling as written.
+</Callout>

@@ -1,0 +1,258 @@
+/*
+ * Pikslots docs theme.
+ *
+ * The values mirror the product UI (packages/ui/src/routes/layout.css) and the
+ * marketing site (packages/site/src/styles/global.css): indigo primary, amber
+ * accent, purple-tinted neutrals and square corners. Fonts are set in
+ * app/[lang]/layout.tsx.
+ */
+
+:root {
+  --radius: 0rem;
+
+  /* Brand scale (same steps as the marketing site). */
+  --brand-50: oklch(0.962 0.018 272.314);
+  --brand-100: oklch(0.93 0.034 272.788);
+  --brand-200: oklch(0.87 0.065 274.039);
+  --brand-300: oklch(0.785 0.115 274.713);
+  --brand-400: oklch(0.673 0.182 276.935);
+  --brand-500: oklch(0.585 0.233 277.117);
+  --brand-600: oklch(0.511 0.262 276.966);
+  --brand-700: oklch(0.457 0.24 277.023);
+  --brand-800: oklch(0.398 0.195 277.366);
+  --brand-900: oklch(0.359 0.144 278.697);
+  --brand-950: oklch(0.257 0.09 281.288);
+  --amber: oklch(0.828 0.189 84.429);
+  --amber-strong: oklch(0.769 0.188 70.08);
+  --night: oklch(0.145 0.008 326);
+
+  /* Semantic colours: these change between light and dark. */
+  --brand: var(--brand-700); /* links, icons, active items on the page surface */
+  --brand-strong: var(--brand-800);
+  --brand-soft: var(--brand-50); /* tinted chips and panels */
+  --brand-line: var(--brand-200);
+  --canvas: oklch(0.982 0.003 300); /* sidebar and diagram surfaces */
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0.008 326);
+  --card: oklch(0.982 0.003 300);
+  --card-foreground: oklch(0.145 0.008 326);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0.008 326);
+  --primary: var(--brand-700);
+  --primary-foreground: oklch(0.985 0.008 272);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.96 0.003 325.6);
+  --muted-foreground: oklch(0.47 0.03 322.5);
+  --accent: oklch(0.96 0.003 325.6);
+  --accent-foreground: oklch(0.212 0.019 322.12);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0.005 325.62);
+  --input: oklch(0.922 0.005 325.62);
+  --ring: var(--brand-400);
+
+  --aria-code-background: oklch(0.982 0.003 300);
+  --aria-accent: var(--brand);
+  --aria-required: oklch(0.6 0.17 30);
+  --aria-header-height: 0px;
+}
+
+.dark {
+  --brand: var(--brand-300);
+  --brand-strong: var(--brand-200);
+  --brand-soft: oklch(0.25 0.07 281);
+  --brand-line: oklch(0.36 0.11 279);
+  --canvas: oklch(0.172 0.01 325);
+
+  --background: oklch(0.145 0.008 326);
+  --foreground: oklch(0.97 0.002 325);
+  --card: oklch(0.185 0.012 324);
+  --card-foreground: oklch(0.97 0.002 325);
+  --popover: oklch(0.2 0.016 322);
+  --popover-foreground: oklch(0.97 0.002 325);
+  --primary: var(--brand-600);
+  --primary-foreground: oklch(0.985 0.008 272);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.225 0.016 322);
+  --muted-foreground: oklch(0.73 0.019 323.02);
+  --accent: oklch(0.245 0.02 321);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 11%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: var(--brand-500);
+
+  --aria-code-background: oklch(0.172 0.01 325);
+  --aria-required: oklch(0.78 0.11 35);
+}
+
+html {
+  scroll-padding-top: 5rem;
+  font-feature-settings: "cv11", "ss03"; /* Inter: single-storey a off, rounder digits */
+}
+
+/* Bricolage Grotesque has no Cyrillic letters, so Russian headings are set in Inter. */
+html:lang(ru) {
+  --font-display: var(--font-sans);
+}
+
+.font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand-400) 32%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Code everywhere uses the app's mono font. */
+code,
+kbd,
+samp,
+pre,
+.rehype-code-title {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-ligatures: none;
+}
+
+/* ── Page content ─────────────────────────────────────────────────────────── */
+
+[data-slot="docs-page-title"],
+.prose :where(h1, h2, h3, h4) {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.prose :where(h2) {
+  margin-top: 2.75em;
+  padding-top: 1.25em;
+  border-top: 1px solid var(--border);
+}
+.prose > :where(h2):first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Headings are wrapped in a link by rehype-autolink-headings: keep them looking like headings. */
+.prose :where(h1, h2, h3, h4, h5) > a {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+.prose :where(h2, h3, h4) > a:hover::after {
+  content: "#";
+  margin-left: 0.4em;
+  color: var(--brand);
+  font-family: var(--font-mono), monospace;
+  font-weight: 400;
+}
+
+.prose :where(a):not(:where(h1, h2, h3, h4, h5) > a, .not-prose *) {
+  color: var(--brand);
+  font-weight: 500;
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in oklab, var(--brand) 35%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.prose :where(a):not(:where(h1, h2, h3, h4, h5) > a, .not-prose *):hover {
+  text-decoration-color: var(--brand);
+}
+
+/* Inline code: a quiet tinted chip instead of backticks. */
+.prose :where(code):not(:where(pre *, .not-prose *)) {
+  padding: 0.15em 0.35em;
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  font-size: 0.84em;
+  font-weight: 500;
+}
+.prose :where(code):not(:where(pre *, .not-prose *))::before,
+.prose :where(code):not(:where(pre *, .not-prose *))::after {
+  content: none;
+}
+
+.prose :where(pre) {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--aria-code-background);
+  color: var(--foreground);
+}
+.rehype-code-title {
+  border-radius: 0 !important;
+  background: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+.prose :where(table) {
+  font-size: 0.875rem;
+}
+.prose :where(thead th) {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono), monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.prose :where(td) :where(code) {
+  white-space: nowrap;
+}
+
+.prose :where(blockquote) {
+  border-left: 2px solid var(--amber);
+  font-style: normal;
+  font-weight: 400;
+}
+.prose :where(blockquote p)::before,
+.prose :where(blockquote p)::after {
+  content: none;
+}
+
+/* ── Diagrams ─────────────────────────────────────────────────────────────── */
+
+/* A faint dot grid, like graph paper, behind every diagram. */
+.diagram-surface {
+  background-color: var(--canvas);
+  background-image: radial-gradient(color-mix(in oklab, var(--foreground) 11%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+}
+
+/* The brand backdrop on the home page hero: a grid of slots, a few of them "picked". */
+.slot-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklab, var(--brand) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklab, var(--brand) 9%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-position: right top;
+  mask-image: radial-gradient(ellipse 80% 70% at 70% 30%, black 20%, transparent 75%);
+}
+
+@keyframes slot-pulse {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.animate-slot-pulse {
+  animation: slot-pulse 4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-slot-pulse {
+    animation: none;
+    opacity: 0.7;
+  }
+}

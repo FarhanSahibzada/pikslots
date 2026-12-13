@@ -1,0 +1,137 @@
+---
+title: Validation and DTOs
+description: How request bodies are validated, and the decorators the project provides for it.
+---
+
+Input is validated once, at the edge, before a use case runs. Each endpoint has a DTO class decorated with [class-validator](https://github.com/typestack/class-validator) rules, and a global `ValidationPipe` applies them.
+
+## A DTO
+
+```ts title="packages/api/src/modules/business/dto/register.business.dto.ts"
+export class RegisterBusinessDto implements RegisterBusinessInput {
+  @ApiProperty({ example: 'joes-barbershop', minLength: 3, maxLength: 60 })
+  @PikSlotsSlugValidation()
+  slug: string;
+
+  @ApiProperty({ example: "Joe's Barbershop", maxLength: 100 })
+  @PikSlotsStringValidation(1, 100)
+  name: string;
+
+  @ApiProperty({ enum: INDUSTRIES })
+  @PikSlotsEnumValidation(INDUSTRIES)
+  industry: BusinessIndustry;
+
+  @ApiPropertyOptional({ example: 'America/New_York' })
+  @PikSlotsOptionalTimezoneValidation()
+  defaultTimeZone: string;
+}
+```
+
+Three things are happening on each property:
+
+- **`implements RegisterBusinessInput`** ties the class to the type in `@pikslots/shared` that the frontend sends. If the contract changes, the DTO stops compiling.
+- **`@ApiProperty`** feeds the OpenAPI document, and through it the [API reference](/reference).
+- **A `PikSlots*Validation` decorator** states the rule.
+
+## The shared decorators
+
+They live in `packages/api/src/shared/decorators/validations/` and are exported from its `index.ts`. Each bundles the class-validator decorators for one kind of value, so the same rule and the same error message are used everywhere.
+
+| Decorator | Accepts |
+| --- | --- |
+| `PikSlotsStringValidation(min, max)` | A required string within a length range |
+| `PikSlotsOptionalStringValidation(max)` | An optional string up to a length |
+| `PikSlotsAddressValidation()` | A street address |
+| `PikSlotsEmailValidation()` | An email address |
+| `PikSlotsPasswordValidation()` | A password that meets the policy |
+| `PikSlotsUsernameValidation()` | A username |
+| `PikSlotsSlugValidation()` | A URL slug: `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `PikSlotsPhoneValidation()` | A phone number |
+| `PikSlotsUrlValidation()`, `PikSlotsOptionalUrlValidation()` | A URL |
+| `PikSlotsUUIDValidation()`, `PikSlotsOptionalUUIDValidation()` | A UUID |
+| `PikSlotsEnumValidation(values)` | One of a list of allowed values |
+| `PikSlotsTimezoneValidation()`, `PikSlotsOptionalTimezoneValidation()` | An IANA time zone name |
+| `PikSlotsWeekDayValidation()`, `PikSlotsOptionalWeekDayValidation()` | `monday` … `sunday` |
+| `PikSlotsTimeValidation()`, `PikSlotsOptionalTimeValidation()` | A time of day as `HH:mm` |
+| `PikSlotsOptionalISOCurrencyValidation()` | A currency code |
+| `PikSlotsOptionalLanguageValidation()` | A language tag |
+
+Reach for one of these before writing raw class-validator decorators. If a value type appears in more than one DTO and isn't covered, add a decorator here.
+
+## Nested objects and arrays
+
+Use `@ValidateNested()` with `@Type(() => Child)` so the nested class is instantiated and validated:
+
+```ts
+export class RegisterPublicBookingDto {
+  @ValidateNested()
+  @Type(() => PublicBookingContactDto)
+  contact: PublicBookingContactDto;
+}
+```
+
+Query strings arrive as text. Convert numbers and booleans explicitly:
+
+```ts
+@Type(() => Number)
+@IsInt()
+@Min(1)
+durationInMins: number;
+```
+
+## What a validation failure looks like
+
+The pipe is configured with `validationExceptionFactory`, which flattens every failing constraint, from nested objects too, into one message in the standard error envelope:
+
+```json
+{
+  "message": "slug must match ^[a-z0-9]+(?:-[a-z0-9]+)*$ regular expression; name must be longer than or equal to 1 characters",
+  "statusCode": 400,
+  "timestamp": "Sun, 13 Dec 2026 07:30:00 GMT"
+}
+```
+
+The frontend shows `message` in a toast, so messages should make sense to a person.
+
+## Two kinds of validation
+
+| | Shape validation | Domain validation |
+| --- | --- | --- |
+| Question | Is this a well-formed request? | Does this make sense for the business? |
+| Where | DTO decorators | Entity methods and use cases |
+| Examples | A required field, a UUID, a length limit | "A service must have at least one team member", "this slot is already booked" |
+| Fails with | 400 from the pipe | A `validation` or conflict error in a `Result` |
+
+Keep them apart. A DTO shouldn't query the database, and an entity shouldn't check that a string is an email.
+
+## Documenting the endpoint
+
+Swagger decorators are grouped into one function per endpoint in the module's `docs/` folder, which keeps controllers readable:
+
+```ts title="docs/service.controller.docs.ts (abridged)"
+export const RegisterServiceDocs = () =>
+  applyDecorators(
+    ApiOperation({ summary: 'Register a new service for the authenticated business' }),
+    ApiBody({ type: RegisterServiceDto }),
+    ApiResponse({ status: HttpStatus.CREATED, description: 'Service registered successfully' }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'A service with this title already exists for this business',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+```
+
+```ts title="service.controller.ts"
+@RegisterServiceDocs()
+@UseGuards(RolesGuard)
+@Roles('Platform Owner', 'Business Owner', 'Admin')
+@Post(SERVICE_ENDPOINTS.REGISTER)
+async registerService(/* … */) {}
+```
+
+Give every operation a `summary`: it becomes the page title in the API reference. After changing endpoints, refresh the reference with `bunx nx run docs:openapi:sync`.
+
+## Frontend validation
+
+The UI validates forms with Zod schemas through sveltekit-superforms, for immediate feedback. That is a convenience for the user. The DTO is what protects the API, so every rule that matters must exist on the server.

@@ -1,0 +1,114 @@
+---
+title: Audit log
+description: How actions are recorded, and how to audit a new endpoint.
+---
+
+The audit log is the activity feed a business sees under **Settings → Logs**: who did what, to which record, and when. Recording an action takes one decorator.
+
+## Auditing a handler
+
+```ts
+@AuditLog({
+  action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_GENERAL_UPDATED,
+  description: 'Updated general settings',
+})
+@Patch(BUSINESS_ENDPOINTS.UPDATE_GENERAL)
+async updateBusinessGeneral(/* … */) {}
+```
+
+Values can be computed from the request and the response:
+
+```ts
+@AuditLog<EditServiceDto>({
+  action: PIKSLOT_EVENTS.AUDIT_LOG.SERVICE_UPDATED,
+  description: ({ body }) => `Service '${body.title}' was updated`,
+  entityType: 'service',
+  entityId: ({ params }) => params.serviceId,
+  businessId: ({ body }) => body.businessId,
+})
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `action` | required | A name from `PIKSLOT_EVENTS.AUDIT_LOG` |
+| `description` | required | The sentence shown in the feed. A string, or a function of the context. |
+| `entityType` | `'business'` | What kind of record changed |
+| `entityId` | the resolved business id | Which record changed |
+| `businessId` | the route parameter named by `businessIdParam`, else the caller's business | Which business's feed it appears in |
+| `businessIdParam` | `'id'` | The route parameter holding the business id |
+
+A resolver function receives `{ params, body, data, securityContext }`, where `data` is the `data` field of the response the handler returned.
+
+## How it works
+
+<Diagram title="The audit pipeline">
+  <Flow columns="4">
+    <FlowStep title="The handler runs" tone="brand" meta="@AuditLog(options)">The decorator only attaches metadata.</FlowStep>
+    <FlowStep title="The interceptor looks at the outcome" tone="brand" meta="AuditLogInterceptor">A status of 400 or above is skipped, so failed attempts never appear.</FlowStep>
+    <FlowStep title="An entry is queued" tone="amber" meta="queue: audit.log">Fire and forget. A queue error is logged and never fails the request.</FlowStep>
+    <FlowStep title="A worker saves it" tone="green" meta="AuditLogEventProcessor → audit_logs">One row per action.</FlowStep>
+  </Flow>
+</Diagram>
+
+The interceptor is applied per controller, not globally:
+
+```ts
+@UseInterceptors(AuditLogInterceptor)
+@Controller('')
+export class ServiceController {}
+```
+
+and the module lists `AuditLogInterceptor` among its providers. A controller without it ignores `@AuditLog`.
+
+Actions that happen **without a session** (sign-in, requesting an invitation code, accepting an invitation, password reset) can't go through the interceptor, because there is no caller in the security context. Those use cases queue their entry directly with `enqueueAuditLog(...)` from `shared/utils/audit.log.util.ts`.
+
+## What is stored
+
+| Column | Holds |
+| --- | --- |
+| `id` | UUIDv7 |
+| `business_id` | The business concerned; `null` for platform-level actions |
+| `user_id`, `user_type` | Who acted; `user` or `system` |
+| `action` | For example `audit.log.service.updated` |
+| `description` | The human-readable sentence |
+| `entity_type`, `entity_id` | What was acted on |
+| `occurred_at` | When |
+| `ip_address` | The client address as the API saw it |
+| `metadata` | Free-form JSON, unused by the interceptor |
+
+Audit rows are append-only: there is no update or delete path.
+
+## Actions recorded today
+
+| Area | Actions |
+| --- | --- |
+| Account | Sign-in, sign-out, switch business, password reset requested, password reset |
+| Team | Invited, invitation code requested, invitation accepted, invitation resent, profile updated, working hours updated, notification preferences updated, suspended, unsuspended, deleted |
+| Business | Registered, and one action per settings group: general, brand details, brand images, appearance, location, booking policies, booking setup, booking customisation, visibility, team notifications, customer notifications, notification customisation, hours, links, contact details, gallery |
+| Bookings | Created, updated, deleted |
+| Services and classes | Created, updated, deleted |
+| Customers | Created, updated, deleted |
+| Time off | Created, updated, deleted |
+| Assignments | Service assigned to a member, service removed from a member |
+
+The full list is `PIKSLOT_EVENTS.AUDIT_LOG` in `shared/queue/jobs/pikslot.events.ts`.
+
+## Reading the log
+
+<Endpoint method="GET" path="/audit-logs">Platform Owner, Business Owner, Admin</Endpoint>
+
+| Query parameter | Filters by |
+| --- | --- |
+| `businessId` | Business. Business Owners and Admins must pass their own. |
+| `entityType`, `entityId` | The record acted on |
+| `userId` | Who acted |
+| `action` | The action name |
+
+Entries come back newest first, each with the actor's name, email and username attached.
+
+## Adding a new action
+
+1. Add a name to `PIKSLOT_EVENTS.AUDIT_LOG`, following the `audit.log.<entity>.<verb>` pattern.
+2. Make sure the controller has `@UseInterceptors(AuditLogInterceptor)` and the module provides it.
+3. Decorate the handler with `@AuditLog({ … })`.
+4. Write the description for a business owner reading a feed: say what changed in plain words.

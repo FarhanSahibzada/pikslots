@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "title": "Pikslots Docs",
+    "tagline": "Developer documentation",
+    "description": "Developer documentation for Pikslots, the open-source scheduling platform: architecture, backend and frontend guides, the REST API reference and the database schema."
+  },
+  "nav": {
+    "docs": "Docs",
+    "guides": "Guides",
+    "apiReference": "API reference",
+    "github": "GitHub",
+    "website": "pikslots.com",
+    "home": "Pikslots docs home",
+    "openNavigation": "Open navigation",
+    "navigation": "Navigation"
+  },
+  "search": {
+    "label": "Search",
+    "placeholder": "Search guides, headings and endpoints",
+    "noResults": "No results for “{query}”",
+    "suggested": "Suggested",
+    "hintNavigate": "to navigate",
+    "hintOpen": "to open",
+    "hintClose": "to close"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light theme",
+    "dark": "Dark theme"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "page": {
+    "editOnGithub": "Edit on GitHub",
+    "previous": "Previous",
+    "next": "Next",
+    "onThisPage": "On this page",
+    "untranslatedTitle": "This page isn't translated yet",
+    "untranslatedBody": "You're reading the English version.",
+    "helpTranslate": "Help translate it"
+  },
+  "callout": {
+    "info": "Note",
+    "tip": "Tip",
+    "warning": "Warning",
+    "danger": "Caution"
+  },
+  "code": {
+    "copy": "Copy"
+  },
+  "reference": {
+    "title": "API reference",
+    "overview": "Overview",
+    "schemas": "Schemas",
+    "schemasLead": "The request and response models the API declares.",
+    "lead": "Every endpoint of the Pikslots REST API, generated from the OpenAPI document the API serves.",
+    "generatedNote": "This reference is built from a snapshot of the spec. If an endpoint is missing, refresh it with",
+    "authTitle": "Authentication",
+    "authBody": "Sign in with POST /users/login. The API answers with an httpOnly cookie named jid; send it with every request. Endpoints tagged Public need no cookie.",
+    "public": "Public",
+    "session": "Session",
+    "endpoints": "{count} endpoints"
+  },
+  "notFound": {
+    "code": "404",
+    "title": "This slot is empty",
+    "description": "The page you're looking for doesn't exist or has moved.",
+    "back": "Back to the docs"
+  },
+  "home": {
+    "eyebrow": "Developer documentation",
+    "title": "Build on Pikslots",
+    "lead": "Pikslots is an open-source, multi-tenant platform for appointment booking. These docs explain how it is put together and how to run, extend and deploy it.",
+    "primaryCta": "Quick start",
+    "secondaryCta": "Read the architecture",
+    "terminalTitle": "Up and running in five commands",
+    "stackTitle": "The stack",
+    "startTitle": "Start here",
+    "startLead": "Pick the path that matches what you're doing.",
+    "cards": {
+      "quickStart": { "title": "Quick start", "body": "Clone, configure and run the whole stack locally." },
+      "architecture": { "title": "Architecture", "body": "The packages, the layers and how a request travels through them." },
+      "backend": { "title": "Backend", "body": "NestJS modules, use cases, Kysely repositories, queues and email." },
+      "frontend": { "title": "Frontend", "body": "SvelteKit routing, rune stores, data fetching and the booking page." },
+      "reference": { "title": "API reference", "body": "Every REST endpoint with parameters, bodies and responses." },
+      "database": { "title": "Database schema", "body": "All 16 tables, their columns and how they relate." },
+      "feature": { "title": "Add a feature", "body": "A change traced from the domain to the UI, step by step." },
+      "deployment": { "title": "Deployment", "body": "Docker images, environment and subdomain routing." }
+    },
+    "principlesTitle": "How it's built",
+    "principles": {
+      "clean": { "title": "A framework-free core", "body": "Business rules live in packages/domain with no NestJS, no SQL and no HTTP in sight." },
+      "result": { "title": "Errors are values", "body": "Use cases return Result<T, E>. Nothing in the domain throws." },
+      "tenant": { "title": "Multi-tenant by design", "body": "Each business has its own subdomain, and every query is scoped to a business." },
+      "typed": { "title": "Typed end to end", "body": "One set of contracts in packages/shared is used by the API and the UI." }
+    },
+    "footerBuilt": "Open source under the MIT license.",
+    "footerLlms": "Docs for LLMs"
+  }
+}

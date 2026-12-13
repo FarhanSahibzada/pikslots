@@ -1,0 +1,111 @@
+---
+title: Clean architecture
+description: How the code is layered, which way dependencies point, and the patterns each layer uses.
+---
+
+The rule that shapes the backend is simple: **source code dependencies point inward**. The business rules don't know which framework serves them or which database stores them.
+
+<Diagram title="The dependency rule" caption="Each ring may import from the rings inside it, never from the ones outside.">
+  <Ring title="Delivery and infrastructure" meta="packages/api · packages/ui" items="Controllers, DTOs, Swagger docs, Kysely repositories, BullMQ processors, Socket.IO gateway, Email, S3" note="Everything that touches the outside world. Replaceable without changing a rule.">
+    <Ring title="Application" meta="packages/api/src/modules/*/usecases" items="Use-case implementations, Use-case factories, Error mappers, Row mappers" note="Orchestration: load, ask the entity, save, emit. One class per operation.">
+      <Ring title="Domain" meta="packages/domain" tone="brand" items="Entities, Value objects, Permission rules, Use-case interfaces, Repository interfaces, Result and errors" note="Plain TypeScript. No decorators, no I/O, no imports from the workspace." />
+    </Ring>
+  </Ring>
+</Diagram>
+
+The compiler enforces it: `@pikslots/domain` has no dependency on any other workspace package, so it cannot import NestJS or Kysely even by accident.
+
+## What lives in each layer
+
+### Domain
+
+An **entity** holds state behind getters, changes through methods that return a new instance, and owns the rules about who may act on it.
+
+```ts title="packages/domain/src/booking/booking.entity.ts (abridged)"
+export class Booking {
+  private constructor(private readonly props: BookingProps) {}
+
+  /** A brand-new booking. */
+  static create(input: CreateBookingInput): Booking { /* … */ }
+
+  /** Rebuild from stored data, without validation. */
+  static reconstitute(props: BookingProps): Booking { /* … */ }
+
+  /** Who may create a booking for whom. */
+  static canRegisterBooking(role: UserRole, isPartOfSameBusiness: boolean, isSelf: boolean): boolean { /* … */ }
+
+  softDelete(deletedBy: string): Booking {
+    return new Booking({ ...this.props, isDeleted: true, deletedAt: new Date(), deletedBy });
+  }
+}
+```
+
+A **use-case interface** describes one operation: its input (a command), its output, and every error it can return. A `Symbol` next to it is the injection token.
+
+```ts title="packages/domain/src/booking/usecases/register.booking.usecase.ts"
+export const IRegisterBookingUseCase = Symbol('IRegisterBookingUseCase');
+
+export interface RegisterBookingUseCase {
+  execute(
+    command: RegisterBookingCommand,
+  ): Promise<Result<Booking, BookingConflictError | UnauthorizedError | InfrastructureError>>;
+}
+```
+
+A **repository interface** says what the domain needs from storage, in the domain's own terms.
+
+### Application
+
+A **use-case implementation** is a NestJS provider that implements the domain interface. It may depend on repositories, the security context, queues and services; it never touches `Request` or `Response`.
+
+### Delivery and infrastructure
+
+A **controller** turns HTTP into a command and a `Result` back into HTTP. A **repository implementation** turns entities into rows and back with Kysely. Neither contains a business rule.
+
+## The patterns
+
+| Pattern | Where | What it buys |
+| --- | --- | --- |
+| **Use case per operation** | One interface in the domain, one `*.usecase.impl.ts` in the API | Each operation can be read, tested and changed alone |
+| **Repository** | Interface in the domain, Kysely class plus an in-memory fake in the API | Use cases are unit-tested without a database |
+| **Result** | `Result<T, E>` returned by every use case and repository | Every failure is in the type signature; nothing is thrown across layers |
+| **Immutable entities** | Update methods return `new Entity({ ...this.props, ...changes })` | No half-updated state; the old value stays available for comparison |
+| **Rules on the entity** | Static `can*` functions | Permissions live next to the data they protect and are unit-tested in the domain |
+| **Factory per module** | `*UseCasesFactory` exposes every use case of a module | A controller injects one object instead of a dozen |
+| **DTO at the edge** | class-validator classes that implement the shared input types | Bad input is rejected before a use case runs, and the DTO can't drift from the contract |
+| **Mappers** | `*.database.mapper.ts`, `*.response.mapper.ts` | Column names and response shapes change without touching entities |
+
+## Contracts shared with the frontend
+
+The UI does not import the domain. It shares only the contract in `@pikslots/shared`:
+
+```ts title="packages/shared/src/api/booking/booking.endpoints.ts"
+export const BOOKING_ENDPOINTS = {
+  REGISTER: '/bookings/register',
+  FIND_BY_ID: '/bookings/:bookingId',
+  // …
+} as const;
+```
+
+The controller decorates its handler with the constant (`@Post(BOOKING_ENDPOINTS.REGISTER)`), the DTO implements the shared input type, and the UI's mutation calls the same constant with the same type. Rename a field and both sides stop compiling.
+
+<Diagram title="One contract, two consumers">
+  <Flow columns="3" numbered="false">
+    <FlowStep title="Controller and DTO" tag="packages/api" tone="brand" meta="@Post(BOOKING_ENDPOINTS.REGISTER)">The DTO class implements `RegisterBookingInput`.</FlowStep>
+    <FlowStep title="Endpoint paths and types" tag="packages/shared" tone="amber" meta="booking.endpoints.ts · booking.types.ts">The single definition of the path, the request and the response.</FlowStep>
+    <FlowStep title="Query or mutation" tag="packages/ui" tone="brand" meta="apiClient.post(BOOKING_ENDPOINTS.REGISTER, input)">Typed with the same input and response.</FlowStep>
+  </Flow>
+</Diagram>
+
+## Where to put new code
+
+| You're adding | It goes in |
+| --- | --- |
+| A rule about who may do something | A static `can*` function on the entity, with a test |
+| A new operation | An interface in `domain/<feature>/usecases`, an implementation in `api/modules/<feature>/usecases` |
+| A new query | A method on the repository interface, then on the Kysely implementation and on the fake |
+| A new endpoint | A path in `shared`, a DTO, a handler on the controller |
+| Something that calls a third party | `api/src/shared/`, behind a service the use case can inject |
+| A calculation the UI also needs | `packages/datetime`, or a new library, never copied into both sides |
+
+[Adding a feature](/docs/guides/adding-a-feature) follows one change through all of these.

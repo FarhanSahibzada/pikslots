@@ -1,0 +1,356 @@
+---
+title: Writing docs
+description: How this site is built, how to add a page, and the components and diagrams you can use.
+---
+
+These docs are a Next.js app in `packages/docs/apps/web`. Pages are MDX files; the sidebar, search index, `llms.txt` and the API reference are generated from them and from the API's OpenAPI document.
+
+```bash
+bunx nx run docs:dev -- -p 3001     # http://localhost:3001
+```
+
+## Where things are
+
+```txt
+packages/docs/apps/web/
+├── contents/
+│   ├── en/                     The pages, in English. One folder per sidebar section.
+│   │   ├── _meta.json          Order and titles of the sections
+│   │   ├── index.mdx           The introduction (/docs)
+│   │   └── <section>/
+│   │       ├── _meta.json      Order and titles of the pages
+│   │       └── <page>.mdx
+│   └── openapi/pikslots.json   Snapshot of the API's OpenAPI document
+├── dictionaries/en.json        Every short text outside the pages
+├── components/
+│   ├── mdx.tsx                 The components available in MDX
+│   ├── mdx-blocks.tsx          Callout, Cards, Steps, Endpoint, Badge
+│   └── diagrams/               Diagram components
+├── lib/
+│   ├── i18n.ts                 The list of languages
+│   ├── site.ts                 Name, URLs, repository
+│   └── navigation.ts           Builds the sidebar
+├── app/[lang]/                 Routes. Every URL starts with a language code.
+└── scripts/sync-openapi.mjs    Refreshes the API reference
+```
+
+## Adding a page
+
+<Steps>
+  <Step title="Create the file">
+
+```md title="contents/en/guides/my-page.mdx"
+---
+title: My page
+description: One sentence that says what the reader will learn.
+---
+
+Start with the point. The title above is rendered for you, so begin with a paragraph, not a heading.
+
+## First section
+```
+
+The file path is the URL: this page is `/en/docs/guides/my-page`.
+
+  </Step>
+  <Step title="Put it in the sidebar">
+
+Add it to the folder's `_meta.json`, in the position it should appear:
+
+```json title="contents/en/guides/_meta.json"
+[
+  { "slug": "adding-a-feature", "title": "Adding a feature" },
+  { "slug": "my-page", "title": "My page" }
+]
+```
+
+A page missing from `_meta.json` is still built and listed last, alphabetically. `"nav": false` hides a page from the sidebar.
+
+  </Step>
+</Steps>
+
+Search, previous and next links, the table of contents and `llms.txt` pick the page up automatically.
+
+## Writing style
+
+- **Lead with what the reader needs.** Explain the rule first, then the detail.
+- **Use the words the code uses.** If the class is `SecurityContext`, call it that.
+- **Show real code**, with the file path as the block's title. Mark shortened snippets "(abridged)".
+- **One term per thing.** "Team member" everywhere, not "staff" in one place and "employee" in another.
+- **Describe what is, not what was.** If something is unfinished, say so plainly and add it to [Known limitations](/docs/reference/known-limitations).
+
+## Links
+
+Write internal links **without the language code**. The site adds the reader's language:
+
+```md
+See [Multi-tenancy](/docs/architecture/multi-tenancy) and the [API reference](/reference).
+```
+
+Link to a heading with its slug: `/docs/backend/database#changing-the-schema`.
+
+## Code blocks
+
+````md
+```ts title="packages/api/src/main.ts"
+const app = await NestFactory.create(PikslotsAppModule);
+```
+````
+
+Give the language after the backticks and, for anything from the repository, a `title` with the path. Every block gets a copy button.
+
+## Components
+
+These are available in every page without importing anything.
+
+### Callout
+
+```md
+<Callout type="warning" title="Migrations run on boot">
+Merging a migration deploys it.
+</Callout>
+```
+
+<Callout type="warning" title="Migrations run on boot">
+Merging a migration deploys it.
+</Callout>
+
+`type` is `info` (the default), `tip`, `warning` or `danger`. Use them sparingly: a page with five callouts has none.
+
+### Cards
+
+```md
+<Cards>
+  <Card title="Quick start" href="/docs/get-started/quick-start" icon="rocket">
+    Run the project locally.
+  </Card>
+</Cards>
+```
+
+<Cards>
+  <Card title="Quick start" href="/docs/get-started/quick-start" icon="rocket">
+    Run the project locally.
+  </Card>
+  <Card title="API reference" href="/reference" icon="braces">
+    Every endpoint.
+  </Card>
+</Cards>
+
+`<Cards columns="3">` makes three columns. Icon names are listed in `components/icon.tsx`.
+
+### Steps
+
+```md
+<Steps>
+  <Step title="Install">
+
+    Any Markdown, including code blocks. Leave a blank line after the opening tag.
+
+  </Step>
+  <Step title="Run">…</Step>
+</Steps>
+```
+
+Use it for procedures the reader follows in order.
+
+### Tabs
+
+````md
+<Tabs items="Docker, Host">
+  <Tab value="Docker">
+
+```bash
+docker exec -i pikslots_postgres psql -U postgres
+```
+
+  </Tab>
+  <Tab value="Host">
+
+```bash
+psql "$DATABASE_URL"
+```
+
+  </Tab>
+</Tabs>
+````
+
+### Endpoint and Badge
+
+```md
+<Endpoint method="POST" path="/users/login">Public</Endpoint>
+
+A setting marked <Badge tone="amber">Not enforced</Badge> is stored only.
+```
+
+<Endpoint method="POST" path="/users/login">Public</Endpoint>
+
+`Badge` tones: `neutral`, `brand`, `amber`, `green`, `red`.
+
+## Diagrams
+
+Diagrams are components, not images. Their text is written in the page, so a translated page has translated diagrams, and they follow the light and dark themes.
+
+Wrap every diagram in `<Diagram>`, which draws the frame:
+
+| Prop | |
+| --- | --- |
+| `title` | A short label in the bar above the diagram |
+| `caption` | A sentence below it |
+| `scroll` | Lets a wide diagram scroll sideways on small screens. Use it for sequences. |
+
+### Tiers
+
+Stacked layers with labelled connections. Use it for "what sits on top of what".
+
+```md
+<Diagram title="Example">
+  <Tiers>
+    <Tier label="Browser" columns="2">
+      <Node title="Dashboard" meta="app.example.com" icon="dashboard">Signed in.</Node>
+      <Node title="Booking page" meta="{slug}.example.com" icon="globe" />
+    </Tier>
+    <Wires>
+      <Wire label="REST" />
+      <Wire label="Socket.IO" kind="async" dir="up" />
+    </Wires>
+    <Tier label="API" tone="brand" columns="1">
+      <Node title="NestJS" tone="brand" icon="server" />
+    </Tier>
+  </Tiers>
+</Diagram>
+```
+
+<Diagram title="Example">
+  <Tiers>
+    <Tier label="Browser" columns="2">
+      <Node title="Dashboard" meta="app.example.com" icon="dashboard">Signed in.</Node>
+      <Node title="Booking page" meta="{slug}.example.com" icon="globe" />
+    </Tier>
+    <Wires>
+      <Wire label="REST" />
+      <Wire label="Socket.IO" kind="async" dir="up" />
+    </Wires>
+    <Tier label="API" tone="brand" columns="1">
+      <Node title="NestJS" tone="brand" icon="server" />
+    </Tier>
+  </Tiers>
+</Diagram>
+
+| Component | Props |
+| --- | --- |
+| `Tier` | `label`, `meta`, `tone` (`neutral`, `brand`, `amber`, `green`, `muted`), `columns` (`1` to `4`) |
+| `Node` | `title`, `meta` (mono text), `icon`, `tone="brand"` to fill it, and a description as its content |
+| `Wire` | `label`, `kind` (`sync` or `async`, dashed), `dir` (`down`, `up`, `both`) |
+
+### Sequence
+
+Who talks to whom, in order. Declare the actors, then the messages.
+
+```md
+<Diagram title="Example" scroll>
+  <Sequence>
+    <Actor id="ui" label="Browser" />
+    <Actor id="api" label="API" meta="NestJS" />
+    <Actor id="db" label="PostgreSQL" />
+    <Phase title="Sign in" />
+    <Message from="ui" to="api" label="POST /users/login" />
+    <Message from="api" to="db" label="Find the user" detail="SELECT … FROM users" />
+    <Message from="api" to="api" label="Compare the password" />
+    <Message from="api" to="ui" kind="reply" label="Set-Cookie: jid" />
+  </Sequence>
+</Diagram>
+```
+
+<Diagram title="Example" scroll>
+  <Sequence>
+    <Actor id="ui" label="Browser" />
+    <Actor id="api" label="API" meta="NestJS" />
+    <Actor id="db" label="PostgreSQL" />
+    <Phase title="Sign in" />
+    <Message from="ui" to="api" label="POST /users/login" />
+    <Message from="api" to="db" label="Find the user" detail="SELECT … FROM users" />
+    <Message from="api" to="api" label="Compare the password" />
+    <Message from="api" to="ui" kind="reply" label="Set-Cookie: jid" />
+  </Sequence>
+</Diagram>
+
+Messages are numbered automatically. `kind` is `call` (default), `reply` (dashed) or `async` (dashed amber). A message from an actor to itself is drawn as a note on its lifeline. Keep it to six actors or fewer.
+
+### Flow
+
+A numbered pipeline of cards. It wraps on narrow screens, and the numbers keep the order clear.
+
+```md
+<Diagram title="Example">
+  <Flow columns="3">
+    <FlowStep title="Load" tag="use case" tone="brand" meta="repository.findById()">Read the record.</FlowStep>
+    <FlowStep title="Authorise" tag="entity" tone="amber" meta="Entity.canDoIt()">Ask the rule.</FlowStep>
+    <FlowStep title="Save" tag="use case" tone="green" meta="repository.update()">Write it back.</FlowStep>
+  </Flow>
+</Diagram>
+```
+
+<Diagram title="Example">
+  <Flow columns="3">
+    <FlowStep title="Load" tag="use case" tone="brand" meta="repository.findById()">Read the record.</FlowStep>
+    <FlowStep title="Authorise" tag="entity" tone="amber" meta="Entity.canDoIt()">Ask the rule.</FlowStep>
+    <FlowStep title="Save" tag="use case" tone="green" meta="repository.update()">Write it back.</FlowStep>
+  </Flow>
+</Diagram>
+
+`columns` is `2` to `6`. `numbered="false"` removes the numbers when the cards are parallel rather than sequential.
+
+### Ring
+
+Nested boxes, for "what may depend on what". `items` is a comma-separated list shown as chips.
+
+```md
+<Diagram title="Example">
+  <Ring title="Outer" meta="packages/api" items="Controllers, Repositories">
+    <Ring title="Core" tone="brand" items="Entities, Rules" />
+  </Ring>
+</Diagram>
+```
+
+### PackageGraph and Erd
+
+Two fixed diagrams: the workspace's package dependencies, and the database relationship map. Package and table names are built in; captions and legend labels are props, so they can be translated.
+
+```md
+<Diagram title="Package dependencies"><PackageGraph /></Diagram>
+<Diagram title="Relationships" scroll><Erd /></Diagram>
+```
+
+When the schema or the packages change, update `components/diagrams/erd.tsx` or `package-graph.tsx`.
+
+### Choosing a diagram
+
+| To show | Use |
+| --- | --- |
+| Layers or deployment topology | Tiers |
+| A conversation over time | Sequence |
+| Steps in order, or parallel options | Flow |
+| Containment and the direction of dependencies | Ring |
+| Anything else | Consider whether a table says it better |
+
+## The API reference
+
+The reference under `/reference` is generated from `contents/openapi/pikslots.json`, a snapshot of what the API serves at `/api-json`. After changing endpoints, DTOs or Swagger decorators, refresh it with the API running:
+
+```bash
+bunx nx run docs:openapi:sync
+```
+
+The script also tidies the document: it describes the real cookie authentication, marks public routes, gives operations readable ids (which become their URLs), and names and orders the tags. If you add a controller with a new Swagger tag, or an operation without a `summary`, the script stops and tells you what to add to `scripts/sync-openapi.mjs`.
+
+## Checking your work
+
+```bash
+bunx nx run docs:lint
+bunx nx run docs:typecheck
+bunx nx run docs:build        # builds every page; a broken MDX file fails here
+```
+
+<Callout type="tip" title="MDX is stricter than Markdown">
+In MDX, `{` starts a JavaScript expression and `<` starts a tag. Put anything containing them in backticks: write `` `{slug}.example.com` `` and `` `Result<T, E>` ``, not the bare text.
+</Callout>

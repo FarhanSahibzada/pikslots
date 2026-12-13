@@ -1,0 +1,5 @@
+[
+  { "slug": "database-schema", "title": "Database schema" },
+  { "slug": "domain-model", "title": "Domain model" },
+  { "slug": "known-limitations", "title": "Known limitations" }
+]

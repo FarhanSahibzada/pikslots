@@ -1,0 +1,32 @@
+{
+  "name": "@pikslots/docs-workspace",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "nx run docs:dev",
+    "build": "nx run docs:build",
+    "start": "nx run docs:start",
+    "lint": "nx run-many -t lint -p docs @ariadocs/* @workspace/*",
+    "format": "prettier --write \"**/*.{ts,tsx,md,mdx,json}\"",
+    "test": "nx run-many -t test -p @ariadocs/*",
+    "check-types": "nx run-many -t check-types typecheck -p docs @ariadocs/*",
+    "openapi:sync": "nx run docs:openapi:sync"
+  },
+  "devDependencies": {
+    "@workspace/eslint-config": "workspace:*",
+    "@workspace/typescript-config": "workspace:*",
+    "prettier": "^3.6.2",
+    "typescript": "5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "nx": {
+    "includedScripts": []
+  },
+  "description": "The Pikslots documentation site and the Ariadocs packages it is built on."
+}

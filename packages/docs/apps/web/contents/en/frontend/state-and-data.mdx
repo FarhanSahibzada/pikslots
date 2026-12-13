@@ -1,0 +1,211 @@
+---
+title: State and data fetching
+description: Rune stores for client state, TanStack Query for server state, and the conventions of the API layer.
+---
+
+The frontend keeps two kinds of state apart:
+
+| | Client state | Server state |
+| --- | --- | --- |
+| What | Who is signed in, the selected business, the theme, what's open | Anything that lives in the API: bookings, customers, services |
+| Tool | Svelte 5 rune stores | TanStack Svelte Query |
+| Where | `src/modules/core/store` | `src/modules/api/<resource>` |
+
+## Stores
+
+A store is a module that keeps `$state` in a closure and exposes getters and methods.
+
+```ts title="packages/ui/src/modules/core/store/auth.svelte.ts (abridged)"
+function createAuthStore() {
+  let session = $state<SessionModel | null>(null);
+  let isInitializing = $state(true);
+
+  return {
+    get session() { return session; },
+    get isAuthenticated() { return session !== null; },
+    get isInitializing() { return isInitializing; },
+    setSession(value: SessionModel) { session = value; },
+    clearSession() { session = null; },
+    setInitialized() { isInitializing = false; },
+    getPayloadData() {
+      return session ? { userId: session.userId, role: session.role, businessId: session.businessId } : null;
+    },
+  };
+}
+
+export const authStore = createAuthStore();
+```
+
+| Store | Holds | Notes |
+| --- | --- | --- |
+| `authStore` | The current session and whether startup has finished | In memory only. The session itself lives in the httpOnly cookie. |
+| `businessStore` | `selectedBusiness`, the business the dashboard is working in | Set by the home layout; updated after every settings save |
+| `notificationsStore` | The notification list and `unreadCount` | Loads from the API, receives websocket pushes, marks read optimistically |
+| `themeStore` | `light` or `dark` | The only store that persists, in `localStorage` |
+| `settingsStore` | Whether the settings sidebar is open | |
+| `searchStore` | Whether the command palette is open | |
+
+Import them through the `$stores` alias: `import { authStore } from '$stores/auth.svelte'`.
+
+## The API layer
+
+Each API resource has a folder under `src/modules/api/`, and each call has its own file.
+
+```txt
+modules/api/break/
+├── models/break-model.ts           Types, mostly re-exported from @pikslots/shared
+├── get.breaks.by.user.query.ts
+├── create.break.mutation.ts
+├── update.break.mutation.ts
+└── delete.break.mutation.ts
+```
+
+| File name | Exports |
+| --- | --- |
+| `get.<thing>.query.ts` | An async function and a `…QueryOptions(...)` factory |
+| `<verb>.<thing>.mutation.ts` | An async function and a `…MutationOptions()` factory |
+| `models/<thing>-model.ts` | The types the UI uses for that resource |
+
+### A query
+
+```ts title="packages/ui/src/modules/api/session/get.current.session.query.ts"
+import { SESSION_ENDPOINTS } from '@pikslots/shared';
+import { apiClient } from '$lib/http/axios.js';
+import { queryOptions } from '@tanstack/svelte-query';
+import type { SessionModel } from './models/session-model';
+import type { PikslotResponse } from '../common/common-models';
+
+export const getCurrentSession = async (): Promise<SessionModel> => {
+  const { data } = await apiClient.get<PikslotResponse<SessionModel>>(SESSION_ENDPOINTS.ME);
+  return data.data;
+};
+
+export const getCurrentSessionQueryOptions = () =>
+  queryOptions({
+    queryKey: ['session', 'current'],
+    queryFn: getCurrentSession
+  });
+```
+
+### A mutation
+
+```ts title="packages/ui/src/modules/api/break/delete.break.mutation.ts"
+import { BREAK_ENDPOINTS } from '@pikslots/shared';
+import type { BaseErrorResponse } from '@pikslots/shared';
+import { apiClient } from '$lib/http/axios.js';
+import { mutationOptions } from '@tanstack/svelte-query';
+import type { AxiosError } from 'axios';
+
+export const deleteBreak = async (breakId: string): Promise<void> => {
+  const url = BREAK_ENDPOINTS.DELETE.replace(':breakId', breakId);
+  await apiClient.delete(url);
+};
+
+export const deleteBreakMutationOptions = () =>
+  mutationOptions<void, AxiosError<BaseErrorResponse>, string>({
+    mutationKey: ['delete-break'],
+    mutationFn: deleteBreak
+  });
+```
+
+The conventions these two files show:
+
+- **Paths come from `@pikslots/shared`.** Fill path parameters with `.replace(':name', value)`; pass query parameters through Axios `params`.
+- **Unwrap the envelope once**, in the function: `return data.data`. Components never see `statusCode` or `timestamp`.
+- **Type the error** as `AxiosError<BaseErrorResponse>`, so `error.response?.data.message` is typed where you show it.
+- **Export the plain function too.** Code outside a component, like the root layout, calls it directly.
+
+### In a component
+
+A typical list with a delete action looks like this:
+
+```html
+<script lang="ts">
+  import { createMutation, createQuery, useQueryClient } from '@tanstack/svelte-query';
+
+  const queryClient = useQueryClient();
+
+  const breaks = createQuery(() => getBreaksByUserQueryOptions(userId, businessId));
+
+  const remove = createMutation(() => ({
+    ...deleteBreakMutationOptions(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['breaks', 'user', userId, businessId] });
+      toast.success('Break deleted.');
+    },
+    onError: (error) => toast.error(error.response?.data?.message ?? 'Could not delete the break.'),
+  }));
+</script>
+
+{#if breaks.isPending}
+  <Skeleton />
+{:else}
+  {#each breaks.data ?? [] as item (item.id)}
+    <BreakRow {item} ondelete={() => remove.mutate(item.id)} />
+  {/each}
+{/if}
+```
+
+`createQuery` and `createMutation` take a **function** returning options. That is what lets the options react to runes: when `userId` changes, the query refetches.
+
+## Query keys
+
+Keys are arrays that start with the resource and narrow down. There is no central registry, so follow the existing shapes:
+
+| Key | Data |
+| --- | --- |
+| `['session', 'current']` | The current session |
+| `['user', 'profile']` | The signed-in user's profile |
+| `['business', businessId]` | One business |
+| `['users-inside-business', businessId]` | A business's team |
+| `['services', businessId]` | A business's services |
+| `['customers', businessId]`, `['customer', id]` | The customer list; one customer |
+| `['breaks', 'user', userId, businessId]` | A member's breaks |
+| `['timeoffs', 'user', userId, businessId]` | A member's time off |
+| `['notifications', filter]` | Notifications |
+| `['audit-logs', filter]` | The audit log |
+| `['booking-page-details', slug]` | A public booking page |
+
+Invalidating a prefix refetches everything under it: `['customers']` covers every business's list.
+
+## Cache settings
+
+The query client is created with deliberately conservative defaults:
+
+```ts title="packages/ui/src/routes/+layout.svelte"
+new QueryClient({
+  defaultOptions: {
+    queries: { enabled: browser, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false },
+    mutations: { gcTime: 0 },
+  },
+});
+```
+
+Data is always considered stale and is dropped as soon as nothing is using it. Opening a screen always fetches fresh data; nothing is served from an old cache. Override `staleTime` on an individual query when you have a reason to keep data around.
+
+## After a mutation
+
+There are three ways the UI brings itself up to date. Use the first that fits.
+
+| Approach | When | Example |
+| --- | --- | --- |
+| **Write the result into a store** | The mutation returns the whole updated object and a store holds it | Every business settings form: `businessStore.setSelectedBusiness(result)` |
+| **Invalidate queries** | Lists and detail views backed by queries | `queryClient.invalidateQueries({ queryKey: ['customer', id] })` |
+| **Update optimistically** | The outcome is certain and waiting would feel slow | Marking a notification as read |
+
+Switching business (Platform Owner) calls `queryClient.invalidateQueries()` with no key, which refetches everything.
+
+## Errors
+
+- A failed mutation shows the API's `message` in a toast (`svelte-sonner`), with a fallback sentence.
+- A 401 whose message equals `SESSION_EXPIRED_MESSAGE` is handled globally by the Axios interceptor: it clears the session, closes the websocket, shows a toast and goes to `/login`. Don't handle it in components.
+
+## Realtime
+
+`lib/realtime/socket.ts` opens one websocket per signed-in tab and listens for the `notification` event. New notifications go into `notificationsStore`, play a sound and show a toast. The details are in [Notifications and realtime](/docs/architecture/notifications#on-the-client).
+
+## Adding a call
+
+1. Add the path to `packages/shared/src/api/<resource>/<resource>.endpoints.ts` and the types to `<resource>.types.ts`. The API uses the same ones.
+2. Create `get.<thing>.query.ts` or `<verb>.<thing>.mutation.ts` in `modules/api/<resource>/`.
+3. Use it with `createQuery` or `createMutation`, and decide how the screen refreshes afterwards.

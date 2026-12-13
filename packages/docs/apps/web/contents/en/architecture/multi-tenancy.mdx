@@ -1,0 +1,107 @@
+---
+title: Multi-tenancy
+description: How many businesses share one deployment, one database and one frontend build.
+---
+
+A **business** is a tenant. Pikslots uses the simplest multi-tenancy model that works: one database, shared tables, and a `business_id` column on every row that belongs to a tenant.
+
+## Identifying the tenant
+
+There are two ways a request is tied to a business, depending on who is asking.
+
+<Diagram title="Two ways in">
+  <Tiers>
+    <Tier label="Customer on a booking page" columns="1">
+      <Node title="The hostname carries the slug" meta="glow-salon.yourdomain.com → slug “glow-salon”" icon="globe">The frontend reads the leftmost label of the host and asks the API for that slug's public details.</Node>
+    </Tier>
+    <Wires>
+      <Wire label="GET /public-booking-page/glow-salon/booking-details" />
+    </Wires>
+    <Tier label="Team member in the dashboard" tone="brand" columns="1">
+      <Node title="The session carries the business" meta="session.businessId → SecurityContext.businessId" icon="key">Set at sign-in from the user's record. The client never chooses it.</Node>
+    </Tier>
+  </Tiers>
+</Diagram>
+
+## One frontend, many hostnames
+
+The frontend is a static single-page app served for every hostname. `routes/[[username]]/+page.svelte` looks at `window.location.hostname` and decides what to render:
+
+| Hostname | Path | What renders |
+| --- | --- | --- |
+| `<slug>.<root>` | `/` | That business's public booking page |
+| `<slug>.<root>` | `/<username>` | The booking flow for one team member |
+| `app.<root>` | `/` | Redirect to `/home`, the dashboard |
+| `<root>` (bare) | `/` | The login screen |
+| any | `/home/**`, `/login`, `/onboarding`, … | Those routes, regardless of host |
+
+`<root>` is `VITE_APP_ROOT_DOMAIN`. The parsing lives in `packages/ui/src/utils/tenant-host.ts`:
+
+```ts
+getBusinessSlugFromHost('glow-salon.pikslots.com'); // 'glow-salon'
+getBusinessSlugFromHost('app.pikslots.com');        // null  (the dashboard)
+getBusinessSlugFromHost('pikslots.com');            // null  (bare root)
+getBusinessSlugFromHost('a.b.pikslots.com');        // 'a'   (always the leftmost label)
+
+bookingPageUrl('glow-salon');                        // 'https://glow-salon.pikslots.com'
+teamMemberBookingPageUrl('glow-salon', 'amina');     // 'https://glow-salon.pikslots.com/amina'
+```
+
+In development the root is `localhost`, and Vite is configured to accept `*.localhost`, so `http://glow-salon.localhost:5173` works with no DNS setup.
+
+<Callout type="warning" title="Slugs and the word “app”">
+`app` is reserved for the dashboard, so a business cannot use it as a slug in practice. Slugs must match `^[a-z0-9]+(?:-[a-z0-9]+)*$` and are unique.
+</Callout>
+
+## Scoping on the API
+
+Tenant isolation is enforced **inside use cases**, in two steps:
+
+1. Work out whether the caller and the target record are in the same business.
+2. Pass that fact to the entity's permission rule.
+
+```ts title="packages/api/src/modules/booking/usecases/edit.booking.usecase.impl.ts"
+const isSelf = this.securityContext.userId === found.value.userId;
+const isPartOfSameBusiness = this.securityContext.businessId === found.value.businessId;
+
+if (!Booking.canEditBooking(this.securityContext.role, isPartOfSameBusiness, isSelf))
+  return err(UNAUTHORIZED_ERROR);
+```
+
+<Callout type="danger" title="Compare against the stored record">
+Take the business from **the record you loaded**, not from the request body or the URL. A caller controls what they send; they don't control what is in the database. When a request also carries a `businessId`, check that it equals the stored one. `resolveTargetAccess` in `modules/user/internal` does this for anything that targets a team member.
+</Callout>
+
+When you add a use case, write the scoping check before anything else, and add a test where a caller from another business gets `unauthorized`. The role guard on the controller is not tenant isolation: it only knows the caller's role.
+
+## The Platform Owner
+
+One role is not tied to a business. A **Platform Owner** operates the whole installation and can work inside any business.
+
+They do it by **switching**: `POST /users/switch-business` replaces their session with a new one whose `businessId` is the target. From then on they pass the same "same business" checks as anyone else, and most rules allow a Platform Owner regardless.
+
+<Diagram title="Switching business">
+  <Flow columns="4">
+    <FlowStep title="Check the role" tone="brand" meta="User.canSwitchBusiness">Only a Platform Owner may switch.</FlowStep>
+    <FlowStep title="Remember the choice" tone="brand" meta="users.business_id">The owner's record now points at the target business.</FlowStep>
+    <FlowStep title="Revoke old sessions" tone="amber" meta="Postgres + Redis">Every session of that user is removed, on all devices.</FlowStep>
+    <FlowStep title="Issue a new one" tone="green" meta="Set-Cookie: jid">A fresh session with the new businessId.</FlowStep>
+  </Flow>
+</Diagram>
+
+Because the websocket joins its rooms when it connects, the client has to reconnect after a switch to receive the new business's notifications.
+
+## Where the tenant shows up in the data
+
+| Place | How |
+| --- | --- |
+| Tables | A `business_id` column, usually with `ON DELETE CASCADE`. Join tables repeat it so they can be filtered without a join. |
+| Uniqueness | Scoped to the business: service titles, group names, customer emails and phones, booking references. |
+| Sessions | `business_id` stored on the session row and in the cache. |
+| Websocket rooms | `business:<id>` and `user:<id>`. |
+| Audit log | Each entry records the business it concerns; `null` for platform-level actions. |
+| Object keys | The UI prefixes uploads with the business slug: `<slug>/<folder>/<id>/<type>/<file>`. |
+
+## What tenants don't have
+
+There is no database-per-tenant, no schema-per-tenant and no row-level security in PostgreSQL. Isolation is a property of the application code, which is why the scoping check in every use case matters.
