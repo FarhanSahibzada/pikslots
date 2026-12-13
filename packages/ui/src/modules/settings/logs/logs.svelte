@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
+	import { actionLabel, entityTypeLabel } from './log-labels';
 	import * as Select from '$lib/components/ui/select/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
@@ -48,14 +49,6 @@
 	);
 	const logs = $derived(auditLogsQuery.data ?? []);
 
-	function humanizeAction(action: string): string {
-		return action
-			.replace(/^audit\.log\./, '')
-			.split('.')
-			.map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-			.join(' ');
-	}
-
 	type ActionMeta = { icon: Icon; class: string };
 
 	const CREATE_TONE =
@@ -91,15 +84,11 @@
 		);
 	}
 
-	function titleCase(value: string): string {
-		return value.charAt(0).toUpperCase() + value.slice(1);
-	}
-
 	const entityTypeOptions = $derived([
 		{ value: 'all', label: m.logs_all_types() },
 		...Array.from(new Set(logs.map((log) => log.entityType))).map((type) => ({
 			value: type,
-			label: titleCase(type)
+			label: entityTypeLabel(type)
 		}))
 	]);
 
@@ -107,7 +96,7 @@
 		{ value: 'all', label: m.logs_all_actions() },
 		...Array.from(new Set(logs.map((log) => log.action))).map((action) => ({
 			value: action,
-			label: humanizeAction(action)
+			label: actionLabel(action)
 		}))
 	]);
 
@@ -150,7 +139,14 @@
 
 	function searchableText(log: AuditLogModel): string {
 		const { user } = log;
-		return [log.description, user?.firstName, user?.lastName, user?.email, user?.username]
+		return [
+			actionLabel(log.action),
+			log.description,
+			user?.firstName,
+			user?.lastName,
+			user?.email,
+			user?.username
+		]
 			.filter(Boolean)
 			.join(' ')
 			.toLowerCase();
@@ -276,7 +272,7 @@
 										<div class="flex min-w-0 flex-1 flex-col items-start gap-1 border-l pl-3">
 											<Badge variant="outline" class={meta.class}>
 												<meta.icon />
-												{humanizeAction(log.action)}
+												{actionLabel(log.action)}
 											</Badge>
 											<p class="text-xs text-muted-foreground">{log.description}</p>
 										</div>
