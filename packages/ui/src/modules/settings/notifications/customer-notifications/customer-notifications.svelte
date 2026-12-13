@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -29,15 +30,15 @@
 	let reminderType = $state<NotificationType>('email');
 
 	const reminderUnits: { value: TimeUnit; label: string }[] = [
-		{ value: 'minutes', label: 'Minutes' },
-		{ value: 'hours', label: 'Hours' },
-		{ value: 'days', label: 'Days' },
-		{ value: 'weeks', label: 'Weeks' }
+		{ value: 'minutes', label: m.unit_minutes() },
+		{ value: 'hours', label: m.unit_hours() },
+		{ value: 'days', label: m.unit_days() },
+		{ value: 'weeks', label: m.unit_weeks() }
 	];
 
 	const reminderTypes: { value: NotificationType; label: string }[] = [
-		{ value: 'email', label: 'Email' },
-		{ value: 'sms', label: 'SMS' }
+		{ value: 'email', label: m.channel_email() },
+		{ value: 'sms', label: m.channel_sms() }
 	];
 
 	$effect(() => {
@@ -75,12 +76,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Customer notifications saved successfully.');
+			toast.success(m.notif_settings_customer_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -116,7 +115,7 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Notifications</h1>
+		<h1 class="text-base font-semibold">{m.notifications_title()}</h1>
 		<div class="flex items-center gap-2">
 			<Button
 				variant="outline"
@@ -124,10 +123,10 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -135,28 +134,24 @@
 	<div class="flex w-full max-w-3xl flex-col gap-6 px-4 py-4 sm:px-6">
 		<!-- Customer notifications -->
 		<div class="flex flex-col gap-0.5">
-			<h2 class="text-sm font-semibold">Customer notifications</h2>
-			<span class="text-xs text-muted-foreground"
-				>Select the real-time updates your customers will receive.</span
-			>
+			<h2 class="text-sm font-semibold">{m.notif_settings_customer_title()}</h2>
+			<span class="text-xs text-muted-foreground">{m.notif_settings_customer_subtitle()}</span>
 		</div>
 
 		<!-- Updates -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Updates</span>
-				<span class="text-xs text-muted-foreground"
-					>Automate notifications for new, edited and cancelled bookings</span
-				>
+				<span class="text-xs font-medium">{m.notif_settings_updates()}</span>
+				<span class="text-xs text-muted-foreground">{m.notif_settings_updates_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-3">
 				<div class="flex items-start gap-3">
 					<Checkbox bind:checked={confirmations} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Confirmations</span>
+						<span class="text-xs font-medium">{m.notif_settings_confirmations()}</span>
 						<span class="text-xs text-muted-foreground"
-							>Automate notifications for new bookings</span
+							>{m.notif_settings_confirmations_hint()}</span
 						>
 					</div>
 				</div>
@@ -164,19 +159,17 @@
 				<div class="flex items-start gap-3">
 					<Checkbox bind:checked={changes} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Changes</span>
-						<span class="text-xs text-muted-foreground"
-							>Automate notifications for edited or rescheduled bookings</span
-						>
+						<span class="text-xs font-medium">{m.notif_settings_changes()}</span>
+						<span class="text-xs text-muted-foreground">{m.notif_settings_changes_hint()}</span>
 					</div>
 				</div>
 
 				<div class="flex items-start gap-3">
 					<Checkbox bind:checked={cancellations} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Cancellations</span>
+						<span class="text-xs font-medium">{m.notif_settings_cancellations()}</span>
 						<span class="text-xs text-muted-foreground"
-							>Automate notifications for cancelled bookings</span
+							>{m.notif_settings_cancellations_hint()}</span
 						>
 					</div>
 				</div>
@@ -186,9 +179,9 @@
 		<!-- Reminders -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Reminders</span>
+				<span class="text-xs font-medium">{m.notif_settings_reminders()}</span>
 				<span class="text-xs text-muted-foreground"
-					>Reduce no-shows and rescheduling with automatic booking reminders.</span
+					>{m.notif_settings_customer_reminders_hint()}</span
 				>
 			</div>
 
@@ -196,7 +189,7 @@
 			<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
 				<div class="flex items-center gap-3">
 					<Checkbox bind:checked={reminderActive} />
-					<span class="text-xs font-medium">Reminder</span>
+					<span class="text-xs font-medium">{m.notif_settings_reminder()}</span>
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					<Input

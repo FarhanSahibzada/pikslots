@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Checkbox } from '$lib/components/ui/checkbox/index.js';
 	import * as Select from '$lib/components/ui/select/index.js';
@@ -54,10 +55,10 @@
 				(profile) => (profile ? { ...profile, notificationPreferences } : profile)
 			);
 			setNotificationSoundPreferences(notificationPreferences);
-			toast.success('Notification preferences saved successfully.');
+			toast.success(m.notif_settings_yours_saved());
 		},
 		onError: (error) => {
-			toast.error(error.response?.data?.message ?? 'Failed to save. Please try again.');
+			toast.error(error.response?.data?.message ?? m.common_save_failed());
 		}
 	}));
 
@@ -71,8 +72,8 @@
 	}
 
 	const notificationSounds: { value: SupportedSoundTypes; label: string }[] = [
-		{ value: 'chime', label: 'Chime' },
-		{ value: 'whistle', label: 'Whistle' }
+		{ value: 'chime', label: m.notif_settings_sound_chime() },
+		{ value: 'whistle', label: m.notif_settings_sound_whistle() }
 	];
 	const soundTypeLabel = $derived(
 		notificationSounds.find((sound) => sound.value === soundType)?.label ?? ''
@@ -89,7 +90,7 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Notifications</h1>
+		<h1 class="text-base font-semibold">{m.notifications_title()}</h1>
 		<div class="flex items-center gap-2">
 			<Button
 				variant="outline"
@@ -97,10 +98,10 @@
 				onclick={handleCancel}
 				disabled={!isDirty || updateMutation.isPending}
 			>
-				Cancel
+				{m.common_cancel()}
 			</Button>
 			<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-				{updateMutation.isPending ? 'Saving...' : 'Save'}
+				{updateMutation.isPending ? m.common_saving() : m.common_save()}
 			</Button>
 		</div>
 	</div>
@@ -109,8 +110,8 @@
 		<!-- Your notifications -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<h2 class="text-sm font-semibold">Your notifications</h2>
-				<span class="text-xs text-muted-foreground">Select the real-time updates to receive.</span>
+				<h2 class="text-sm font-semibold">{m.notif_settings_yours_title()}</h2>
+				<span class="text-xs text-muted-foreground">{m.notif_settings_yours_subtitle()}</span>
 			</div>
 
 			<div class="flex flex-col gap-3">
@@ -124,10 +125,8 @@
 						class="mt-0.5 accent-primary"
 					/>
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">All</span>
-						<span class="text-xs text-muted-foreground"
-							>All chats, mentions and booking updates</span
-						>
+						<span class="text-xs font-medium">{m.common_all()}</span>
+						<span class="text-xs text-muted-foreground">{m.notif_settings_all_hint()}</span>
 					</div>
 				</label>
 
@@ -141,10 +140,8 @@
 						class="mt-0.5 accent-primary"
 					/>
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Focus mode</span>
-						<span class="text-xs text-muted-foreground"
-							>Only your chats, mentions and booking updates</span
-						>
+						<span class="text-xs font-medium">{m.notif_settings_focus()}</span>
+						<span class="text-xs text-muted-foreground">{m.notif_settings_focus_hint()}</span>
 					</div>
 				</label>
 
@@ -158,8 +155,8 @@
 						class="mt-0.5 accent-primary"
 					/>
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">None</span>
-						<span class="text-xs text-muted-foreground">Switch off notifications</span>
+						<span class="text-xs font-medium">{m.notif_settings_none()}</span>
+						<span class="text-xs text-muted-foreground">{m.notif_settings_none_hint()}</span>
 					</div>
 				</label>
 			</div>
@@ -168,17 +165,16 @@
 		<!-- Sound -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<h2 class="text-sm font-semibold">Sound</h2>
-				<span class="text-xs text-muted-foreground">Choose how notifications sound</span>
+				<h2 class="text-sm font-semibold">{m.notif_settings_sound()}</h2>
+				<span class="text-xs text-muted-foreground">{m.notif_settings_sound_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
 				<div class="flex items-start gap-3">
 					<Checkbox bind:checked={soundEnabled} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Notification sound</span>
-						<span class="text-xs text-muted-foreground"
-							>Play a sound when a new notification arrives</span
+						<span class="text-xs font-medium">{m.notif_settings_sound_toggle()}</span>
+						<span class="text-xs text-muted-foreground">{m.notif_settings_sound_toggle_hint()}</span
 						>
 					</div>
 				</div>
@@ -201,8 +197,10 @@
 				<div class="flex items-start gap-3">
 					<Checkbox bind:checked={appointmentReminders} class="mt-0.5" />
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Appointment Reminders</span>
-						<span class="text-xs text-muted-foreground">10 minutes prior to each appointment</span>
+						<span class="text-xs font-medium">{m.notif_settings_appointment_reminders()}</span>
+						<span class="text-xs text-muted-foreground"
+							>{m.notif_settings_appointment_reminders_hint()}</span
+						>
 					</div>
 				</div>
 				<Select.Root type="single" bind:value={reminderSound} disabled={!appointmentReminders}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Switch } from '$lib/components/ui/switch/index.js';
@@ -24,18 +25,18 @@
 	let weekStartsOn = $state<WeekDay>('monday');
 
 	const languages: { value: string; label: string }[] = [
-		{ value: 'en', label: 'English' },
-		{ value: 'ru', label: 'Russian' }
+		{ value: 'en', label: m.language_en() },
+		{ value: 'ru', label: m.language_ru() }
 	];
 
 	const timeFormats: { value: '12 hours' | '24 hours'; label: string }[] = [
-		{ value: '12 hours', label: '12 Hours' },
-		{ value: '24 hours', label: '24 Hours' }
+		{ value: '12 hours', label: m.prefs_time_12() },
+		{ value: '24 hours', label: m.prefs_time_24() }
 	];
 	const weekDays: { value: WeekDay; label: string }[] = [
-		{ value: 'monday', label: 'Monday' },
-		{ value: 'sunday', label: 'Sunday' },
-		{ value: 'saturday', label: 'Saturday' }
+		{ value: 'monday', label: m.weekday_monday() },
+		{ value: 'sunday', label: m.weekday_sunday() },
+		{ value: 'saturday', label: m.weekday_saturday() }
 	];
 
 	// ── Services and classes ───────────────────────────────────────
@@ -128,12 +129,10 @@
 	$effect(() => {
 		if (updateMutation.data) {
 			businessStore.setSelectedBusiness(updateMutation.data);
-			toast.success('Customization saved successfully.');
+			toast.success(m.prefs_customization_saved());
 		}
 		if (updateMutation.isError) {
-			toast.error(
-				updateMutation.error?.response?.data?.message ?? 'Failed to save. Please try again.'
-			);
+			toast.error(updateMutation.error?.response?.data?.message ?? m.common_save_failed());
 		}
 	});
 
@@ -167,33 +166,29 @@
 <div class="flex flex-col">
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
-		<h1 class="text-base font-semibold">Booking preferences</h1>
+		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
 		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
-			{updateMutation.isPending ? 'Saving...' : 'Save'}
+			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
 
 	<div class="flex w-full max-w-3xl flex-col gap-6 px-4 py-4 sm:px-6">
 		<!-- Customization heading -->
-		<h2 class="text-sm font-semibold">Customization</h2>
+		<h2 class="text-sm font-semibold">{m.notif_settings_customization_title()}</h2>
 
 		<!-- General -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">General</span>
-				<span class="text-xs text-muted-foreground"
-					>Select standard display preferences for your Booking Page.</span
-				>
+				<span class="text-xs font-medium">{m.general_title()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_general_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-2.5">
 				<!-- Preferred language -->
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Preferred language</span>
-						<span class="text-xs text-muted-foreground"
-							>This will be the default language of your Booking Page.</span
-						>
+						<span class="text-xs font-medium">{m.prefs_language()}</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_language_hint()}</span>
 					</div>
 					{#if business === null}
 						<Skeleton class="h-9 w-40 shrink-0 rounded-md" />
@@ -214,10 +209,8 @@
 				<!-- Time format -->
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Time format</span>
-						<span class="text-xs text-muted-foreground"
-							>Display time in 12-hour AM/PM or 24-hour format.</span
-						>
+						<span class="text-xs font-medium">{m.prefs_time_format()}</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_time_format_hint()}</span>
 					</div>
 					{#if business === null}
 						<Skeleton class="h-9 w-40 shrink-0 rounded-md" />
@@ -238,10 +231,8 @@
 				<!-- Week starts on -->
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
 					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">Week starts on</span>
-						<span class="text-xs text-muted-foreground"
-							>Set the first day of the week as seen on your Booking Page.</span
-						>
+						<span class="text-xs font-medium">{m.prefs_week_start()}</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_week_start_hint()}</span>
 					</div>
 					{#if business === null}
 						<Skeleton class="h-9 w-40 shrink-0 rounded-md" />
@@ -264,10 +255,8 @@
 		<!-- Services and classes -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Services and classes</span>
-				<span class="text-xs text-muted-foreground"
-					>What will your visitors see when they browse your Booking Page?</span
-				>
+				<span class="text-xs font-medium">{m.prefs_services_classes()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_services_classes_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-2.5">
@@ -281,23 +270,23 @@
 				{:else}
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={showPrices} />
-						<span class="text-xs">Service and class prices</span>
+						<span class="text-xs">{m.prefs_show_prices()}</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={showDuration} />
-						<span class="text-xs">Service and class duration</span>
+						<span class="text-xs">{m.prefs_show_duration()}</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={showBusinessHours} />
-						<span class="text-xs">Business hours</span>
+						<span class="text-xs">{m.prefs_show_hours()}</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={showLocalTime} />
-						<span class="text-xs">Local time</span>
+						<span class="text-xs">{m.prefs_show_local_time()}</span>
 					</div>
 					<div class="flex items-center gap-3">
 						<Switch bind:checked={bookAnotherButton} />
-						<span class="text-xs">'Book another appointment' button</span>
+						<span class="text-xs">{m.prefs_book_another_button()}</span>
 					</div>
 				{/if}
 			</div>
@@ -306,16 +295,14 @@
 		<!-- Labels -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Labels</span>
-				<span class="text-xs text-muted-foreground"
-					>Customize the section labels on your Booking Page.</span
-				>
+				<span class="text-xs font-medium">{m.prefs_labels()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_labels_hint()}</span>
 			</div>
 
 			<div class="flex flex-col gap-3">
 				<div class="grid grid-cols-2 gap-3">
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'service' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_service()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -323,7 +310,7 @@
 						{/if}
 					</div>
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'class' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_class()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -333,7 +320,7 @@
 				</div>
 				<div class="grid grid-cols-2 gap-3">
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'team member' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_member()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -341,7 +328,7 @@
 						{/if}
 					</div>
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'city' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_city()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -351,7 +338,7 @@
 				</div>
 				<div class="grid grid-cols-2 gap-3">
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'state' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_state()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -359,7 +346,7 @@
 						{/if}
 					</div>
 					<div class="flex flex-col gap-1">
-						<span class="text-xs text-muted-foreground">Display 'postal code' as</span>
+						<span class="text-xs text-muted-foreground">{m.prefs_label_postal()}</span>
 						{#if business === null}
 							<Skeleton class="h-9 w-full rounded-md" />
 						{:else}
@@ -373,15 +360,13 @@
 		<!-- Terms and conditions -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Terms and conditions</span>
-				<span class="text-xs text-muted-foreground"
-					>Have any T&Cs that need to be accepted before booking? Add them below.</span
-				>
+				<span class="text-xs font-medium">{m.prefs_terms()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_terms_hint()}</span>
 			</div>
 
 			<div class="grid grid-cols-2 gap-3">
 				<div class="flex flex-col gap-1">
-					<span class="text-xs text-muted-foreground">Label</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_label()}</span>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
@@ -389,7 +374,7 @@
 					{/if}
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="text-xs text-muted-foreground">Terms link</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_terms_link()}</span>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
@@ -409,10 +394,8 @@
 					/>
 				{/if}
 				<div class="flex flex-col gap-0.5">
-					<span class="text-xs text-muted-foreground">Require agreement</span>
-					<span class="text-xs text-muted-foreground"
-						>Display a checkbox to confirm customers accept your terms before booking.</span
-					>
+					<span class="text-xs text-muted-foreground">{m.prefs_require_agreement()}</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_require_agreement_hint()}</span>
 				</div>
 			</div>
 		</div>
@@ -420,15 +403,13 @@
 		<!-- Confirmation redirect -->
 		<div class="flex flex-col gap-3">
 			<div class="flex flex-col gap-0.5">
-				<span class="text-xs font-medium">Confirmation redirect</span>
-				<span class="text-xs text-muted-foreground"
-					>Send customers to your site, socials or somewhere else from the confirmation screen.</span
-				>
+				<span class="text-xs font-medium">{m.prefs_redirect()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_redirect_hint()}</span>
 			</div>
 
 			<div class="grid grid-cols-2 gap-3">
 				<div class="flex flex-col gap-1">
-					<span class="text-xs text-muted-foreground">Label</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_label()}</span>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
@@ -436,7 +417,7 @@
 					{/if}
 				</div>
 				<div class="flex flex-col gap-1">
-					<span class="text-xs text-muted-foreground">Redirect link</span>
+					<span class="text-xs text-muted-foreground">{m.prefs_redirect_link()}</span>
 					{#if business === null}
 						<Skeleton class="h-9 w-full rounded-md" />
 					{:else}
