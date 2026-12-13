@@ -14,13 +14,8 @@
 	"nav_dark_mode": "Тёмная тема",
 	"nav_unread_notifications": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} непрочитанное уведомление",
 				"countPlural=few": "{count} непрочитанных уведомления",
@@ -299,13 +294,8 @@
 	"dashboard_chart_description": "Последние 7 дней и неделя вперёд",
 	"dashboard_bookings_count": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} запись",
 				"countPlural=few": "{count} записи",

@@ -14,13 +14,8 @@
 	"nav_dark_mode": "Dark mode",
 	"nav_unread_notifications": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} unread notification",
 				"countPlural=other": "{count} unread notifications"
@@ -297,13 +292,8 @@
 	"dashboard_chart_description": "The last 7 days and the week ahead",
 	"dashboard_bookings_count": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} booking",
 				"countPlural=other": "{count} bookings"
@@ -329,13 +319,8 @@
 	"common_refresh_and_retry": "Please refresh the website and try again",
 	"duration_hours": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} hr",
 				"countPlural=other": "{count} hrs"
@@ -344,13 +329,8 @@
 	],
 	"duration_minutes": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} min",
 				"countPlural=other": "{count} mins"
