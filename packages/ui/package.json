@@ -14,7 +14,8 @@
 		"format": "prettier --write .",
 		"format-check": "prettier --check .",
 		"test:e2e": "playwright install && playwright test ",
-		"test": "echo \"No unit tests configured for ui\""
+		"i18n:check": "bun scripts/check-messages.ts",
+		"test": "bun run i18n:check"
 	},
 	"devDependencies": {
 		"@dnd-kit-svelte/svelte": "^0.1.5",

@@ -1131,5 +1131,15 @@
 	"team_status_invited": "Invited",
 	"team_status_active": "active",
 	"sessions_expired": "Expired",
-	"sessions_active": "Active"
+	"sessions_active": "Active",
+	"integrations_empty_title": "No integrations yet — connect your tools!",
+	"integrations_empty_description": "Link your favourite apps and tools to streamline your workflow and automate the boring stuff.",
+	"integrations_browse": "Browse Integrations",
+	"payments_empty_title": "No payments yet — revenue is coming!",
+	"payments_empty_description": "Payments from your bookings will show up here once customers start booking.",
+	"sidebar_title": "Sidebar",
+	"sidebar_description": "Displays the mobile sidebar.",
+	"auth_session_expired": "Your session has expired. Please log in again.",
+	"onboarding_login_identifier_required": "Email or username is required",
+	"onboarding_login_password_required": "Password is required"
 }

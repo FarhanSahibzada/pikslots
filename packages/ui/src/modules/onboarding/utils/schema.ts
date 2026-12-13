@@ -72,8 +72,8 @@ export const onboardingSchema = ownerSchema.extend(businessSchema.shape);
 export type OnboardingFormValues = z.infer<typeof onboardingSchema>;
 
 export const loginSchema = z.object({
-	identifier: z.string().min(1, 'Email or username is required'),
-	password: z.string().min(1, 'Password is required')
+	identifier: z.string().min(1, { error: () => m.onboarding_login_identifier_required() }),
+	password: z.string().min(1, { error: () => m.onboarding_login_password_required() })
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;

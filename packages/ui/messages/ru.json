@@ -1117,5 +1117,15 @@
 	"team_status_invited": "Приглашён",
 	"team_status_active": "активен",
 	"sessions_expired": "Истёк",
-	"sessions_active": "Активен"
+	"sessions_active": "Активен",
+	"integrations_empty_title": "Интеграций пока нет — подключите свои инструменты!",
+	"integrations_empty_description": "Подключите любимые приложения и сервисы, чтобы упростить работу и автоматизировать рутину.",
+	"integrations_browse": "Смотреть интеграции",
+	"payments_empty_title": "Платежей пока нет — доход уже на подходе!",
+	"payments_empty_description": "Платежи по записям появятся здесь, как только клиенты начнут записываться.",
+	"sidebar_title": "Боковое меню",
+	"sidebar_description": "Боковое меню для мобильных устройств.",
+	"auth_session_expired": "Сеанс истёк. Войдите снова.",
+	"onboarding_login_identifier_required": "Укажите email или имя пользователя",
+	"onboarding_login_password_required": "Укажите пароль"
 }
