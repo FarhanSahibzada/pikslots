@@ -18,7 +18,7 @@
 	import { toast } from 'svelte-sonner';
 	import {
 		DAYS,
-		englishWeekdayLabel,
+		weekdayLabel,
 		halfHourTimes,
 		fromHHmm,
 		toHHmm,
@@ -116,7 +116,7 @@
 	const previewWeekHours = $derived(
 		DAYS.map(({ key }) => ({
 			key,
-			label: englishWeekdayLabel(key),
+			label: weekdayLabel(key),
 			enabled: days[key].enabled,
 			open: days[key].start,
 			close: days[key].end

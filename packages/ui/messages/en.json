@@ -1340,5 +1340,8 @@
 	"public_with": "With",
 	"public_book_another": "Book another appointment",
 	"public_redirecting": "Redirecting to {label}...",
-	"public_other_group": "OTHER"
+	"public_other_group": "OTHER",
+	"preview_business_name_placeholder": "Your business name",
+	"preview_aria": "Booking page preview for {name}",
+	"preview_your_business": "your business"
 }

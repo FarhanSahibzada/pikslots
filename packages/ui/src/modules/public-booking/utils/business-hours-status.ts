@@ -38,8 +38,13 @@ export function getTodayKey(timeZone: string, now: Date = new Date()): WeekdayKe
 	return getNowInTimezone(timeZone, now).weekday;
 }
 
-export function getTimezoneLongName(timeZone: string, now: Date = new Date()): string {
-	const parts = new Intl.DateTimeFormat(intlLocale(), {
+export function getTimezoneLongName(
+	timeZone: string,
+	now: Date = new Date(),
+	/** Defaults to the current locale; the settings preview passes the booking page language */
+	locale: string = intlLocale()
+): string {
+	const parts = new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : locale, {
 		timeZone,
 		timeZoneName: 'long'
 	}).formatToParts(now);

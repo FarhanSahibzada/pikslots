@@ -12,6 +12,7 @@
 	import { businessStore } from '../../../core/store/business.svelte';
 	import BrandCompletionBadge from '../brand-completion-badge.svelte';
 	import BookingPagePreview from '../preview/booking-page-preview.svelte';
+	import { industryLabel } from '../preview/booking-preview.types';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessBrandDetails } from '../../../api/business/update.business.brand.details.mutation';
 	import type {
@@ -457,7 +458,9 @@
 			name: businessName,
 			slug: bookingUrl,
 			about,
-			industryLabel: INDUSTRIES.find((i) => i.value === selectedIndustry)?.label ?? '',
+			industryLabel: selectedIndustry
+				? industryLabel(selectedIndustry, business?.bookingCustomization.language)
+				: '',
 			bannerUrl: bannerPreview,
 			logoUrl: logoPreview
 		}}

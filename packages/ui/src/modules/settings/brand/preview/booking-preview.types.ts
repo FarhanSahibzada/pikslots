@@ -1,6 +1,8 @@
 import type { BrandButtonShape, BrandTheme, BusinessIndustry } from '@pikslots/shared';
 import type { BusinessModel } from '../../../api/business/models/business-model';
-import { DAYS, englishWeekdayLabel, fromHHmm, type WeekdayKey } from '$utils/working-hours';
+import { DAYS, fromHHmm, weekdayLabel, type WeekdayKey } from '$utils/working-hours';
+import { m } from '$lib/paraglide/messages';
+import { baseLocale, isLocale, type Locale } from '$lib/paraglide/runtime';
 import {
 	getTimezoneLongName,
 	getTodayKey
@@ -36,20 +38,33 @@ export type BookingPreviewData = {
 	links: PreviewLink[];
 	weekHours: PreviewDayHours[];
 	timeZone: string;
+	/** Booking page language (`bookingCustomization.language`) */
+	language: string;
 };
 
-export const INDUSTRY_LABELS: Record<BusinessIndustry, string> = {
-	salon_and_beauty: 'Salon & Beauty',
-	health_and_wellness: 'Health & Wellness',
-	fitness: 'Fitness',
-	medical: 'Medical',
-	education: 'Education',
-	legal: 'Legal',
-	financial: 'Financial',
-	hospitality: 'Hospitality',
-	retail: 'Retail',
-	other: 'Other'
+const INDUSTRY_LABELS: Record<BusinessIndustry, (options: { locale: Locale }) => string> = {
+	salon_and_beauty: (o) => m.brand_industry_salon_and_beauty({}, o),
+	health_and_wellness: (o) => m.brand_industry_health_and_wellness({}, o),
+	fitness: (o) => m.brand_industry_fitness({}, o),
+	medical: (o) => m.brand_industry_medical({}, o),
+	education: (o) => m.brand_industry_education({}, o),
+	legal: (o) => m.brand_industry_legal({}, o),
+	financial: (o) => m.brand_industry_financial({}, o),
+	hospitality: (o) => m.brand_industry_hospitality({}, o),
+	retail: (o) => m.brand_industry_retail({}, o),
+	other: (o) => m.brand_industry_other({}, o)
 };
+
+/** The preview mirrors the booking page, so it speaks the booking page language, not the app's */
+export function previewLocale(language: string | undefined): Locale {
+	return language && isLocale(language) ? language : baseLocale;
+}
+
+/** Industry name in the booking page language */
+export function industryLabel(industry: string, language: string | undefined): string {
+	const label = INDUSTRY_LABELS[industry as BusinessIndustry] ?? INDUSTRY_LABELS.other;
+	return label({ locale: previewLocale(language) });
+}
 
 export function formatLocationLine(parts: {
 	address: string;
@@ -77,9 +92,9 @@ export function todayKeyIn(timeZone: string): WeekdayKey {
 	return DAYS[(new Date().getDay() + 6) % 7].key;
 }
 
-export function timeZoneLabel(timeZone: string): string {
+export function timeZoneLabel(timeZone: string, locale: Locale): string {
 	try {
-		return timeZone ? getTimezoneLongName(timeZone) : '';
+		return timeZone ? getTimezoneLongName(timeZone, new Date(), locale) : '';
 	} catch {
 		return timeZone;
 	}
@@ -103,15 +118,18 @@ export function businessToPreview(business: BusinessModel | null): BookingPrevie
 			locationLine: '',
 			links: [],
 			weekHours: [],
-			timeZone: ''
+			timeZone: '',
+			language: baseLocale
 		};
 	}
+
+	const language = business.bookingCustomization.language;
 
 	return {
 		name: business.name,
 		slug: business.slug,
 		about: business.about,
-		industryLabel: INDUSTRY_LABELS[business.industry] ?? 'Other',
+		industryLabel: industryLabel(business.industry, language),
 		bannerUrl: business.brandDetail.bannerImageUrl || null,
 		logoUrl: business.brandDetail.brandLogoUrl || null,
 		brandColor: business.brandAppearanceDetails.brandColor,
@@ -130,12 +148,13 @@ export function businessToPreview(business: BusinessModel | null): BookingPrevie
 		weekHours: business.businessHours
 			? DAYS.map(({ key }) => ({
 					key,
-					label: englishWeekdayLabel(key),
+					label: weekdayLabel(key, previewLocale(language)),
 					enabled: business.businessHours[key].enabled,
 					open: fromHHmm(business.businessHours[key].openTime),
 					close: fromHHmm(business.businessHours[key].closeTime)
 				}))
 			: [],
-		timeZone: business.locationDetails.timeZone
+		timeZone: business.locationDetails.timeZone,
+		language
 	};
 }

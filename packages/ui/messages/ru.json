@@ -1326,5 +1326,8 @@
 	"public_with": "Специалист",
 	"public_book_another": "Записаться ещё раз",
 	"public_redirecting": "Переходим: {label}...",
-	"public_other_group": "ДРУГОЕ"
+	"public_other_group": "ДРУГОЕ",
+	"preview_business_name_placeholder": "Название вашей компании",
+	"preview_aria": "Предпросмотр страницы записи: {name}",
+	"preview_your_business": "ваша компания"
 }
