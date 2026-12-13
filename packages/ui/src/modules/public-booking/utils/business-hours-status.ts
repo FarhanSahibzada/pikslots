@@ -1,24 +1,12 @@
 import type { BusinessHours } from '@pikslots/shared';
-import { WEEKDAYS, fromHHmm, type WeekdayKey } from '$utils/working-hours';
-
-const WEEKDAY_ABBREVIATIONS: Record<WeekdayKey, string> = {
-	sunday: 'Sun',
-	monday: 'Mon',
-	tuesday: 'Tue',
-	wednesday: 'Wed',
-	thursday: 'Thu',
-	friday: 'Fri',
-	saturday: 'Sat'
-};
+import { WEEKDAYS, type WeekdayKey } from '$utils/working-hours';
+import { m } from '$lib/paraglide/messages';
+import { intlLocale } from '$lib/i18n/locale';
+import { hourLabel, shortWeekdayLabel } from './booking-locale';
 
 export interface BusinessHoursStatus {
 	isOpenNow: boolean;
 	label: string;
-}
-
-/** '09:00' -> '9 AM', '09:30' -> '9:30 AM' */
-function formatHourLabel(hhmm: string): string {
-	return fromHHmm(hhmm).replace(':00 ', ' ');
 }
 
 function toMinutes(hhmm: string): number {
@@ -51,9 +39,10 @@ export function getTodayKey(timeZone: string, now: Date = new Date()): WeekdayKe
 }
 
 export function getTimezoneLongName(timeZone: string, now: Date = new Date()): string {
-	const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'long' }).formatToParts(
-		now
-	);
+	const parts = new Intl.DateTimeFormat(intlLocale(), {
+		timeZone,
+		timeZoneName: 'long'
+	}).formatToParts(now);
 	return parts.find((p) => p.type === 'timeZoneName')?.value ?? timeZone;
 }
 
@@ -75,7 +64,7 @@ export function getBusinessHoursStatus(
 		minutesSinceMidnight >= toMinutes(today.openTime) &&
 		minutesSinceMidnight < toMinutes(today.closeTime)
 	) {
-		return { isOpenNow: true, label: `Open · Closes ${formatHourLabel(today.closeTime)}` };
+		return { isOpenNow: true, label: m.public_status_open({ time: hourLabel(today.closeTime) }) };
 	}
 
 	// Walk forward (today included, for a later opening time today) to find the next open slot.
@@ -89,9 +78,12 @@ export function getBusinessHoursStatus(
 
 		return {
 			isOpenNow: false,
-			label: `Closed · Opens ${formatHourLabel(day.openTime)} ${WEEKDAY_ABBREVIATIONS[dayKey]}`
+			label: m.public_status_opens({
+				time: hourLabel(day.openTime),
+				day: shortWeekdayLabel(dayKey)
+			})
 		};
 	}
 
-	return { isOpenNow: false, label: 'Closed' };
+	return { isOpenNow: false, label: m.public_closed() };
 }

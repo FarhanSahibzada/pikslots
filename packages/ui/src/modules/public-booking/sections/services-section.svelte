@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import { untrack } from 'svelte';
 	import * as Accordion from '$lib/components/ui/accordion/index.js';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
@@ -33,7 +34,7 @@
 </script>
 
 <div class="flex flex-col gap-1">
-	<h2 class="text-lg font-bold">{label || 'Services'}</h2>
+	<h2 class="text-lg font-bold">{label || m.public_services()}</h2>
 
 	{#if accordionView}
 		<Accordion.Root type="multiple" bind:value={openGroups}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import Briefcase from '@tabler/icons-svelte/icons/briefcase';
 	import { formatDuration, formatCost } from './utils/format';
 	import type { PublicService } from './types';
@@ -43,6 +44,6 @@
 	<span
 		class="ml-auto shrink-0 rounded-(--brand-radius) bg-(--brand) px-5 py-2 text-xs font-semibold text-(--brand-foreground) transition-opacity group-hover:opacity-90"
 	>
-		Book
+		{m.public_book()}
 	</span>
 </button>

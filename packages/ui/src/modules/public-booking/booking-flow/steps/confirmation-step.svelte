@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import Check from '@tabler/icons-svelte/icons/check';
@@ -26,12 +28,13 @@
 	} = $props();
 
 	const formattedDateTime = $derived(
-		new Intl.DateTimeFormat('en-US', {
+		new Intl.DateTimeFormat(intlLocale(), {
 			weekday: 'long',
 			month: 'long',
 			day: 'numeric',
 			hour: 'numeric',
 			minute: '2-digit',
+			hour12: business.bookingCustomization.timeFormat === '12 hours',
 			timeZone
 		}).format(new Date(slot.startTime))
 	);
@@ -56,29 +59,31 @@
 	</div>
 
 	<div class="flex flex-col gap-1">
-		<h2 class="text-lg font-semibold">Booking confirmed</h2>
+		<h2 class="text-lg font-semibold">{m.public_booking_confirmed()}</h2>
 		<p class="text-sm text-muted-foreground">
-			We've sent a confirmation to your email. Reference: {bookingReference}
+			{m.public_confirmation_sent({ reference: bookingReference })}
 		</p>
 	</div>
 
 	<div class="flex w-full max-w-sm flex-col gap-2 border p-4 text-left text-sm">
 		<div class="flex justify-between">
-			<span class="text-muted-foreground">Service</span>
+			<span class="text-muted-foreground">{m.public_service()}</span>
 			<span class="font-medium">{service.title}</span>
 		</div>
 		<div class="flex justify-between">
-			<span class="text-muted-foreground">Duration</span>
+			<span class="text-muted-foreground">{m.public_duration()}</span>
 			<span class="font-medium">{formatDuration(service.durationInMins)}</span>
 		</div>
 		<div class="flex justify-between">
-			<span class="text-muted-foreground">When</span>
+			<span class="text-muted-foreground">{m.public_when()}</span>
 			<span class="font-medium">{formattedDateTime}</span>
 		</div>
 		<div class="flex justify-between">
-			<span class="text-muted-foreground">With</span>
+			<span class="text-muted-foreground">{m.public_with()}</span>
 			<span class="font-medium">
-				{teamMember ? `${teamMember.name.firstName} ${teamMember.name.lastName}` : 'Any available'}
+				{teamMember
+					? `${teamMember.name.firstName} ${teamMember.name.lastName}`
+					: m.public_any_available()}
 			</span>
 		</div>
 	</div>
@@ -94,13 +99,13 @@
 						: 'rounded-none'
 			}`}
 			style="background-color: {business.brandApperanceDetails.brandColor}"
-			onclick={onBookAnother}>Book another appointment</Button
+			onclick={onBookAnother}>{m.public_book_another()}</Button
 		>
 	{/if}
 
 	{#if shouldRedirect}
 		<p class="text-sm text-muted-foreground">
-			Redirecting to {redirection.label}...
+			{m.public_redirecting({ label: redirection.label })}
 		</p>
 	{/if}
 </div>

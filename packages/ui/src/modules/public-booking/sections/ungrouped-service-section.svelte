@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
 	import ServiceRow from '../service-row.svelte';
 	import type { PublicService } from '../types';
 
@@ -20,7 +21,7 @@
 </script>
 
 <div class="flex flex-col gap-1">
-	<h2 class="text-lg font-bold">{label || 'Services'}</h2>
+	<h2 class="text-lg font-bold">{label || m.public_services()}</h2>
 	<div class="flex flex-col gap-3 pt-3 pb-2">
 		{#each services as service (service.id)}
 			<ServiceRow

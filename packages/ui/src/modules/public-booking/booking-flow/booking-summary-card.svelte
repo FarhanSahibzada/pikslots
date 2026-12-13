@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { m } from '$lib/paraglide/messages';
+	import { intlLocale } from '$lib/i18n/locale';
 	import * as Card from '$lib/components/ui/card/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import { Separator } from '$lib/components/ui/separator/index.js';
@@ -27,7 +29,7 @@
 	const showDuration = $derived(business.bookingCustomization.showServiceAndClassDuration);
 
 	const formattedDate = $derived(
-		new Intl.DateTimeFormat('en-US', {
+		new Intl.DateTimeFormat(intlLocale(), {
 			weekday: 'long',
 			month: 'long',
 			day: 'numeric',
@@ -37,9 +39,10 @@
 	);
 
 	const formattedTime = $derived.by(() => {
-		const fmt = new Intl.DateTimeFormat('en-US', {
+		const fmt = new Intl.DateTimeFormat(intlLocale(), {
 			hour: 'numeric',
 			minute: '2-digit',
+			hour12: business.bookingCustomization.timeFormat === '12 hours',
 			timeZone
 		});
 		return `${fmt.format(new Date(slot.startTime))} – ${fmt.format(new Date(slot.endTime))}`;
@@ -57,9 +60,9 @@
 
 	<Card.Header class="gap-1 pt-5 pb-4">
 		<Card.Description class="text-xs font-medium tracking-wide uppercase">
-			Booking summary
+			{m.public_booking_summary()}
 		</Card.Description>
-		<Card.Title class="text-base">Review your appointment</Card.Title>
+		<Card.Title class="text-base">{m.public_review_appointment()}</Card.Title>
 	</Card.Header>
 
 	<Card.Content class="flex flex-col gap-4 pb-5">
@@ -107,7 +110,7 @@
 					<Calendar class="size-4" />
 				</div>
 				<div class="flex min-w-0 flex-col">
-					<span class="text-xs text-muted-foreground">Date</span>
+					<span class="text-xs text-muted-foreground">{m.public_date()}</span>
 					<span class="text-sm font-medium">{formattedDate}</span>
 				</div>
 			</div>
@@ -118,7 +121,7 @@
 					<Clock class="size-4" />
 				</div>
 				<div class="flex min-w-0 flex-col">
-					<span class="text-xs text-muted-foreground">Time</span>
+					<span class="text-xs text-muted-foreground">{m.public_time()}</span>
 					<span class="text-sm font-medium">{formattedTime}</span>
 				</div>
 			</div>
@@ -136,7 +139,9 @@
 			</Avatar.Root>
 			<div class="flex min-w-0 flex-col">
 				<span class="text-xs text-muted-foreground">
-					With your {business.bookingLabelOverrides.teamMember || 'team member'}
+					{business.bookingLabelOverrides.teamMember
+						? m.public_with_custom({ label: business.bookingLabelOverrides.teamMember })
+						: m.public_with_member()}
 				</span>
 				<span class="truncate text-sm font-medium">{memberName}</span>
 			</div>
@@ -144,6 +149,6 @@
 	</Card.Content>
 
 	<Card.Footer class="border-t bg-muted/40 py-3 text-xs text-muted-foreground">
-		Times shown in {timeZone}
+		{m.public_times_shown_in({ zone: timeZone })}
 	</Card.Footer>
 </Card.Root>
