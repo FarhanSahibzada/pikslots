@@ -3,7 +3,7 @@
 The documentation now lives in the docs site, in [`packages/docs`](../packages/docs). It is the maintained source: it covers the whole codebase, includes the REST API reference generated from the API itself, and is where changes should go.
 
 ```bash
-bunx nx run docs:dev -- -p 3001     # http://localhost:3001
+bunx nx run docs:dev                # http://localhost:4000
 ```
 
 The pages are MDX files under [`packages/docs/apps/web/contents/en`](../packages/docs/apps/web/contents/en).

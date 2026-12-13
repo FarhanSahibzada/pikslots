@@ -372,7 +372,7 @@ flowchart LR
 ## 🛠️ Useful Commands
 
 ```bash
-bun run dev            # Run all packages with hot reload
+bun run dev            # Run the API and the UI with hot reload
 bun run build          # Build all packages
 bun run lint           # Lint everything
 bun run format         # Format everything

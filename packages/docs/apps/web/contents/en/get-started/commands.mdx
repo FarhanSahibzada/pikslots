@@ -9,7 +9,7 @@ Run everything from the repository root. Root scripts fan out to every package t
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | Build the libraries, then start every package in watch mode |
+| `bun run dev` | Build the libraries, then start the API and the UI in watch mode. The docs and the marketing site are left out; start them on their own, as shown below. |
 | `bun run build` | Build every package |
 | `bun run lint` | Lint every package |
 | `bun run format` | Format every package with Prettier |
@@ -66,7 +66,7 @@ The migration CLI reads `DATABASE_URL` from the environment. Details are in [Dat
 ## Docs and marketing site
 
 ```bash
-bunx nx run docs:dev -- -p 3001    # these docs; the API already uses port 3000
+bunx nx run docs:dev               # these docs, at http://localhost:4000
 bunx nx run docs:build
 bunx nx run docs:openapi:sync      # refresh the API reference from a running API
 

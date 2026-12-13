@@ -10,7 +10,7 @@ From the repository root:
 
 ```bash
 bun install
-bunx nx run docs:dev -- -p 3001     # http://localhost:3001 (the API uses 3000)
+bunx nx run docs:dev                # http://localhost:4000
 ```
 
 | Command | Does |

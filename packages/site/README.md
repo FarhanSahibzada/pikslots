@@ -18,7 +18,8 @@ bunx nx run site:screenshots   # cut the raw captures into the crops the site us
 ```
 
 The scripts run Astro on the Bun runtime (`bun --bun astro …`), so no particular Node version is
-needed. `bun run dev` and `bun run build` at the root include this package.
+needed. `bun run build` at the root includes this package; `bun run dev` does not, so start the
+site with `bunx nx run site:dev` when you work on it.
 
 Set `SITE_URL` when building for an origin other than `https://pikslots.com`. Canonical URLs, the
 sitemap, `robots.txt`, Open Graph tags and `llms.txt` are all derived from it:

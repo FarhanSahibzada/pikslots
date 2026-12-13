@@ -34,7 +34,7 @@
   "private": true,
   "scripts": {
     "build": "bunx nx run-many -t build --no-tui",
-    "dev": "bunx nx run-many -t dev --no-tui",
+    "dev": "bunx nx run-many -t dev --exclude=docs,site --no-tui",
     "watch": "bunx nx run-many -t watch --no-tui",
     "format": "bunx nx run-many -t format --no-tui",
     "format-check": "bunx nx run-many -t format-check --no-tui",
