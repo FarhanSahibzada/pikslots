@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { UserRepositoryImpl } from './repository/user.repository.impl';
 import { IUserRepository } from '@pikslots/domain';
 import { UserController } from './user.controller';
@@ -10,7 +10,7 @@ import { BusinessModule } from '../business/business.module';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
-  imports: [forwardRef(() => SessionModule), BusinessModule],
+  imports: [SessionModule, BusinessModule],
   controllers: [UserController],
   providers: [
     { useClass: UserRepositoryImpl, provide: IUserRepository },

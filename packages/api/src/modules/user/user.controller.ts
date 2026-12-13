@@ -21,7 +21,11 @@ import { PIKSLOT_EVENTS } from 'src/shared/queue/jobs/pikslot.events';
 import { AuditLog } from 'src/shared/audit-log/audit.log.decorator';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 import { mapUserError } from './errors/user.errors.map';
-import { SESSION_EXPIRED_MESSAGE, USER_ENDPOINTS } from '@pikslots/shared';
+import {
+  SESSION_ENDPOINTS,
+  SESSION_EXPIRED_MESSAGE,
+  USER_ENDPOINTS,
+} from '@pikslots/shared';
 import { LoginUserDto } from './dto/login.user.dto';
 import { InviteUserDto } from './dto/invite.user.dto';
 import { UserUsecasesFactory } from './factory/user.usecases.factory';
@@ -45,6 +49,7 @@ import {
   BanUserDocs,
   UnbanUserDocs,
   DeleteUserDocs,
+  GetSessionsByUserIdDocs,
 } from './docs/user.controller.docs';
 import { GetUsersByRoleDto } from './dto/get.users.by.role.dto';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -63,6 +68,7 @@ import type {
   UpdateUserWorkingHoursResponse,
   UserSummary,
   GetSessionResponse,
+  GetSessionsByUserIdResponse,
   ForgotPasswordResponse,
   VerifyPasswordResetOtpResponse,
   ResetPasswordResponse,
@@ -97,7 +103,7 @@ import {
 import { GetAvailableDatesDto } from './dto/get.available.dates.for.booking.dto';
 import { SwitchBusinessDto } from './dto/switch.business.dto';
 import { jidCookieOptions } from 'src/shared/security/session.constants';
-import { SessionResponseMapper } from '../session/mappers/session.response.mapper';
+import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
 
 @ApiTags('Users')
 @Controller('')
@@ -877,6 +883,33 @@ export class UserController {
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
       SessionResponseMapper.toResponse(result.value),
+      HttpStatus.OK,
+    );
+  }
+
+  @GetSessionsByUserIdDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @Get(SESSION_ENDPOINTS.FIND_BY_USER)
+  async findByUserId(
+    @Res({ passthrough: true }) res: Response,
+    @Param('userId') userId: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<GetSessionsByUserIdResponse>
+  > {
+    const result =
+      await this.userUseCaseFactory.getSessionsByUserIdUseCase.execute(userId);
+
+    if (!result.ok) {
+      const errorResponse = mapUserError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<GetSessionsByUserIdResponse>(
+      result.value.map((session) => SessionResponseMapper.toResponse(session)),
       HttpStatus.OK,
     );
   }

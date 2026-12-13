@@ -1,13 +1,11 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ISessionRepository } from '@pikslots/domain';
 import { SessionController } from './session.controller';
 import { SessionRepositoryImpl } from './repository/session.repository.impl';
 import { SessionUsecasesFactory } from './factory/session.usecases.factory';
 import { SESSION_USECASES } from './usecases';
-import { UserModule } from '../user/user.module';
 
 @Module({
-  imports: [forwardRef(() => UserModule)],
   controllers: [SessionController],
   providers: [
     SessionUsecasesFactory,
@@ -17,11 +15,6 @@ import { UserModule } from '../user/user.module';
       useClass: SessionRepositoryImpl,
     },
   ],
-  exports: [
-    {
-      provide: ISessionRepository,
-      useClass: SessionRepositoryImpl,
-    },
-  ],
+  exports: [ISessionRepository],
 })
 export class SessionModule {}

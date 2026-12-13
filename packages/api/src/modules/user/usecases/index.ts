@@ -29,9 +29,11 @@ import {
   IUnbanUserUseCase,
   IDeleteUserUseCase,
   IResendInviteUseCase,
+  IGetSessionsByUserIdUseCase,
 } from '@pikslots/domain';
 
 import { LoginUserUseCaseImpl } from './login.user.usecase.impl';
+import { GetSessionsByUserIdUseCaseImpl } from './get.sessions.by.user.id.usecase.impl';
 import { LogoutUserUseCaseImpl } from './logout.user.usecase.impl';
 import { UpdateUserWorkingHoursUseCaseImpl } from './update.user.working.hours.usecase.impl';
 import { RequestInviteOtpUseCaseImpl } from './request.invite.otp.usecase.impl';
@@ -106,4 +108,8 @@ export const USER_USECASES: Provider[] = [
   { useClass: BanUserUseCaseImpl, provide: IBanUserUseCase },
   { useClass: UnbanUserUseCaseImpl, provide: IUnbanUserUseCase },
   { useClass: DeleteUserUseCaseImpl, provide: IDeleteUserUseCase },
+  {
+    useClass: GetSessionsByUserIdUseCaseImpl,
+    provide: IGetSessionsByUserIdUseCase,
+  },
 ];

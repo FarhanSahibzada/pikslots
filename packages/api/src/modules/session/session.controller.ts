@@ -13,7 +13,6 @@ import type { Request, Response } from 'express';
 import {
   DeleteSessionResponse,
   GetSessionResponse,
-  GetSessionsByUserIdResponse,
   SESSION_ENDPOINTS,
   SESSION_EXPIRED_MESSAGE,
 } from '@pikslots/shared';
@@ -25,11 +24,10 @@ import {
   DeleteSessionDocs,
   GetCurrentSessionDocs,
   GetSessionDocs,
-  GetSessionsByUserIdDocs,
 } from './docs/session.controller.docs';
 import { SessionUsecasesFactory } from './factory/session.usecases.factory';
 import { mapSessionError } from './errors/session.error.map';
-import { SessionResponseMapper } from './mappers/session.response.mapper';
+import { SessionResponseMapper } from 'src/shared/security/session.response.mapper';
 
 @ApiTags('Sessions')
 @Controller('')
@@ -103,35 +101,6 @@ export class SessionController {
     res.status(HttpStatus.OK);
     return new PikslotsBaseResponse<GetSessionResponse>(
       SessionResponseMapper.toResponse(result.value),
-      HttpStatus.OK,
-    );
-  }
-
-  @GetSessionsByUserIdDocs()
-  @UseGuards(RolesGuard)
-  @Roles('Platform Owner', 'Business Owner', 'Admin')
-  @Get(SESSION_ENDPOINTS.FIND_BY_USER)
-  async findByUserId(
-    @Res({ passthrough: true }) res: Response,
-    @Param('userId') userId: string,
-  ): Promise<
-    | PikslotsBaseErrorResponse
-    | PikslotsBaseResponse<GetSessionsByUserIdResponse>
-  > {
-    const result =
-      await this.sessionUsecasesFactory.getSessionsByUserIdUsecase.execute(
-        userId,
-      );
-
-    if (!result.ok) {
-      const errorResponse = mapSessionError(result.error);
-      res.status(errorResponse.statusCode);
-      return errorResponse;
-    }
-
-    res.status(HttpStatus.OK);
-    return new PikslotsBaseResponse<GetSessionsByUserIdResponse>(
-      result.value.map((session) => SessionResponseMapper.toResponse(session)),
       HttpStatus.OK,
     );
   }
