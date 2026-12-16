@@ -3012,6 +3012,7 @@
                     "data": {
                       "id": "biz_01j...",
                       "appearInSearchResults": true,
+                      "onlineBookingEnabled": true,
                       "updatedAt": "2026-01-01T00:00:00.000Z"
                     },
                     "statusCode": 200,
@@ -7649,6 +7650,16 @@
               }
             }
           },
+          "403": {
+            "description": "The business has turned online booking off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Service or customer not found",
             "content": {
@@ -8911,10 +8922,16 @@
             "type": "boolean",
             "example": true,
             "description": "Show business in search results"
+          },
+          "onlineBookingEnabled": {
+            "type": "boolean",
+            "example": true,
+            "description": "Accept bookings on the public booking page. When off, the page shows contact details only"
           }
         },
         "required": [
-          "appearInSearchResults"
+          "appearInSearchResults",
+          "onlineBookingEnabled"
         ]
       },
       "ReminderTimeDto": {

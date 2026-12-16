@@ -543,6 +543,7 @@ export class BusinessController {
         {
           id,
           appearInSearchResults: dto.appearInSearchResults,
+          onlineBookingEnabled: dto.onlineBookingEnabled,
         },
       );
 

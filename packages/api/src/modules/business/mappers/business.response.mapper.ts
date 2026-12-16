@@ -37,6 +37,7 @@ export class BusinessResponseMapper {
       industry: b.industry,
       about: b.about,
       appearInSearchResults: b.appearInSearchResults,
+      onlineBookingEnabled: b.onlineBookingEnabled,
       status: b.status,
       suspendedReason: b.suspendedReason,
       brandDetail,

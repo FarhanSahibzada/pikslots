@@ -46,6 +46,16 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
       });
     }
 
+    // The page only shows contact details while online booking is off, so the
+    // catalogue and team are not loaded or exposed.
+    if (!business.onlineBookingEnabled) {
+      return ok({
+        business,
+        services: { groups: [], services: [] },
+        teamMembers: [],
+      });
+    }
+
     const businessId = business.id;
     // promise.all servicess , servicesGroup ,  User (team Members)
     const [

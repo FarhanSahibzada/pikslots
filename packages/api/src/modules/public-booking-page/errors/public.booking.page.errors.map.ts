@@ -15,6 +15,8 @@ const errorMap: Record<
 > = {
   booking_page_not_found: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  online_booking_disabled: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   booking_conflict: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
   service_not_found: (error) =>

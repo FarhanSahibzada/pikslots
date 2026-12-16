@@ -30,6 +30,7 @@ export interface BusinessTable extends AuditFields {
   industry: BusinessIndustry; // business category
   about: string; // free-text description of the business
   appear_in_search_results: boolean; // whether the business is discoverable in search
+  online_booking_enabled: boolean; // whether the public booking page accepts bookings
   status: BusinessStatus; // account lifecycle state
   suspended_reason: string | null; // reason provided when account was suspended
 

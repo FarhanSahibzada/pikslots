@@ -13,6 +13,7 @@ export class PublicBookingPagePresistenceMapper {
       name: row.name,
       about: row.about,
       slug: row.slug,
+      onlineBookingEnabled: row.online_booking_enabled,
       brandDetail: row.brand_detail,
       brandApperanceDetails: row.brand_appearance_details,
       bookingContactFields: row.booking_contact_fields,

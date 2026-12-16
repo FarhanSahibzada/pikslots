@@ -6,7 +6,8 @@ import { hourLabel, shortWeekdayLabel } from './booking-locale';
 
 export interface BusinessHoursStatus {
 	isOpenNow: boolean;
-	label: string;
+	/** When that changes next, e.g. "Closes 5 PM" or "Opens 9 AM Thu"; null if never open */
+	nextChange: string | null;
 }
 
 function toMinutes(hhmm: string): number {
@@ -52,8 +53,8 @@ export function getTimezoneLongName(
 }
 
 /**
- * Computes "Open · Closes 5 PM" / "Closed · Opens 9 AM Wed" style status,
- * mirroring the Setmore business-hours widget.
+ * Whether the business is open right now, and when that next changes
+ * ("Closes 5 PM" while open, "Opens 9 AM Wed" while closed).
  */
 export function getBusinessHoursStatus(
 	businessHours: BusinessHours,
@@ -69,7 +70,10 @@ export function getBusinessHoursStatus(
 		minutesSinceMidnight >= toMinutes(today.openTime) &&
 		minutesSinceMidnight < toMinutes(today.closeTime)
 	) {
-		return { isOpenNow: true, label: m.public_status_open({ time: hourLabel(today.closeTime) }) };
+		return {
+			isOpenNow: true,
+			nextChange: m.public_status_closes_at({ time: hourLabel(today.closeTime) })
+		};
 	}
 
 	// Walk forward (today included, for a later opening time today) to find the next open slot.
@@ -83,12 +87,12 @@ export function getBusinessHoursStatus(
 
 		return {
 			isOpenNow: false,
-			label: m.public_status_opens({
+			nextChange: m.public_status_opens_at({
 				time: hourLabel(day.openTime),
 				day: shortWeekdayLabel(dayKey)
 			})
 		};
 	}
 
-	return { isOpenNow: false, label: m.public_closed() };
+	return { isOpenNow: false, nextChange: null };
 }

@@ -22,11 +22,29 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
       .set(
         authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
       )
-      .send({ appearInSearchResults: true })
+      .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(200);
 
     const body = await getBusiness(ctx, businessId);
     expect(body.data.appearInSearchResults).toBe(true);
+  });
+
+  it('new businesses take online bookings, and the owner can turn it off', async () => {
+    const fresh = await createBusiness(ctx);
+    expect((await getBusiness(ctx, fresh.id)).data.onlineBookingEnabled).toBe(
+      true,
+    );
+
+    await request(ctx.app.getHttpServer())
+      .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, fresh.id))
+      .set(
+        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+      )
+      .send({ appearInSearchResults: false, onlineBookingEnabled: false })
+      .expect(200);
+
+    const body = await getBusiness(ctx, fresh.id);
+    expect(body.data.onlineBookingEnabled).toBe(false);
   });
 
   // These guard/validation/not-found checks are generic RolesGuard and
@@ -37,7 +55,7 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, randomUUID()))
       .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
-      .send({ appearInSearchResults: true })
+      .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(404);
   });
 
@@ -45,7 +63,10 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
       .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
-      .send({ appearInSearchResults: 'not-a-boolean' })
+      .send({
+        appearInSearchResults: true,
+        onlineBookingEnabled: 'not-a-boolean',
+      })
       .expect(400);
   });
 
@@ -53,7 +74,7 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
       .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Standard')))
-      .send({ appearInSearchResults: true })
+      .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(403);
   });
 });

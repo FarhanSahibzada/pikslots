@@ -778,6 +778,10 @@
 	"prefs_channel_widget": "Booking widget",
 	"prefs_visibility_saved": "Visibility settings saved successfully.",
 	"prefs_visibility_title": "Booking Page visibility",
+	"prefs_online_booking": "Online booking",
+	"prefs_online_booking_hint": "Let customers book you through your public Booking Page.",
+	"prefs_accept_online_bookings": "Accept online bookings",
+	"prefs_online_booking_off_notice": "Your Booking Page isn't taking bookings. Customers will see your contact details instead. You can still add bookings yourself from the dashboard.",
 	"prefs_search_results": "Search results",
 	"prefs_search_results_hint": "Make your Booking Page appear in Google and other search engines.",
 	"prefs_appear_in_search": "Appear in search results",
@@ -1274,8 +1278,9 @@
 	"public_opening_hours": "Opening hours",
 	"public_closed": "Closed",
 	"public_time_zone": "Time zone ({zone})",
-	"public_status_open": "Open · Closes {time}",
-	"public_status_opens": "Closed · Opens {time} {day}",
+	"public_status_open_now": "Open",
+	"public_status_closes_at": "Closes {time}",
+	"public_status_opens_at": "Opens {time} {day}",
 	"public_website": "Website",
 	"public_photos": "Photos",
 	"public_gallery_image": "Gallery photo",
@@ -1347,5 +1352,7 @@
 	"language_native_en": "English",
 	"language_native_ru": "Русский",
 	"new_business_language_label": "Language",
-	"new_business_language_hint": "Used for the app and your booking page. You can change either one later in settings."
+	"new_business_language_hint": "Used for the app and your booking page. You can change either one later in settings.",
+	"public_online_booking_off_title": "{name} isn't taking online bookings right now",
+	"public_online_booking_off_body": "Please get in touch with the business directly using the details below."
 }

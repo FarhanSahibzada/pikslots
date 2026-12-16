@@ -37,6 +37,7 @@ export interface BusinessDetails {
   name: string;
   slug: string;
   about: string;
+  onlineBookingEnabled: boolean;
   brandDetail: BrandDetails;
   brandApperanceDetails: BrandApperanceDetails;
   bookingPolicies: BookingPolicies;

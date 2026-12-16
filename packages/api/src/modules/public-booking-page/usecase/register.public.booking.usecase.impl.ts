@@ -17,6 +17,7 @@ import {
   IUserRepository,
   type BusinessRepository,
   type InfrastructureError,
+  type OnlineBookingDisabledError,
   type RegisterPublicBookingCommand,
   type RegisterPublicBookingError,
   type RegisterPublicBookingUseCase,
@@ -79,6 +80,32 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
   async execute(
     command: RegisterPublicBookingCommand,
   ): Promise<Result<Booking, RegisterPublicBookingError>> {
+    // Checked first so a business that is not taking online bookings never
+    // gets a customer record or a booking written for it.
+    const businessResult = await this.businessRepository.findById(
+      command.businessId,
+    );
+    if (!businessResult.ok)
+      return err(businessResult.error as InfrastructureError);
+    if (!businessResult.value)
+      return err({
+        kind: 'infrastructure',
+        message: 'something went wrong!!',
+        cause: 'business not found',
+        timestamp: new Date(),
+      });
+
+    const business = businessResult.value;
+
+    if (!business.onlineBookingEnabled) {
+      return err<OnlineBookingDisabledError>({
+        kind: 'online_booking_disabled',
+        businessId: business.id,
+        message: 'This business is not accepting online bookings',
+        timestamp: new Date(),
+      });
+    }
+
     const serviceResult = await this.serviceRepository.findById(
       command.serviceId,
     );
@@ -155,21 +182,6 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       label: 'confirmed',
       notes: null,
     });
-
-    const businessResult = await this.businessRepository.findById(
-      command.businessId,
-    );
-    if (!businessResult.ok)
-      return err(businessResult.error as InfrastructureError);
-    if (!businessResult.value)
-      return err({
-        kind: 'infrastructure',
-        message: 'something went wrong!!',
-        cause: 'business not found',
-        timestamp: new Date(),
-      });
-
-    const business = businessResult.value;
 
     const saved = await this.bookingRepository.save(booking);
     if (!saved.ok) return err(saved.error);

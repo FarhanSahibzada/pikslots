@@ -764,6 +764,10 @@
 	"prefs_channel_widget": "Виджет записи",
 	"prefs_visibility_saved": "Настройки видимости сохранены.",
 	"prefs_visibility_title": "Видимость страницы записи",
+	"prefs_online_booking": "Онлайн-запись",
+	"prefs_online_booking_hint": "Разрешить клиентам записываться через вашу публичную страницу записи.",
+	"prefs_accept_online_bookings": "Принимать онлайн-записи",
+	"prefs_online_booking_off_notice": "Ваша страница записи не принимает записи. Клиенты увидят ваши контактные данные. Вы по-прежнему можете добавлять записи вручную в панели управления.",
 	"prefs_search_results": "Результаты поиска",
 	"prefs_search_results_hint": "Показывать страницу записи в Google и других поисковых системах.",
 	"prefs_appear_in_search": "Показывать в результатах поиска",
@@ -1260,8 +1264,9 @@
 	"public_opening_hours": "Часы работы",
 	"public_closed": "Закрыто",
 	"public_time_zone": "Часовой пояс ({zone})",
-	"public_status_open": "Открыто · до {time}",
-	"public_status_opens": "Закрыто · откроется {day} в {time}",
+	"public_status_open_now": "Открыто",
+	"public_status_closes_at": "Закроется в {time}",
+	"public_status_opens_at": "Откроется {day} в {time}",
 	"public_website": "Сайт",
 	"public_photos": "Фото",
 	"public_gallery_image": "Фото из галереи",
@@ -1333,5 +1338,7 @@
 	"language_native_en": "English",
 	"language_native_ru": "Русский",
 	"new_business_language_label": "Язык",
-	"new_business_language_hint": "Используется в приложении и на странице записи. Позже каждый из них можно изменить в настройках."
+	"new_business_language_hint": "Используется в приложении и на странице записи. Позже каждый из них можно изменить в настройках.",
+	"public_online_booking_off_title": "{name} сейчас не принимает онлайн-записи",
+	"public_online_booking_off_body": "Пожалуйста, свяжитесь с компанией напрямую, используя контакты ниже."
 }

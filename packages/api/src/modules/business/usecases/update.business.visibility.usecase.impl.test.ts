@@ -18,6 +18,7 @@ function buildCommand(
   return {
     id: 'business-1',
     appearInSearchResults: false,
+    onlineBookingEnabled: true,
     ...overrides,
   };
 }
@@ -185,6 +186,22 @@ describe('UpdateBusinessVisibilityUseCaseImpl', () => {
 
       expect(result.ok).toBe(true);
       if (result.ok) {
+        expect(result.value.appearInSearchResults).toBe(true);
+      }
+    });
+
+    it('turns online booking off and leaves appearInSearchResults as sent', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          appearInSearchResults: true,
+          onlineBookingEnabled: false,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.onlineBookingEnabled).toBe(false);
         expect(result.value.appearInSearchResults).toBe(true);
       }
     });

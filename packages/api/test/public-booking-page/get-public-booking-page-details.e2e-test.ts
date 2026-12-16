@@ -25,7 +25,7 @@ interface PublicGroupView {
 }
 
 interface PublicBookingPageView {
-  business: { id: string; slug: string };
+  business: { id: string; slug: string; onlineBookingEnabled: boolean };
   services: { groups: PublicGroupView[]; services: PublicServiceView[] };
   teamMembers: { id: string; serviceIds: string[] | null }[];
 }
@@ -155,5 +155,67 @@ describe(`GET ${PUBLIC_BOOKING_PAGE_ENDPOINTS.GET_PUBLIC_BOOKING_PAGE_DETAILS}`,
       expect.objectContaining({ id: visible.id, title: 'Visible Style' }),
     ]);
     expect(returnedGroup?.services).not.toContain(undefined);
+  });
+
+  describe('with online booking turned off', () => {
+    async function disableOnlineBooking(businessId: string): Promise<void> {
+      await ctx.db
+        .updateTable('businesses')
+        .set({ online_booking_enabled: false })
+        .where('id', '=', businessId)
+        .execute();
+    }
+
+    it('still returns the business but no services or team', async () => {
+      const { id: businessId, slug } = await createBusiness(ctx);
+      await createTeamMember(ctx, businessId);
+      await registerService(ctx, businessId, { title: 'Offline Cut' });
+      await disableOnlineBooking(businessId);
+
+      const response = await request(ctx.app.getHttpServer())
+        .get(path(slug))
+        .expect(200);
+
+      const body = successBody<PublicBookingPageView>(response).data;
+      expect(body.business.onlineBookingEnabled).toBe(false);
+      expect(body.services).toEqual({ groups: [], services: [] });
+      expect(body.teamMembers).toEqual([]);
+    });
+
+    it('rejects a public booking with 403 and creates no customer', async () => {
+      const { id: businessId } = await createBusiness(ctx);
+      const userId = await createTeamMember(ctx, businessId);
+      const service = await registerService(ctx, businessId, {
+        title: 'Offline Color',
+        associatedUsers: [userId],
+      });
+      await disableOnlineBooking(businessId);
+
+      const response = await request(ctx.app.getHttpServer())
+        .post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER)
+        .send({
+          businessId,
+          serviceId: service.id,
+          userId,
+          bookingDate: '2030-06-17',
+          bookingStartTime: '2030-06-17T14:00:00.000Z',
+          bookingEndTime: '2030-06-17T14:30:00.000Z',
+          contact: {
+            firstName: 'Offline',
+            lastName: 'Guest',
+            email: 'offline.guest@example.com',
+          },
+        })
+        .expect(403);
+
+      expect(errorBody(response).statusCode).toBe(403);
+
+      const customers = await ctx.db
+        .selectFrom('customers')
+        .select('id')
+        .where('business_id', '=', businessId)
+        .execute();
+      expect(customers).toEqual([]);
+    });
   });
 });

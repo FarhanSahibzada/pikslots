@@ -19,6 +19,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     name: 'Glow Hair Studio',
     slug: 'glow-hair-studio',
     about: 'A full-service hair and beauty studio.',
+    onlineBookingEnabled: true,
     brandDetail: {
       logoUrl: 'https://example.com/logo-1.png',
       primaryColor: '#FF6F61',
@@ -69,6 +70,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     name: 'Zen Spa & Wellness',
     slug: 'zen-spa-wellness',
     about: 'Relaxation and wellness treatments.',
+    onlineBookingEnabled: true,
     brandDetail: {
       logoUrl: 'https://example.com/logo-2.png',
       primaryColor: '#4CAF93',
@@ -119,6 +121,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     name: 'Retired Salon',
     slug: 'retired-salon',
     about: 'No longer operating.',
+    onlineBookingEnabled: true,
     brandDetail: {} as unknown as BusinessDetails['brandDetail'],
     brandApperanceDetails:
       {} as unknown as BusinessDetails['brandApperanceDetails'],

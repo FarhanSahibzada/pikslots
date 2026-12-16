@@ -323,6 +323,7 @@ export const UpdateBusinessVisibilityDocs = () =>
           data: {
             id: 'biz_01j...',
             appearInSearchResults: true,
+            onlineBookingEnabled: true,
             updatedAt: '2026-01-01T00:00:00.000Z',
           },
           statusCode: 200,

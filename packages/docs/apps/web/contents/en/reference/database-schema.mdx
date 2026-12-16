@@ -111,6 +111,7 @@ One row per tenant. Most of a business's configuration is stored as JSONB value 
 | `industry` | `varchar` | See [enums](/docs/reference/domain-model#enums) |
 | `about` | `text` | |
 | `appear_in_search_results` | `boolean` | |
+| `online_booking_enabled` | `boolean` | Default `true`. When `false`, the public booking page shows contact details only and rejects new bookings |
 | `status` | `varchar` | `pending_setup`, `active`, `inactive`, `suspended` |
 | `suspended_reason` | `varchar`, nullable | |
 | `subscription_plan` | `varchar` | `free`, `starter`, `pro`, `enterprise` |

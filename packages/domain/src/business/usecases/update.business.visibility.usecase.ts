@@ -5,6 +5,7 @@ import type { Business } from '../business.entity';
 export interface UpdateBusinessVisibilityCommand {
   id: string;
   appearInSearchResults: boolean;
+  onlineBookingEnabled: boolean;
 }
 
 export const IUpdateBusinessVisibilityUseCase = Symbol('IUpdateBusinessVisibilityUseCase');

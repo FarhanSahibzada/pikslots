@@ -13,6 +13,7 @@
 	import { createQuery } from '@tanstack/svelte-query';
 	import { getBookingPageDetailsQueryOptions } from '../api/public-booking-page/get.booking.page.details.by.business.query';
 	import UngroupedServicesSection from './sections/ungrouped-service-section.svelte';
+	import OnlineBookingUnavailable from './sections/online-booking-unavailable.svelte';
 	import BookingPageWrapper from './booking-theme-wrapper.svelte';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
@@ -51,6 +52,8 @@
 	//_____derived____________________________
 
 	const business = $derived(bookingPageDetailsQuery.data?.business);
+	/** Off means the page only shows how to reach the business; the API returns no services or team. */
+	const onlineBookingEnabled = $derived(business?.onlineBookingEnabled ?? true);
 
 	// The page speaks the business's booking page language. It is applied before any of the
 	// page is rendered, and the page is rebuilt if that language ever changes.
@@ -86,8 +89,10 @@
 			? teamMembers.find((member) => member.username.toLowerCase() === username.toLowerCase())
 			: undefined
 	);
+	// With online booking off there is no team to match, so a `/{username}` link
+	// shows the unavailable page instead of "not found".
 	const linkedTeamMemberNotFound = $derived(
-		!!username && bookingPageDetailsQuery.isSuccess && !linkedTeamMember
+		!!username && bookingPageDetailsQuery.isSuccess && onlineBookingEnabled && !linkedTeamMember
 	);
 	/** Username whose flow is currently open — non-reactive so the URL sync effect can't loop. */
 	let activeUsername: string | null = null;
@@ -238,126 +243,142 @@
 {:else if business && bookingLocale}
 	{#key bookingLocale}
 		<BookingPageWrapper {business}>
-			{#if view === 'browse'}
-				<PublicNav {activeTab} {tabs} onSelect={handleNavSelect} />
-			{/if}
-			{#if business}
+			{#if !onlineBookingEnabled}
 				<Banner {business} />
-			{/if}
-			<div
-				class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-8"
-			>
-				{#if view === 'booking'}
-					{#if business && serviceGroups && teamMembers}
-						<div class="mx-auto w-full max-w-2xl">
-							<BookingFlow
-								{flow}
-								{business}
-								serviceGroups={memberServiceGroups ?? allServiceGroups}
-								ungroupedService={memberUngroupedServices ?? ungroupedServices}
-								{teamMembers}
-								onClose={handleCloseBooking}
-							/>
-						</div>
-					{/if}
-				{:else}
+				<div
+					class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-8"
+				>
 					<div class="flex min-w-0 flex-1 flex-col gap-8">
-						{#if policy}
-							<div class="mb-6 flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-sm">
-								<p class="text-lg font-bold">{m.public_policy_title()}</p>
-								<p class="text-sm leading-relaxed text-muted-foreground">
-									{business.bookingPolicies.bookingPolicyText}
-								</p>
-
-								<div class="flex justify-end pt-2">
-									<Button
-										class="h-10 w-fit rounded-(--brand-radius) bg-(--brand) px-6 text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
-										onclick={() => (policyDismissed = true)}>{m.public_okay()}</Button
-									>
-								</div>
-							</div>
-						{/if}
-						{#if !business.bookingSetup.bookAppointmentSectionVisible}
-							<div
-								class="mb-6 rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-500"
-							>
-								{m.public_unavailable()}
-							</div>
-						{:else}
-							{#if business && business.bookingSetup.servicesSectionVisible && serviceGroups.length > 0}
-								<section id="section-services">
-									<ServicesSection
-										serviceGroups={allServiceGroups}
-										label={business.bookingLabelOverrides.service}
-										currency={business.locationDetails.currency}
-										showPrices={business.bookingCustomization.showServiceAndClassPrices}
-										showDuration={business.bookingCustomization.showServiceAndClassDuration}
-										accordionView={business.bookingSetup.accordionView}
-										onSelectService={handleSelectService}
-									/>
-								</section>
-							{/if}
-
-							{#if business && business.bookingSetup.servicesSectionVisible && serviceGroups.length == 0 && ungroupedServices}
-								<section id="section-services">
-									<UngroupedServicesSection
-										services={ungroupedServices}
-										label={business.bookingLabelOverrides.service}
-										currency={business.locationDetails.currency}
-										showPrices={business.bookingCustomization.showServiceAndClassPrices}
-										showDuration={business.bookingCustomization.showServiceAndClassDuration}
-										onSelectService={handleSelectService}
-									/>
-								</section>
-							{/if}
-						{/if}
-
-						{#if !!business && showTeamSection}
-							<section id="section-team">
-								<TeamSection
+						<OnlineBookingUnavailable {business} />
+					</div>
+					<aside class="w-full shrink-0 lg:w-80">
+						<div class="lg:sticky lg:top-20">
+							<BusinessInfoCard {business} onBook={() => {}} canBook={false} />
+						</div>
+					</aside>
+				</div>
+			{:else}
+				{#if view === 'browse'}
+					<PublicNav {activeTab} {tabs} onSelect={handleNavSelect} />
+				{/if}
+				{#if business}
+					<Banner {business} />
+				{/if}
+				<div
+					class="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-6 lg:flex-row lg:gap-8 lg:px-6 lg:py-8"
+				>
+					{#if view === 'booking'}
+						{#if business && serviceGroups && teamMembers}
+							<div class="mx-auto w-full max-w-2xl">
+								<BookingFlow
+									{flow}
+									{business}
+									serviceGroups={memberServiceGroups ?? allServiceGroups}
+									ungroupedService={memberUngroupedServices ?? ungroupedServices}
 									{teamMembers}
-									label={business.bookingLabelOverrides.teamMember}
-									onSelectTeamMember={handleSelectTeamMember}
+									onClose={handleCloseBooking}
+								/>
+							</div>
+						{/if}
+					{:else}
+						<div class="flex min-w-0 flex-1 flex-col gap-8">
+							{#if policy}
+								<div class="mb-6 flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-sm">
+									<p class="text-lg font-bold">{m.public_policy_title()}</p>
+									<p class="text-sm leading-relaxed text-muted-foreground">
+										{business.bookingPolicies.bookingPolicyText}
+									</p>
+
+									<div class="flex justify-end pt-2">
+										<Button
+											class="h-10 w-fit rounded-(--brand-radius) bg-(--brand) px-6 text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
+											onclick={() => (policyDismissed = true)}>{m.public_okay()}</Button
+										>
+									</div>
+								</div>
+							{/if}
+							{#if !business.bookingSetup.bookAppointmentSectionVisible}
+								<div
+									class="mb-6 rounded-xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm text-red-500"
+								>
+									{m.public_unavailable()}
+								</div>
+							{:else}
+								{#if business && business.bookingSetup.servicesSectionVisible && serviceGroups.length > 0}
+									<section id="section-services">
+										<ServicesSection
+											serviceGroups={allServiceGroups}
+											label={business.bookingLabelOverrides.service}
+											currency={business.locationDetails.currency}
+											showPrices={business.bookingCustomization.showServiceAndClassPrices}
+											showDuration={business.bookingCustomization.showServiceAndClassDuration}
+											accordionView={business.bookingSetup.accordionView}
+											onSelectService={handleSelectService}
+										/>
+									</section>
+								{/if}
+
+								{#if business && business.bookingSetup.servicesSectionVisible && serviceGroups.length == 0 && ungroupedServices}
+									<section id="section-services">
+										<UngroupedServicesSection
+											services={ungroupedServices}
+											label={business.bookingLabelOverrides.service}
+											currency={business.locationDetails.currency}
+											showPrices={business.bookingCustomization.showServiceAndClassPrices}
+											showDuration={business.bookingCustomization.showServiceAndClassDuration}
+											onSelectService={handleSelectService}
+										/>
+									</section>
+								{/if}
+							{/if}
+
+							{#if !!business && showTeamSection}
+								<section id="section-team">
+									<TeamSection
+										{teamMembers}
+										label={business.bookingLabelOverrides.teamMember}
+										onSelectTeamMember={handleSelectTeamMember}
+									/>
+								</section>
+							{/if}
+
+							{#if business}
+								<div class="flex flex-col gap-2 border-t pt-5">
+									<span class="text-xs font-semibold text-muted-foreground"
+										>{m.public_good_to_know()}</span
+									>
+									<button
+										type="button"
+										onclick={() => (policyDialogOpen = true)}
+										class="flex w-fit cursor-pointer items-center gap-2 text-sm underline underline-offset-2 hover:text-muted-foreground"
+									>
+										<FileText size={16} />
+										{m.public_booking_policy()}
+									</button>
+								</div>
+							{/if}
+
+							<section id="section-gallery">
+								<GallerySection
+									photos={galleryPhotos}
+									onShowAllPhotos={() => (galleryLightboxOpen = true)}
 								/>
 							</section>
-						{/if}
 
+							<section id="section-reviews">
+								<ReviewsSection />
+							</section>
+						</div>
 						{#if business}
-							<div class="flex flex-col gap-2 border-t pt-5">
-								<span class="text-xs font-semibold text-muted-foreground"
-									>{m.public_good_to_know()}</span
-								>
-								<button
-									type="button"
-									onclick={() => (policyDialogOpen = true)}
-									class="flex w-fit cursor-pointer items-center gap-2 text-sm underline underline-offset-2 hover:text-muted-foreground"
-								>
-									<FileText size={16} />
-									{m.public_booking_policy()}
-								</button>
-							</div>
+							<aside class="order-first w-full shrink-0 lg:order-last lg:w-80">
+								<div class="lg:sticky lg:top-20">
+									<BusinessInfoCard {business} onBook={handleBook} />
+								</div>
+							</aside>
 						{/if}
-
-						<section id="section-gallery">
-							<GallerySection
-								photos={galleryPhotos}
-								onShowAllPhotos={() => (galleryLightboxOpen = true)}
-							/>
-						</section>
-
-						<section id="section-reviews">
-							<ReviewsSection />
-						</section>
-					</div>
-					{#if business}
-						<aside class="order-first w-full shrink-0 lg:order-last lg:w-80">
-							<div class="lg:sticky lg:top-20">
-								<BusinessInfoCard {business} onBook={handleBook} />
-							</div>
-						</aside>
 					{/if}
-				{/if}
-			</div>
+				</div>
+			{/if}
 		</BookingPageWrapper>
 	{/key}
 {/if}

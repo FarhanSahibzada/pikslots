@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
 	import { Button } from '$lib/components/ui/button/index.js';
-	import Clock from '@tabler/icons-svelte/icons/clock';
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import Headset from '@tabler/icons-svelte/icons/headset';
 	import Chrome from '@tabler/icons-svelte/icons/brand-chrome';
@@ -17,7 +16,16 @@
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import MapPin from '@tabler/icons-svelte/icons/map-pin';
 
-	let { business, onBook }: { business: PublicBusiness; onBook: () => void } = $props();
+	let {
+		business,
+		onBook,
+		canBook = true
+	}: {
+		business: PublicBusiness;
+		onBook: () => void;
+		/** False hides the Book now button, e.g. while online booking is switched off */
+		canBook?: boolean;
+	} = $props();
 
 	let hoursExpanded = $state(true);
 	let contactDialogOpen = $state(false);
@@ -90,7 +98,7 @@
 		</p>
 	{/if}
 
-	{#if business.bookingSetup.bookAppointmentSectionVisible}
+	{#if canBook && business.bookingSetup.bookAppointmentSectionVisible}
 		<Button
 			class="mt-5 h-11 w-full rounded-(--brand-radius) bg-(--brand) text-sm font-semibold text-(--brand-foreground) hover:bg-(--brand) hover:opacity-90"
 			onclick={onBook}>{m.public_book_now()}</Button
@@ -153,19 +161,22 @@
 				class="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
 				onclick={() => (hoursExpanded = !hoursExpanded)}
 			>
-				<span class="flex flex-col">
-					<span class="text-sm font-semibold">{m.public_opening_hours()}</span>
-					<span class="flex items-center gap-1.5 text-xs text-muted-foreground">
-						<Clock size={13} />
-						{status.label}
+				<span class="text-sm font-semibold">{m.public_opening_hours()}</span>
+				<span class="flex shrink-0 items-center gap-2">
+					<span
+						class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium {status.isOpenNow
+							? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+							: 'bg-red-500/10 text-red-700 dark:text-red-400'}"
+					>
+						<span class="size-1.5 rounded-full {status.isOpenNow ? 'bg-emerald-500' : 'bg-red-500'}"
+						></span>
+						{status.isOpenNow ? m.public_status_open_now() : m.public_closed()}
 					</span>
+					<ChevronDown
+						size={16}
+						class="text-muted-foreground transition-transform {hoursExpanded ? 'rotate-180' : ''}"
+					/>
 				</span>
-				<ChevronDown
-					size={16}
-					class="shrink-0 text-muted-foreground transition-transform {hoursExpanded
-						? 'rotate-180'
-						: ''}"
-				/>
 			</button>
 
 			{#if hoursExpanded}
@@ -173,6 +184,7 @@
 					<HoursList
 						businessHours={business.businessHours}
 						timeZone={business.locationDetails.timeZone}
+						todayNote={status.nextChange}
 					/>
 				</div>
 			{/if}

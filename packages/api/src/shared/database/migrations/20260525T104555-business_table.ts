@@ -19,6 +19,9 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .addColumn('appear_in_search_results', 'boolean', (col) =>
       col.notNull().defaultTo(false),
     )
+    .addColumn('online_booking_enabled', 'boolean', (col) =>
+      col.notNull().defaultTo(true),
+    )
     .addColumn(
       'status',
       sql`varchar CHECK (status IN ('pending_setup', 'active', 'inactive', 'suspended'))`,
