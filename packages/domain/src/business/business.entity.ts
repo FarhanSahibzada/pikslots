@@ -38,6 +38,8 @@ export interface BusinessProps {
   readonly industry: BusinessIndustry;
   readonly about: string;
   readonly appearInSearchResults: boolean;
+  /** When off, the public booking page shows contact details only and rejects new bookings */
+  readonly onlineBookingEnabled: boolean;
   readonly status: BusinessStatus;
   readonly suspendedReason: string | null;
 
@@ -114,6 +116,7 @@ export class Business {
       industry: input.industry,
       about: '',
       appearInSearchResults: false,
+      onlineBookingEnabled: true,
       status: 'pending_setup',
       suspendedReason: null,
       brandDetail: {
@@ -287,6 +290,9 @@ export class Business {
   }
   get appearInSearchResults(): boolean {
     return this.props.appearInSearchResults;
+  }
+  get onlineBookingEnabled(): boolean {
+    return this.props.onlineBookingEnabled;
   }
   get status(): BusinessStatus {
     return this.props.status;
@@ -500,10 +506,15 @@ export class Business {
     });
   }
 
-  updateVisibility(value: { appearInSearchResults: boolean; updatedBy: string }): Business {
+  updateVisibility(value: {
+    appearInSearchResults: boolean;
+    onlineBookingEnabled: boolean;
+    updatedBy: string;
+  }): Business {
     return new Business({
       ...this.props,
       appearInSearchResults: value.appearInSearchResults,
+      onlineBookingEnabled: value.onlineBookingEnabled,
       updatedAt: new Date(),
       updatedBy: value.updatedBy,
     });

@@ -98,6 +98,7 @@ export interface UpdateBusinessTeamNotificationsInput {
 
 export interface UpdateBusinessVisibilityInput {
   appearInSearchResults: boolean;
+  onlineBookingEnabled: boolean;
 }
 
 export interface UpdateBusinessBookingCustomizationInput {
@@ -203,6 +204,7 @@ export interface BusinessResponse {
   industry: BusinessIndustry;
   about: string;
   appearInSearchResults: boolean;
+  onlineBookingEnabled: boolean;
   status: BusinessStatus;
   suspendedReason: string | null;
   // settings

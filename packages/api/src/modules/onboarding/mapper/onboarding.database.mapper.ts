@@ -41,6 +41,7 @@ export class OnboardingPresistenceMapper {
       industry: business.industry,
       about: business.about,
       appear_in_search_results: business.appearInSearchResults,
+      online_booking_enabled: business.onlineBookingEnabled,
       status: business.status,
       suspended_reason: business.suspendedReason,
       brand_detail: business.brandDetail,

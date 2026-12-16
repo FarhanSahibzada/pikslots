@@ -12,6 +12,7 @@ import {
   InfrastructureError,
   IServiceRepository,
   IUserRepository,
+  type OnlineBookingDisabledError,
   type RegisterPublicBookingCommand,
   ServiceNotFoundError,
   UnauthorizedError,
@@ -21,6 +22,7 @@ import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
 import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repository.fake.impl';
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
+import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
 import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
@@ -77,12 +79,14 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
   let originalCustomers: typeof CUSTOMER_TEST_DATA;
   let originalServices: typeof SERVICE_TEST_DATA;
   let originalUsers: typeof USER_TEST_DATA;
+  let originalBusinesses: typeof BUSINESS_TEST_DATA;
 
   beforeEach(async () => {
     if (!originalBookings) originalBookings = [...BOOKING_TEST_DATA];
     if (!originalCustomers) originalCustomers = [...CUSTOMER_TEST_DATA];
     if (!originalServices) originalServices = [...SERVICE_TEST_DATA];
     if (!originalUsers) originalUsers = [...USER_TEST_DATA];
+    if (!originalBusinesses) originalBusinesses = [...BUSINESS_TEST_DATA];
 
     BOOKING_TEST_DATA.length = 0;
     BOOKING_TEST_DATA.push(...originalBookings);
@@ -92,6 +96,8 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     SERVICE_TEST_DATA.push(...originalServices);
     USER_TEST_DATA.length = 0;
     USER_TEST_DATA.push(...originalUsers);
+    BUSINESS_TEST_DATA.length = 0;
+    BUSINESS_TEST_DATA.push(...originalBusinesses);
 
     emailSend = jest
       .fn<Promise<SendEmailOutcome>, [CapturedSendEmail]>()
@@ -435,5 +441,30 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(result.ok).toBe(true);
     expect(saveSpy).toHaveBeenCalledTimes(1);
     expect(emailSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects with online_booking_disabled and writes nothing when the business has online booking off', async () => {
+    const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+    const business = BUSINESS_TEST_DATA[index];
+    BUSINESS_TEST_DATA[index] = business.updateVisibility({
+      appearInSearchResults: business.appearInSearchResults,
+      onlineBookingEnabled: false,
+      updatedBy: 'test',
+    });
+
+    const customersBefore = CUSTOMER_TEST_DATA.length;
+    const saveSpy = jest.spyOn(bookingRepository, 'save');
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect((result.error as OnlineBookingDisabledError).kind).toBe(
+        'online_booking_disabled',
+      );
+    }
+    expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(emailSend).not.toHaveBeenCalled();
+    expect(teamNotificationAdd).not.toHaveBeenCalled();
   });
 });

@@ -166,6 +166,11 @@ export const RegisterPublicBookingDocs = () =>
       },
     }),
     ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'The business has turned online booking off',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
       status: HttpStatus.NOT_FOUND,
       description: 'Service or customer not found',
       type: PikslotsBaseErrorResponse,

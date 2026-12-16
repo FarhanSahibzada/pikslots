@@ -9,4 +9,12 @@ export class UpdateBusinessVisibilityDto implements UpdateBusinessVisibilityInpu
   })
   @IsBoolean()
   appearInSearchResults: boolean;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Accept bookings on the public booking page. When off, the page shows contact details only',
+  })
+  @IsBoolean()
+  onlineBookingEnabled: boolean;
 }

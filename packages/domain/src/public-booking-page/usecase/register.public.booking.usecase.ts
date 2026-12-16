@@ -3,6 +3,7 @@ import type { BookingConflictError } from '../../booking/errors';
 import type { Booking } from '../../booking/booking.entity';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
+import type { OnlineBookingDisabledError } from '../errors';
 
 /** Contact details collected from the public booking flow. */
 export interface PublicBookingContactInput {
@@ -27,6 +28,7 @@ export interface RegisterPublicBookingCommand {
 }
 
 export type RegisterPublicBookingError =
+  | OnlineBookingDisabledError
   | BookingConflictError
   | ServiceNotFoundError
   | CustomerAlreadyExistsError

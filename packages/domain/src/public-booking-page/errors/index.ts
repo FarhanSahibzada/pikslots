@@ -5,3 +5,9 @@ export type PublicBookingPageDetailsNotFound = ErrorShape & {
   by: 'businessSlug';
   value: string;
 };
+
+/** The business has switched off online booking, so its public page takes no bookings. */
+export type OnlineBookingDisabledError = ErrorShape & {
+  kind: 'online_booking_disabled';
+  businessId: string;
+};

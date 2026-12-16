@@ -21,6 +21,7 @@ function buildBusiness(
     name: 'Glow Hair Studio',
     slug: 'glow-hair-studio',
     about: 'A full-service hair and beauty studio.',
+    onlineBookingEnabled: true,
     ...overrides,
   } as BusinessDetails;
 }
@@ -93,6 +94,34 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
     }).compile();
 
     useCase = module.get(FindBookingPageDetailsByBusinessSlugUseCaseImpl);
+  });
+
+  // ── Online booking disabled ──────────────────────────────────────────────
+
+  describe('online booking disabled', () => {
+    it('returns the business with no services or team and skips loading them', async () => {
+      const business = buildBusiness({ onlineBookingEnabled: false });
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValueOnce(
+        ok(business),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value).toEqual({
+        business,
+        services: { groups: [], services: [] },
+        teamMembers: [],
+      });
+      expect(
+        repository.findAllServiceDetailsByBusinessId,
+      ).not.toHaveBeenCalled();
+      expect(
+        repository.findAllServiceGroupDetailsByBusinessId,
+      ).not.toHaveBeenCalled();
+      expect(repository.findAllTeamMembersByBusinessId).not.toHaveBeenCalled();
+    });
   });
 
   // ── Business not found ───────────────────────────────────────────────────

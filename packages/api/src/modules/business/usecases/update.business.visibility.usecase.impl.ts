@@ -35,17 +35,21 @@ export class UpdateBusinessVisibilityUseCaseImpl implements UpdateBusinessVisibi
     command: UpdateBusinessVisibilityCommand,
   ): Promise<Result<Business, BusinessNotFoundError | InfrastructureError>> {
     const findResult = await this.businessRepository.findById(command.id);
+
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
 
     const business = findResult.value;
+
     if (!business) return err(BUSINESS_NOT_FOUND(command.id));
 
     const updated = business.updateVisibility({
       appearInSearchResults: command.appearInSearchResults,
+      onlineBookingEnabled: command.onlineBookingEnabled,
       updatedBy: this.securityContext.userId,
     });
 
     const updateResult = await this.businessRepository.update(updated);
+
     if (!updateResult.ok)
       return err(
         updateResult.error as BusinessNotFoundError | InfrastructureError,
