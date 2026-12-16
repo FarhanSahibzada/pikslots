@@ -8,6 +8,7 @@
 	import BrandGoogle from '@tabler/icons-svelte/icons/brand-google';
 	import Code from '@tabler/icons-svelte/icons/code';
 	import Plus from '@tabler/icons-svelte/icons/plus';
+	import AlertTriangle from '@tabler/icons-svelte/icons/alert-triangle';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessVisibility } from '../../../api/business/update.business.visibility.mutation';
@@ -21,6 +22,7 @@
 
 	const business = $derived(businessStore.selectedBusiness);
 
+	let onlineBooking = $state(true);
 	let appearInSearch = $state(false);
 
 	const channels = [
@@ -32,11 +34,16 @@
 
 	$effect(() => {
 		if (business) {
+			onlineBooking = business.onlineBookingEnabled;
 			appearInSearch = business.appearInSearchResults;
 		}
 	});
 
-	const isDirty = $derived(!!business && appearInSearch !== business.appearInSearchResults);
+	const isDirty = $derived(
+		!!business &&
+			(onlineBooking !== business.onlineBookingEnabled ||
+				appearInSearch !== business.appearInSearchResults)
+	);
 
 	const updateMutation = createMutation<
 		BusinessUpdateVisibilityResult,
@@ -58,7 +65,11 @@
 
 	function handleSave() {
 		if (!business) return;
-		updateMutation.mutate({ id: business.id, appearInSearchResults: appearInSearch });
+		updateMutation.mutate({
+			id: business.id,
+			appearInSearchResults: appearInSearch,
+			onlineBookingEnabled: onlineBooking
+		});
 	}
 </script>
 
@@ -75,8 +86,39 @@
 		<!-- Section heading -->
 		<h2 class="text-sm font-semibold">{m.prefs_visibility_title()}</h2>
 
-		<!-- Search results -->
+		<!-- Online booking -->
 		<div class="flex flex-col gap-3">
+			<div class="flex flex-col gap-0.5">
+				<span class="text-xs font-medium">{m.prefs_online_booking()}</span>
+				<span class="text-xs text-muted-foreground">{m.prefs_online_booking_hint()}</span>
+			</div>
+			<div class="flex items-center gap-3">
+				{#if business === null}
+					<Skeleton class="h-5 w-9 rounded-full" />
+					<Skeleton class="h-3.5 w-36 rounded" />
+				{:else}
+					<Switch id="online-booking" bind:checked={onlineBooking} />
+					<label for="online-booking" class="text-xs">{m.prefs_accept_online_bookings()}</label>
+				{/if}
+			</div>
+			{#if business && !onlineBooking}
+				<div
+					role="status"
+					class="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200"
+				>
+					<AlertTriangle size={15} class="mt-px shrink-0" />
+					<span>{m.prefs_online_booking_off_notice()}</span>
+				</div>
+			{/if}
+		</div>
+
+		<!-- Search results -->
+		<div
+			class="flex flex-col gap-3 transition-opacity {onlineBooking
+				? ''
+				: 'pointer-events-none opacity-50'}"
+			aria-disabled={!onlineBooking}
+		>
 			<div class="flex flex-col gap-0.5">
 				<span class="text-xs font-medium">{m.prefs_search_results()}</span>
 				<span class="text-xs text-muted-foreground">{m.prefs_search_results_hint()}</span>
@@ -86,14 +128,19 @@
 					<Skeleton class="h-5 w-9 rounded-full" />
 					<Skeleton class="h-3.5 w-36 rounded" />
 				{:else}
-					<Switch bind:checked={appearInSearch} />
+					<Switch bind:checked={appearInSearch} disabled={!onlineBooking} />
 					<span class="text-xs">{m.prefs_appear_in_search()}</span>
 				{/if}
 			</div>
 		</div>
 
 		<!-- Connect your booking channels -->
-		<div class="flex flex-col gap-3">
+		<div
+			class="flex flex-col gap-3 transition-opacity {onlineBooking
+				? ''
+				: 'pointer-events-none opacity-50'}"
+			aria-disabled={!onlineBooking}
+		>
 			<div class="flex flex-col gap-0.5">
 				<span class="text-xs font-medium">{m.prefs_channels()}</span>
 				<span class="text-xs text-muted-foreground">{m.prefs_channels_hint()}</span>
