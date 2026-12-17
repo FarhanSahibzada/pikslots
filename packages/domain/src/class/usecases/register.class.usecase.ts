@@ -9,6 +9,7 @@ export interface RegisterClassCommand {
   seats: number;
   cost: number;
   isHiddenFromBookingPage: boolean;
+  colorCode?: string;
   associatedClassGroupIds: string[];
   businessId: string;
   createdBy: string;

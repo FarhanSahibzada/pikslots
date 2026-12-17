@@ -11,6 +11,7 @@ export interface ClassProps {
   readonly seats: number;
   readonly cost: number;
   readonly isHiddenFromBookingPage: boolean;
+  readonly colorCode: string;
   readonly businessId: string;
   // audit
   readonly createdAt: Date;
@@ -33,9 +34,12 @@ export interface ClassCreateInput {
   seats: number;
   isHiddenFromBookingPage: boolean;
   cost: number;
+  colorCode?: string; // defaults to DEFAULT_CLASS_COLOR_CODE
   businessId: string;
   createdBy: string;
 }
+
+export const DEFAULT_CLASS_COLOR_CODE = '#0d9488';
 
 // ── Entity ────────────────────────────────────────────────────────────────────
 
@@ -61,6 +65,7 @@ export class Class {
       seats: input.seats,
       cost: input.cost,
       isHiddenFromBookingPage: input.isHiddenFromBookingPage,
+      colorCode: input.colorCode ?? DEFAULT_CLASS_COLOR_CODE,
       businessId: input.businessId,
       createdAt: now,
       createdBy: input.createdBy,
@@ -80,6 +85,7 @@ export class Class {
     cost: number;
     seats: number;
     isHiddenFromBookingPage: boolean;
+    colorCode?: string; // keeps the current colour when omitted
     updatedBy: string;
   }): Class {
     return new Class({
@@ -91,6 +97,7 @@ export class Class {
       seats: input.seats,
       cost: input.cost,
       isHiddenFromBookingPage: input.isHiddenFromBookingPage,
+      colorCode: input.colorCode ?? this.props.colorCode,
       updatedAt: new Date(),
       updatedBy: input.updatedBy,
     });
@@ -162,6 +169,9 @@ export class Class {
   }
   get isHiddenFromBookingPage(): boolean {
     return this.props.isHiddenFromBookingPage;
+  }
+  get colorCode(): string {
+    return this.props.colorCode;
   }
   get businessId(): string {
     return this.props.businessId;
