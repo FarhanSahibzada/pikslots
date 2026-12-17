@@ -59,6 +59,7 @@ export class RegisterClassUseCaseImpl implements RegisterClassUseCase {
       seats: command.seats,
       cost: command.cost,
       isHiddenFromBookingPage: command.isHiddenFromBookingPage,
+      colorCode: command.colorCode,
       businessId: command.businessId,
       createdBy: command.createdBy,
     });

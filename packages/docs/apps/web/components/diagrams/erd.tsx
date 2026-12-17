@@ -32,6 +32,8 @@ const TABLES: { name: string; x: number; y: number; w: number; group: Group }[] 
   { name: "service_group_assignments", x: 24, y: 444, w: 220, group: "catalog" },
   { name: "service_groups", x: 390, y: 444, w: 150, group: "catalog" },
   { name: "class_group_assignments", x: 640, y: 444, w: 212, group: "catalog" },
+  { name: "class_sessions", x: 355, y: 548, w: 170, group: "scheduling" },
+  { name: "class_session_guests", x: 640, y: 548, w: 200, group: "scheduling" },
 ]
 
 const EDGES: { d: string; label: string; lx: number; ly: number; anchor?: "start" | "middle" | "end" }[] = [
@@ -49,6 +51,10 @@ const EDGES: { d: string; label: string; lx: number; ly: number; anchor?: "start
   { d: "M244 463 H388", label: "service_group_id", lx: 316, ly: 457, anchor: "middle" },
   { d: "M680 444 V380", label: "class_id", lx: 674, ly: 416, anchor: "end" },
   { d: "M820 444 V380", label: "class_group_id", lx: 827, ly: 416 },
+  { d: "M500 548 V522 H600 V380", label: "class_id", lx: 606, ly: 516 },
+  { d: "M365 548 V522 H342 V152 H353", label: "user_id", lx: 336, ly: 516, anchor: "end" },
+  { d: "M640 567 H527", label: "class_session_id", lx: 583, ly: 561, anchor: "middle" },
+  { d: "M830 548 V522 H944 V255 H932", label: "customer_id", lx: 938, ly: 516, anchor: "end" },
 ]
 
 export function Erd({
@@ -80,7 +86,7 @@ export function Erd({
   return (
     <div>
       <div className="overflow-x-auto">
-        <svg viewBox="0 0 954 506" role="img" aria-label={label} className="block h-auto w-full min-w-[720px]">
+        <svg viewBox="0 0 954 606" role="img" aria-label={label} className="block h-auto w-full min-w-[720px]">
           <defs>
             <marker id="erd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
               <path d="M0 0 L10 5 L0 10 z" fill="var(--muted-foreground)" />

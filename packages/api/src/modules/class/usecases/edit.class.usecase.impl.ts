@@ -75,6 +75,7 @@ export class EditClassUseCaseImpl implements EditClassUseCase {
       seats: command.seats,
       cost: command.cost,
       isHiddenFromBookingPage: command.isHiddenFromBookingPage,
+      colorCode: command.colorCode,
       updatedBy: command.updatedBy,
     });
 

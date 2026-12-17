@@ -67,6 +67,16 @@ const recipes: Recipe[] = [
     themes: ['dark'],
     crops: [{ name: 'calendar', rect: { left: 0, top: 0, width: 1568, height: 759 } }],
   },
+  {
+    // The session dialog, opened on a class session with a short guest list
+    source: 'class-session',
+    crops: [{ name: 'class-session', rect: { left: 601, top: 52, width: 366, height: 656 } }],
+  },
+  {
+    // The Classes tab of the new-appointment dialog: class, price, seats and three guests
+    source: 'class-session-new',
+    crops: [{ name: 'class-session-new', rect: { left: 552, top: 134, width: 464, height: 469 } }],
+  },
 ];
 
 for (const recipe of recipes) {

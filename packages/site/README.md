@@ -146,6 +146,9 @@ generated, not hand-made:
    `PIKSLOTS_USER=... PIKSLOTS_PASSWORD=... bunx nx run site:screenshots:capture`
    This signs in to the dashboard, saves full-window captures into `src/assets/screenshots/raw/`
    and changes nothing in the app. Add screen names to capture only some: `... -- team calendar`.
+   The two class screens need class sessions in the calendar: `class-session` opens the session
+   named in `PIKSLOTS_CLASS_SESSION` (default `Reformer Pilates (7/8)`), and `class-session-new`
+   fills in the Classes tab of a new appointment without saving it.
 2. Cut them into the focused crops the site uses: `bunx nx run site:screenshots`. The regions are
    listed in `scripts/polish-screenshots.ts`; adjust them there if the app's layout changes.
 

@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
+import type { NextFunction, Request, Response } from 'express';
 import type { Server as HttpServer } from 'http';
 import { ConfigService } from '@nestjs/config';
 import { PikslotsAppModule } from './pikslots.app.module';
@@ -27,6 +28,13 @@ async function bootstrap() {
   app.get(PrintLoadedEnv).logEnv();
 
   app.use(cookieParser());
+
+  // Responses depend on the session cookie, so browsers must never reuse a
+  // stored copy (a stale one can also miss the CORS headers).
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   const config = app.get(ConfigService<Env, true>);
 

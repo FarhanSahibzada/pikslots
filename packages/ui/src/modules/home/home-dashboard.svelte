@@ -13,6 +13,7 @@
 	import { formatCost } from '$utils/format-time-duration';
 	import { getBookingsByBusinessForUserQueryOptions } from '../api/booking/get.bookings.by.business.for.user.query';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
+	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import { m } from '$lib/paraglide/messages';
 	import { formatInTimeZone } from '$lib/i18n/locale';
 
@@ -50,40 +51,76 @@
 		enabled: !!businessId && !!jwtPayload?.userId
 	}));
 
+	// Standard users only see the class sessions they run
+	const classSessionsQuery = createQuery(() =>
+		getClassSessionsByBusinessQueryOptions(
+			businessId,
+			rangeStart,
+			rangeEnd,
+			jwtPayload?.role === 'Standard' ? jwtPayload.userId : undefined
+		)
+	);
+
 	const customersQuery = createQuery(() => ({
 		...getCustomersByBusinessQueryOptions(businessId),
 		enabled: !!businessId
 	}));
 
 	const ms = (iso: string) => new Date(iso).getTime();
-	const bookings = $derived(
-		[...(bookingsQuery.data ?? [])].sort((a, b) => ms(a.bookingStartTime) - ms(b.bookingStartTime))
+	// Service bookings and class sessions, in one list sorted by start time
+	type DashboardItem = {
+		id: string;
+		start: string;
+		end: string;
+		title: string;
+		color: string;
+		durationInMins: number;
+		value: number; // cents
+		subtitle: () => string;
+	};
+	const bookings = $derived<DashboardItem[]>(
+		[
+			...(bookingsQuery.data ?? []).map((b) => ({
+				id: b.id,
+				start: b.bookingStartTime,
+				end: b.bookingEndTime,
+				title: b.serviceSnapshot.title,
+				color: b.serviceSnapshot.colorCode,
+				durationInMins: b.serviceSnapshot.durationInMins,
+				value: b.serviceSnapshot.cost,
+				subtitle: () => customerName(b.customerId)
+			})),
+			...(classSessionsQuery.data ?? []).map((cs) => ({
+				id: cs.id,
+				start: cs.startTime,
+				end: cs.endTime,
+				title: `${cs.title} (${cs.guestCount}/${cs.seats})`,
+				color: cs.colorCode,
+				durationInMins: cs.durationInMins,
+				value: cs.cost * cs.guestCount,
+				subtitle: () => m.class_sessions_appointment_guests({ count: cs.guestCount })
+			}))
+		].sort((a, b) => ms(a.start) - ms(b.start))
 	);
 	const dayKey = (iso: string) => formatIsoInTimezone(iso, timezone, 'yyyy-MM-dd');
 	const todayKey = $derived(todayDate.toString());
 
 	const now = Date.now();
-	const todaysBookings = $derived(bookings.filter((b) => dayKey(b.bookingStartTime) === todayKey));
+	const todaysBookings = $derived(bookings.filter((b) => dayKey(b.start) === todayKey));
 	const nextWeekBookings = $derived(
-		bookings.filter(
-			(b) => ms(b.bookingStartTime) >= ms(toIso(todayDate)) && ms(b.bookingStartTime) < ms(weekEnd)
-		)
+		bookings.filter((b) => ms(b.start) >= ms(toIso(todayDate)) && ms(b.start) < ms(weekEnd))
 	);
-	const upcoming = $derived(bookings.filter((b) => ms(b.bookingEndTime) > now).slice(0, 5));
+	const upcoming = $derived(bookings.filter((b) => ms(b.end) > now).slice(0, 5));
 
-	const minutesBooked = $derived(
-		nextWeekBookings.reduce((sum, b) => sum + b.serviceSnapshot.durationInMins, 0)
-	);
-	const valueBooked = $derived(
-		nextWeekBookings.reduce((sum, b) => sum + b.serviceSnapshot.cost, 0) / 100
-	);
+	const minutesBooked = $derived(nextWeekBookings.reduce((sum, b) => sum + b.durationInMins, 0));
+	const valueBooked = $derived(nextWeekBookings.reduce((sum, b) => sum + b.value, 0) / 100);
 
 	const perDay = $derived(
 		days.map((date) => ({
 			date,
 			key: date.toString(),
 			weekday: formatInTimeZone(toIso(date), timezone, { weekday: 'narrow' }),
-			count: bookings.filter((b) => dayKey(b.bookingStartTime) === date.toString()).length
+			count: bookings.filter((b) => dayKey(b.start) === date.toString()).length
 		}))
 	);
 	const maxPerDay = $derived(Math.max(1, ...perDay.map((d) => d.count)));
@@ -107,7 +144,7 @@
 		);
 	}
 
-	const isLoading = $derived(bookingsQuery.isPending);
+	const isLoading = $derived(bookingsQuery.isPending || classSessionsQuery.isPending);
 
 	const stats = $derived([
 		{
@@ -242,24 +279,21 @@
 				<ul class="flex flex-col divide-y">
 					{#each upcoming as booking (booking.id)}
 						<li class="flex items-center gap-3 py-2.5">
-							<span
-								class="h-9 w-1 shrink-0"
-								style="background-color: {booking.serviceSnapshot.colorCode}"
-							></span>
+							<span class="h-9 w-1 shrink-0" style="background-color: {booking.color}"></span>
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm font-medium">{booking.serviceSnapshot.title}</p>
+								<p class="truncate text-sm font-medium">{booking.title}</p>
 								<p class="truncate text-xs text-muted-foreground">
-									{customerName(booking.customerId)}
+									{booking.subtitle()}
 								</p>
 							</div>
 							<div class="shrink-0 text-right">
 								<p class="text-sm font-medium tabular-nums">
-									{formatInTimeZone(booking.bookingStartTime, timezone, {
+									{formatInTimeZone(booking.start, timezone, {
 										hour: 'numeric',
 										minute: '2-digit'
 									})}
 								</p>
-								<p class="text-xs text-muted-foreground">{relativeDay(booking.bookingStartTime)}</p>
+								<p class="text-xs text-muted-foreground">{relativeDay(booking.start)}</p>
 							</div>
 						</li>
 					{/each}

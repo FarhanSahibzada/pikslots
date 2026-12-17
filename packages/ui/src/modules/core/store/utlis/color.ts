@@ -10,3 +10,6 @@ export const color = [
 	'#068F86',
 	'#27912B'
 ];
+
+/** Matches DEFAULT_CLASS_COLOR_CODE in @pikslots/domain. */
+export const DEFAULT_CLASS_COLOR = '#0d9488';

@@ -24,6 +24,10 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
+	import ColorPicker from '$lib/components/color-picker.svelte';
+	import { DEFAULT_CLASS_COLOR } from '../core/store/utlis/color';
+
+	const currency = $derived(businessStore.selectedBusiness?.locationDetails?.currency);
 
 	// ── Props ────────────────────────────────────────────────────────────────────
 
@@ -45,7 +49,11 @@
 		seats: z.coerce.number().min(1, { error: () => m.services_validation_seats() }),
 		cost: z.coerce.number().min(0).default(0),
 		businessId: z.string().min(1, { error: () => m.services_validation_no_business() }),
-		isHiddenFromBookingPage: z.boolean().default(false)
+		isHiddenFromBookingPage: z.boolean().default(false),
+		colorCode: z
+			.string()
+			.regex(/^#[0-9a-fA-F]{6}$/)
+			.default(DEFAULT_CLASS_COLOR)
 	});
 
 	// ── Mutation ─────────────────────────────────────────────────────────────────
@@ -62,7 +70,8 @@
 			seats: 1,
 			cost: 0,
 			businessId: businessStore.selectedBusiness?.id ?? '',
-			isHiddenFromBookingPage: false
+			isHiddenFromBookingPage: false,
+			colorCode: DEFAULT_CLASS_COLOR
 		},
 		{
 			validators: zod(RegisterClassSchema),
@@ -78,6 +87,7 @@
 						cost: Math.round(form.data.cost * 100),
 						businessId: form.data.businessId,
 						isHiddenFromBookingPage: form.data.isHiddenFromBookingPage,
+						colorCode: form.data.colorCode,
 						imagesUrls: [],
 						associatedClassGroupIds: [...selectedGroupIds]
 					});
@@ -203,12 +213,15 @@
 				<!-- Title -->
 				<Field>
 					<Label for="title">{m.common_title()} <span class="text-destructive">*</span></Label>
-					<Input
-						id="title"
-						bind:value={$form.title}
-						placeholder={m.services_class_title_placeholder()}
-						class="focus-visible:ring-primary"
-					/>
+					<div class="flex items-center gap-2">
+						<Input
+							id="title"
+							bind:value={$form.title}
+							placeholder={m.services_class_title_placeholder()}
+							class="focus-visible:ring-primary"
+						/>
+						<ColorPicker bind:value={$form.colorCode} label={m.services_calendar_color()} />
+					</div>
 					<FieldError errors={$errors.title?.map((e) => ({ message: e }))} />
 				</Field>
 
@@ -267,7 +280,7 @@
 						<div class="relative">
 							<span
 								class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xs text-muted-foreground"
-								>Rs</span
+								>{currency ?? 'PKR'}</span
 							>
 							<Input
 								id="cost"
@@ -275,7 +288,7 @@
 								min="0"
 								bind:value={$form.cost}
 								placeholder={m.services_cost_placeholder()}
-								class="[appearance:textfield] pl-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+								class="[appearance:textfield] pl-10 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 							/>
 						</div>
 						<FieldError errors={$errors.cost?.map((e) => ({ message: e }))} />

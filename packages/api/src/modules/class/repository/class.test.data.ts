@@ -77,6 +77,7 @@ export const CLASS_TEST_DATA: Class[] = [
     seats: 20,
     cost: 12,
     isHiddenFromBookingPage: true,
+    colorCode: '#0d9488',
     businessId: 'business-1',
     createdAt: now,
     createdBy: 'user-business-owner-1',

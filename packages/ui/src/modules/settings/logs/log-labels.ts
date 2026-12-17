@@ -30,6 +30,9 @@ const ACTION_LABELS: Record<string, () => string> = {
 	'audit.log.customer.updated': () => m.log_action_customer_updated(),
 	'audit.log.customer.deleted': () => m.log_action_customer_deleted(),
 	'audit.log.customer.created': () => m.log_action_customer_created(),
+	'audit.log.class.session.updated': () => m.log_action_class_session_updated(),
+	'audit.log.class.session.deleted': () => m.log_action_class_session_deleted(),
+	'audit.log.class.session.created': () => m.log_action_class_session_created(),
 	'audit.log.class.updated': () => m.log_action_class_updated(),
 	'audit.log.class.deleted': () => m.log_action_class_deleted(),
 	'audit.log.class.created': () => m.log_action_class_created(),
@@ -66,6 +69,7 @@ const ENTITY_LABELS: Record<string, () => string> = {
 	'business-settings': () => m.log_entity_business_settings(),
 	business: () => m.log_entity_business(),
 	class: () => m.log_entity_class(),
+	class_session: () => m.log_entity_class_session(),
 	customer: () => m.log_entity_customer(),
 	service: () => m.log_entity_service(),
 	timeoff: () => m.log_entity_timeoff(),
@@ -120,6 +124,8 @@ const FIXED_DESCRIPTIONS: Record<string, () => string> = {
 	'Invite was resent': () => m.log_desc_invite_resent(),
 	'Timeoff was deleted': () => m.log_desc_timeoff_deleted(),
 	'Class was deleted': () => m.log_desc_class_deleted(),
+	'Class session was updated': () => m.log_desc_class_session_updated(),
+	'Class session was deleted': () => m.log_desc_class_session_deleted(),
 	'Service was deleted': () => m.log_desc_service_deleted(),
 	'Customer was deleted': () => m.log_desc_customer_deleted(),
 	'User was banned': () => m.log_desc_user_banned()
@@ -128,6 +134,7 @@ const FIXED_DESCRIPTIONS: Record<string, () => string> = {
 // More specific sentences first: the first pattern that matches wins
 const DESCRIPTION_PATTERNS: [pattern: RegExp, render: (values: string[]) => string][] = [
 	[/^Booking (.+) was created$/, (v) => m.log_desc_booking_created({ id: v[0] })],
+	[/^Class session (.+) was created$/, (v) => m.log_desc_class_session_created({ id: v[0] })],
 	[/^Business '(.+)' was registered$/, (v) => m.log_desc_business_registered({ name: v[0] })],
 	[/^(.+)'s profile was updated$/, (v) => m.log_desc_profile_updated({ who: v[0] })],
 	[/^(.+) was invited$/, (v) => m.log_desc_user_invited({ who: v[0] })],

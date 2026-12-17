@@ -16,6 +16,7 @@ import { ServiceUserAssignmentModule } from './modules/service-user-assignment/s
 import { ClassModule } from './modules/class/class.module';
 import { ClassGroupModule } from './modules/class-group/class.group.module';
 import { ClassGroupAssignmentModule } from './modules/class-group-assignment/class.group.assignment.module';
+import { ClassSessionModule } from './modules/class-session/class.session.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { TimeoffModule } from './modules/timeoff/timeoff.module';
 import { BookingModule } from './modules/booking/booking.module';
@@ -52,6 +53,7 @@ import { NotificationModule } from './modules/notification/notification.module';
     ClassModule,
     ClassGroupModule,
     ClassGroupAssignmentModule,
+    ClassSessionModule,
     CustomerModule,
     TimeoffModule,
     BookingModule,

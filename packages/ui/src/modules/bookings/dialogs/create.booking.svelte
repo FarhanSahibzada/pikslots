@@ -38,12 +38,22 @@
 	import SlotPicker, { type Slot } from '../components/slot-picker.svelte';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
+	import ClassSessionForm, {
+		type ClassSessionFormInitial,
+		type ClassSessionFormValues
+	} from '../components/class-session-form.svelte';
+	import {
+		invalidateClassSessions,
+		registerClassSessionMutationOptions
+	} from '../../api/class-session/class.session.mutations';
+	import { seatsExceededDetails } from '../../api/class-session/seats.exceeded';
 
 	let {
 		open = $bindable(false),
 		selectedUserId,
 		initialBookingDate,
 		initialCustomer,
+		initialClassSession,
 		selectedUserRole
 	}: {
 		open: boolean;
@@ -51,6 +61,8 @@
 		initialBookingDate?: DateValue;
 		/** Pre-selects this customer when the dialog opens. */
 		initialCustomer?: { id: string; name: string };
+		/** Prefills the Classes tab, e.g. when duplicating a session. */
+		initialClassSession?: ClassSessionFormInitial | null;
 		selectedUserRole: string;
 	} = $props();
 
@@ -94,10 +106,58 @@
 		isElevatedRole ? (elevatedServicesQuery.data ?? []) : (assignedServicesQuery.data ?? [])
 	);
 
-	// const classesQuery = createQuery(() => ({
-	// 	...getClassesByBusinessQueryOptions(businessId),
-	// 	enabled: !!businessId
-	// }));
+	// ── Class session ──────────────────────────────────────────────────────────
+	let classForm = $state<ReturnType<typeof ClassSessionForm> | null>(null);
+	const registerClassSessionMutation = createMutation(registerClassSessionMutationOptions);
+
+	function onClassSessionSubmit(values: ClassSessionFormValues) {
+		if (!businessId) {
+			toast.error(m.common_refresh_and_retry());
+			return;
+		}
+		registerClassSessionMutation.mutate({
+			businessId,
+			classId: values.classId,
+			userId: values.userId,
+			startTime: values.startTime,
+			endTime: values.endTime,
+			cost: values.cost,
+			durationInMins: values.durationInMins,
+			seats: values.seats,
+			customerIds: values.customerIds,
+			...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
+			...(values.notes ? { notes: values.notes } : {}),
+			...(values.videoLink ? { videoLink: values.videoLink } : {})
+		});
+	}
+
+	$effect(() => {
+		if (registerClassSessionMutation.isSuccess) {
+			invalidateClassSessions(queryClient);
+			toast.success(m.class_sessions_created());
+			open = false;
+			resetForm();
+			registerClassSessionMutation.reset();
+		}
+
+		if (registerClassSessionMutation.isError) {
+			const error = registerClassSessionMutation.error;
+			const seats = seatsExceededDetails(error);
+			if (seats) classForm?.askToRaiseSeats(seats.guests);
+			else toast.error(error?.response?.data?.message ?? m.class_sessions_create_failed());
+			registerClassSessionMutation.reset();
+		}
+	});
+
+	$effect(() => {
+		if (open && initialClassSession) bookingType = 'class';
+	});
+
+	/** Enter in a class field would submit the outer (service) form. */
+	function blockEnterSubmit(event: KeyboardEvent) {
+		const target = event.target as HTMLElement;
+		if (event.key === 'Enter' && target.tagName === 'INPUT') event.preventDefault();
+	}
 
 	// _________ Customer Search _____________________
 	let customerSearch = $state('');
@@ -284,7 +344,7 @@
 	});
 
 	$effect(() => {
-		if (open && services.length > 0) {
+		if (open && services.length > 0 && untrack(() => bookingType) === 'service') {
 			tick().then(() => {
 				serviceSelectOpen = true;
 			});
@@ -322,7 +382,9 @@
 						<Tabs.Trigger value="service" class="cursor-pointer"
 							>{m.bookings_service()}</Tabs.Trigger
 						>
-						<!-- <Tabs.Trigger value="class">Classes</Tabs.Trigger> -->
+						<Tabs.Trigger value="class" class="cursor-pointer"
+							>{m.class_sessions_tab()}</Tabs.Trigger
+						>
 					</Tabs.List>
 					<LabelPicker bind:value={selectedLabel} invalid={labelError} />
 				</div>
@@ -495,116 +557,19 @@
 				</Tabs.Content>
 
 				<!-- ── Classes Tab ─────────────────────────────────────────────── -->
-				<!-- <Tabs.Content value="class">
-					<FieldGroup>
-						<Field>
-							<FieldLabel>Class <span class="text-destructive">*</span></FieldLabel>
-							<Select.Root type="single" bind:value={$form.classId}>
-								<Select.Trigger class="w-full" disabled={classes.length === 0}>
-									{$form.classId ? selectedClass?.title : 'Select a class'}
-								</Select.Trigger>
-								<Select.Content>
-									{#if classes.length === 0}
-										<Select.Item disabled value="No class available"
-											>No classes available</Select.Item
-										>
-									{:else}
-										{#each classes as cls (cls.id)}
-											<Select.Item value={cls.id}>
-												{cls.title} - {cls.durationInMins} mins - {cls.seats} seats - ${cls.cost}
-											</Select.Item>
-										{/each}
-									{/if}
-								</Select.Content>
-							</Select.Root>
-						</Field>
-
-						<Field>
-							<FieldLabel>Customer <span class="text-destructive">*</span></FieldLabel>
-							<Select.Root type="single" bind:value={$form.customerId}>
-								<Select.Trigger class="w-full" disabled={customers.length === 0}>
-									{$form.customerId
-										? `${selectedCustomer?.firstName} ${selectedCustomer?.lastName}`
-										: 'Select a customer'}
-								</Select.Trigger>
-								<Select.Content>
-									{#if customers.length === 0}
-										<Select.Item disabled value="No customer available"
-											>No customers available</Select.Item
-										>
-									{:else}
-										{#each customers as customer (customer.id)}
-											<Select.Item value={customer.id}>
-												{customer.firstName}
-												{customer.lastName}
-											</Select.Item>
-										{/each}
-									{/if}
-								</Select.Content>
-							</Select.Root>
-						</Field>
-
-						<Field>
-							<FieldLabel>Date & Time</FieldLabel>
-							<div class="grid grid-cols-3 gap-3">
-								<div class="col-span-1">
-									<FieldLabel class="text-xs">Date</FieldLabel>
-									<Popover.Root bind:open={bookingDateOpen}>
-										<Popover.Trigger class="w-full">
-											{#snippet child({ props })}
-												<Button
-													{...props}
-													variant="outline"
-													class="w-full justify-between font-normal"
-												>
-													{formatDate(bookingDate)}
-													<CalendarIcon class="text-muted-foreground" />
-												</Button>
-											{/snippet}
-										</Popover.Trigger>
-										<Popover.Content class="w-auto p-0" align="start">
-											<Calendar
-												type="single"
-												value={bookingDate}
-												captionLayout="dropdown"
-												minValue={today(getLocalTimeZone())}
-												onValueChange={(value) => {
-													if (!value) return;
-													bookingDate = value;
-													bookingDateOpen = false;
-												}}
-											/>
-										</Popover.Content>
-									</Popover.Root>
-								</div>
-								<Field>
-									<FieldLabel class="text-xs"
-										>Start time <span class="text-destructive">*</span></FieldLabel
-									>
-									<Input type="time" bind:value={$form.startTime} />
-								</Field>
-								<Field>
-									<FieldLabel class="text-xs"
-										>End time <span class="text-destructive">*</span></FieldLabel
-									>
-									<Input type="time" bind:value={$form.endTime} />
-								</Field>
-							</div>
-						</Field>
-
-						{#if selectedClass}
-							<div class="rounded-md bg-muted p-3 text-sm">
-								<p class="font-medium">{selectedClass.title}</p>
-								<p class="text-muted-foreground">
-									Duration: {selectedClass.durationInMins} mins | Seats: {selectedClass.seats} | Cost:
-									${selectedClass.cost}
-								</p>
-							</div>
-						{/if}
-
-						<p class="text-xs text-muted-foreground">Class booking support coming soon.</p>
-					</FieldGroup>
-				</Tabs.Content> -->
+				<Tabs.Content
+					value="class"
+					class="min-h-0 flex-1 overflow-y-auto px-5 py-4"
+					onkeydown={blockEnterSubmit}
+				>
+					<ClassSessionForm
+						bind:this={classForm}
+						mode="create"
+						initial={initialClassSession}
+						initialDate={initialBookingDate}
+						onSubmit={onClassSessionSubmit}
+					/>
+				</Tabs.Content>
 			</Tabs.Root>
 
 			<div
@@ -627,7 +592,7 @@
 						variant="ghost"
 						class="flex-1 sm:flex-none"
 						onclick={() => (open = false)}
-						disabled={registerMutation.isPending}
+						disabled={registerMutation.isPending || registerClassSessionMutation.isPending}
 					>
 						{m.common_cancel()}
 					</Button>
@@ -652,7 +617,25 @@
 							{/if}
 						</Button>
 					{:else}
-						<Button type="button" disabled>{m.common_coming_soon()}</Button>
+						<Button
+							type="button"
+							class="flex-1 sm:flex-none"
+							onclick={() => {
+								if (!selectedLabel.trim()) {
+									labelError = true;
+									return;
+								}
+								labelError = false;
+								classForm?.submit();
+							}}
+							disabled={registerClassSessionMutation.isPending}
+						>
+							{#if registerClassSessionMutation.isPending}
+								<LoaderCircle class="animate-spin" /> {m.bookings_creating()}
+							{:else}
+								<CalendarPlus /> {m.bookings_create()}
+							{/if}
+						</Button>
 					{/if}
 				</div>
 			</div>

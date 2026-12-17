@@ -40,6 +40,40 @@ describe(`POST ${CLASS_ENDPOINTS.REGISTER}`, () => {
   //   expect(row.is_deleted).toBe(false);
   // });
 
+  it('stores the class colour and defaults it to #0d9488', async () => {
+    const withColour = await createClass(ctx, businessId, {
+      title: 'Colour-Set',
+      colorCode: '#7c3aed',
+    });
+    const withoutColour = await createClass(ctx, businessId, {
+      title: 'Colour-Default',
+    });
+
+    const rows = await ctx.db
+      .selectFrom('classes')
+      .select(['id', 'color_code'])
+      .where('id', 'in', [withColour.id, withoutColour.id])
+      .execute();
+    const colour = (id: string) => rows.find((r) => r.id === id)?.color_code;
+
+    expect(colour(withColour.id)).toBe('#7c3aed');
+    expect(colour(withoutColour.id)).toBe('#0d9488');
+  });
+
+  it('rejects a colour that is not a 6-digit hex', async () => {
+    const response = await request(ctx.app.getHttpServer())
+      .post(CLASS_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Platform Owner', businessId),
+        ),
+      )
+      .send(registerClassPayload(businessId, { colorCode: 'teal' }))
+      .expect(400);
+
+    expect(errorBody(response).message).toMatch(/colorCode/);
+  });
+
   it('allows a Business Owner to register within their own business', async () => {
     await createClass(
       ctx,
