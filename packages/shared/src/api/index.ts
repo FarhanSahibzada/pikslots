@@ -8,6 +8,7 @@ export * from './service-user-assignment';
 export * from './class/';
 export * from './class-group/';
 export * from './class-group-assignment/';
+export * from './class-session/';
 export * from './customer/';
 export * from './timeoff/';
 export * from './booking/';

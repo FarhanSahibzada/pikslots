@@ -15,5 +15,6 @@ import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor'
     { useClass: ClassRepositoryImpl, provide: IClassRepository },
     AuditLogInterceptor,
   ],
+  exports: [IClassRepository],
 })
 export class ClassModule {}

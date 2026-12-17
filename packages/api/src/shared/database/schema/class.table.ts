@@ -10,6 +10,7 @@ export interface ClassTable extends AuditFields {
   seats: number;
   cost: number;
   is_hidden_from_booking_page: boolean;
+  color_code: string; // calendar colour for the class and its sessions
   business_id: string; // fk → businesses.id
 }
 

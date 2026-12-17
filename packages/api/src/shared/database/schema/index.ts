@@ -15,6 +15,10 @@ import { BreakTable } from './break.table';
 import { AuditLogTable } from './audit.log.table';
 import { SessionTable } from './session.table';
 import { NotificationTable } from './notification.table';
+import {
+  ClassSessionGuestTable,
+  ClassSessionTable,
+} from './class.session.table';
 
 export type { AuditFields };
 
@@ -35,4 +39,6 @@ export interface PikSlotsDatabase {
   audit_logs: AuditLogTable;
   sessions: SessionTable;
   notifications: NotificationTable;
+  class_sessions: ClassSessionTable;
+  class_session_guests: ClassSessionGuestTable;
 }

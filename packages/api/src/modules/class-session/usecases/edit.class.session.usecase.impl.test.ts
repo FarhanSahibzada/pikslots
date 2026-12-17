@@ -1,0 +1,175 @@
+import { Test } from '@nestjs/testing';
+import {
+  IClassSessionRepository,
+  IUserRepository,
+  type EditClassSessionCommand,
+  type UserRole,
+} from '@pikslots/domain';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
+import { ClassSessionRepositoryTestImpl } from '../repository/class.session.repository.fake.impl';
+import { CLASS_SESSION_TEST_DATA } from '../repository/class.session.test.data';
+import { EditClassSessionUseCaseImpl } from './edit.class.session.usecase.impl';
+import {
+  resetClassSessionTestDataBeforeEach,
+  securityContextFor,
+} from './class.session.test.helpers';
+
+// class-session-yoga-1: business-1, user-standard-1, 3 seats, customer-1 + customer-2
+function command(
+  overrides: Partial<EditClassSessionCommand> = {},
+): EditClassSessionCommand {
+  return {
+    id: 'class-session-yoga-1',
+    userId: 'user-standard-1',
+    startTime: '2026-12-16T09:00:00.000Z',
+    endTime: '2026-12-16T10:00:00.000Z',
+    cost: 20,
+    durationInMins: 60,
+    seats: 3,
+    customerIds: ['customer-1', 'customer-2'],
+    updatedBy: 'user-business-owner-1',
+    ...overrides,
+  };
+}
+
+async function build(role: UserRole, userId?: string, businessId?: string) {
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      EditClassSessionUseCaseImpl,
+      {
+        provide: IClassSessionRepository,
+        useClass: ClassSessionRepositoryTestImpl,
+      },
+      { provide: IUserRepository, useClass: UserRepositoryTestImpl },
+      {
+        provide: SecurityContext,
+        useValue: securityContextFor(role, userId, businessId),
+      },
+    ],
+  }).compile();
+  return moduleRef.get(EditClassSessionUseCaseImpl);
+}
+
+const stored = (id: string) => CLASS_SESSION_TEST_DATA.find((s) => s.id === id);
+
+describe('EditClassSessionUseCaseImpl', () => {
+  resetClassSessionTestDataBeforeEach();
+
+  it('moves the session, swaps guests and keeps the class title', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(
+      command({
+        startTime: '2026-12-16T16:15:00.000Z',
+        endTime: '2026-12-16T17:15:00.000Z',
+        customerIds: ['customer-2', 'customer-3'],
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    const saved = stored('class-session-yoga-1');
+    expect(saved?.startTime).toBe('2026-12-16T16:15:00.000Z');
+    expect(saved?.guestCustomerIds).toEqual(['customer-2', 'customer-3']);
+    expect(saved?.title).toBe('Morning Yoga Flow');
+  });
+
+  it('raises seats and adds a guest in the same edit', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(
+      command({
+        seats: 4,
+        customerIds: ['customer-1', 'customer-2', 'customer-3'],
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    expect(stored('class-session-yoga-1')?.seats).toBe(4);
+  });
+
+  it('rejects lowering seats below the guest count', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(command({ seats: 1 }));
+
+    expect(!result.ok && result.error).toMatchObject({
+      kind: 'seats_exceeded',
+      guests: 2,
+      seats: 1,
+    });
+    expect(stored('class-session-yoga-1')?.seats).toBe(3);
+  });
+
+  it('returns class_session_not_found for an unknown or deleted session', async () => {
+    const useCase = await build('Platform Owner', 'user-platform-owner-1');
+
+    const unknown = await useCase.execute(command({ id: 'nope' }));
+    const deleted = await useCase.execute(
+      command({ id: 'class-session-deleted-1' }),
+    );
+
+    expect(!unknown.ok && unknown.error.kind).toBe('class_session_not_found');
+    expect(!deleted.ok && deleted.error.kind).toBe('class_session_not_found');
+  });
+
+  it('rejects a new provider from another business', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(
+      command({ userId: 'user-business-owner-2' }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('user_not_found');
+  });
+
+  it('rejects a guest from another business', async () => {
+    const useCase = await build('Admin', 'user-admin-1');
+
+    const result = await useCase.execute(
+      command({ customerIds: ['customer-business-2-1'] }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('customer_not_found');
+  });
+
+  it('lets a Standard user edit a session they run', async () => {
+    const useCase = await build('Standard', 'user-standard-1');
+
+    const result = await useCase.execute(command({ notes: 'Room 2' }));
+
+    expect(result.ok).toBe(true);
+    expect(stored('class-session-yoga-1')?.notes).toBe('Room 2');
+  });
+
+  it('stops a Standard user handing their session to someone else', async () => {
+    const useCase = await build('Standard', 'user-standard-1');
+
+    const result = await useCase.execute(command({ userId: 'user-admin-1' }));
+
+    expect(!result.ok && result.error.kind).toBe('unauthorized');
+  });
+
+  it('stops a Standard user editing a session run by someone else', async () => {
+    const useCase = await build('Standard', 'user-standard-1');
+
+    const result = await useCase.execute(
+      command({
+        id: 'class-session-pilates-1',
+        userId: 'user-standard-1',
+        seats: 1,
+        customerIds: ['customer-2'],
+      }),
+    );
+
+    expect(!result.ok && result.error.kind).toBe('unauthorized');
+  });
+
+  it('stops an Admin from another business', async () => {
+    const useCase = await build('Admin', 'user-admin-x', 'business-2');
+
+    const result = await useCase.execute(command());
+
+    expect(!result.ok && result.error.kind).toBe('unauthorized');
+  });
+});

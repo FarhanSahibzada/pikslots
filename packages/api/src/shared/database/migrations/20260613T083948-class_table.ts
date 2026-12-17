@@ -13,6 +13,9 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .addColumn('duration_in_mins', 'integer', (col) => col.notNull())
     .addColumn('seats', 'integer', (col) => col.notNull())
     .addColumn('cost', 'integer', (col) => col.notNull())
+    .addColumn('color_code', 'varchar(10)', (col) =>
+      col.notNull().defaultTo('#0d9488'),
+    )
     .addColumn('is_hidden_from_booking_page', 'boolean', (col) =>
       col.notNull().defaultTo(false),
     )

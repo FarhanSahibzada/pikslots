@@ -9,6 +9,7 @@ export interface RegisterClassInput {
   cost: number;
   businessId: string;
   isHiddenFromBookingPage: boolean;
+  colorCode?: string;
   associatedClassGroupIds: string[];
 }
 
@@ -21,6 +22,7 @@ export interface UpdateClassInput {
   seats: number;
   cost: number;
   isHiddenFromBookingPage: boolean;
+  colorCode?: string;
   associatedClassGroupIds: string[];
   businessId: string;
 }
@@ -41,6 +43,7 @@ export interface ClassResponse {
   seats: number;
   cost: number;
   isHiddenFromBookingPage: boolean;
+  colorCode: string;
   businessId: string;
 }
 

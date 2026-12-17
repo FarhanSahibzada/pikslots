@@ -31,6 +31,7 @@ export interface ClassPayloadOverrides {
   seats?: number;
   cost?: number;
   isHiddenFromBookingPage?: boolean;
+  colorCode?: string;
   associatedClassGroupIds?: string[];
 }
 
@@ -46,6 +47,9 @@ export function registerClassPayload(
     seats: overrides.seats ?? 10,
     cost: overrides.cost ?? 1500,
     isHiddenFromBookingPage: overrides.isHiddenFromBookingPage ?? false,
+    ...(overrides.colorCode !== undefined && {
+      colorCode: overrides.colorCode,
+    }),
     associatedClassGroupIds: overrides.associatedClassGroupIds ?? [],
     businessId,
   };

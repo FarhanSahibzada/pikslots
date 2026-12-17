@@ -129,6 +129,7 @@ export const FindAllClassesByBusinessDocs = () =>
               seats: 10,
               cost: 1500,
               isHiddenFromBookingPage: false,
+              colorCode: '#0d9488',
               businessId: 'biz_01j...',
             },
           ],

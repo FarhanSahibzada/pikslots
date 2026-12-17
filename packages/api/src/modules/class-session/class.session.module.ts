@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { IClassSessionRepository } from '@pikslots/domain';
+import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { ClassModule } from '../class/class.module';
+import { UserModule } from '../user/user.module';
+import { ClassSessionController } from './class.session.controller';
+import { ClassSessionUseCasesFactory } from './factory/class.session.usecases.factory';
+import { ClassSessionRepositoryImpl } from './repository/class.session.repository.impl';
+import { CLASS_SESSION_USECASES } from './usecases';
+
+@Module({
+  imports: [ClassModule, UserModule],
+  controllers: [ClassSessionController],
+  providers: [
+    ClassSessionUseCasesFactory,
+    ...CLASS_SESSION_USECASES,
+    { useClass: ClassSessionRepositoryImpl, provide: IClassSessionRepository },
+    AuditLogInterceptor,
+  ],
+  exports: [IClassSessionRepository],
+})
+export class ClassSessionModule {}

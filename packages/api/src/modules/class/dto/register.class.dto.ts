@@ -5,9 +5,11 @@ import {
   IsArray,
   IsBoolean,
   IsNumber,
+  IsOptional,
   IsString,
   IsUUID,
   IsUrl,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -63,6 +65,17 @@ export class RegisterClassDto implements RegisterClassInput {
   @ApiProperty({ example: false })
   @IsBoolean()
   isHiddenFromBookingPage: boolean;
+
+  @ApiProperty({
+    example: '#0d9488',
+    description: 'Calendar colour (hex). Defaults to #0d9488 on create.',
+    required: false,
+  })
+  @IsOptional()
+  @Matches(/^#[0-9a-fA-F]{6}$/, {
+    message: 'colorCode must be a hex colour, e.g. #0d9488',
+  })
+  colorCode?: string;
 
   @ApiProperty({
     type: [String],

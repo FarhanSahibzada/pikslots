@@ -19,6 +19,7 @@ export class ClassPersistenceMapper {
       seats: row.seats,
       cost: row.cost,
       isHiddenFromBookingPage: row.is_hidden_from_booking_page,
+      colorCode: row.color_code,
       businessId: row.business_id,
       ...persistenceAuditToDomain(row),
     });
@@ -34,6 +35,7 @@ export class ClassPersistenceMapper {
       seats: cls.seats,
       cost: cls.cost,
       is_hidden_from_booking_page: cls.isHiddenFromBookingPage,
+      color_code: cls.colorCode,
       business_id: cls.businessId,
       ...domainAuditToPersistence(cls),
     };
