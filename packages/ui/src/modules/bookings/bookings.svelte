@@ -16,6 +16,9 @@
 	import { authStore } from '$stores/auth.svelte';
 	import ViewBookingDialog from './dialogs/view.booking.svelte';
 	import CreateBookingDialog from './dialogs/create.booking.svelte';
+	import ViewClassSessionDialog from './dialogs/view.class.session.svelte';
+	import type { ClassSessionFormInitial } from './components/class-session-form.svelte';
+	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
 	import { LABEL_COLORS, labelText } from './components/labels';
 	import type { BookingItemResponse } from '@pikslots/shared';
@@ -114,6 +117,38 @@
 
 	const hasBookings = $derived(bookingData.length > 0);
 
+	// ── Class sessions (same range; Standard users only see the ones they run) ──
+
+	const classSessionsQuery = createQuery(() =>
+		getClassSessionsByBusinessQueryOptions(
+			businessStore.selectedBusiness?.id ?? '',
+			calendarStartDateTime,
+			calendarEndDateTime,
+			currentUserRole === 'Standard' ? jwtPayload?.userId : undefined
+		)
+	);
+
+	const classSessionData = $derived(
+		(classSessionsQuery.data ?? []).filter(
+			(session) => currentUserRole === 'Standard' || enabledUserIds.has(session.userId)
+		)
+	);
+
+	const classSessionEvents = $derived(
+		classSessionData.map((session) => ({
+			id: `class-session:${session.id}`,
+			title: `${session.title} (${session.guestCount}/${session.seats})`,
+			start: new Date(session.startTime),
+			end: new Date(session.endTime),
+			extendedProps: {
+				kind: 'class-session',
+				classSessionId: session.id,
+				serviceColor: session.colorCode,
+				label: session.label ?? undefined
+			}
+		}))
+	);
+
 	// ── Customers Query  ──────────────────────────────────────────────────────────
 
 	const customersQuery = createQuery(() => ({
@@ -168,6 +203,19 @@
 	let initialBookingDate = $state<DateValue | undefined>(undefined);
 	// Set when arriving from a customer's "Book appointment" button
 	let initialCustomerId = $state<string | undefined>(undefined);
+	let classSessionDialogOpen = $state(false);
+	let selectedClassSessionId = $state<string | null>(null);
+	let initialClassSession = $state<ClassSessionFormInitial | null>(null);
+
+	$effect(() => {
+		if (!createDialogOpen) initialClassSession = null;
+	});
+
+	function duplicateClassSession(initial: ClassSessionFormInitial) {
+		initialBookingDate = undefined;
+		initialClassSession = initial;
+		createDialogOpen = true;
+	}
 
 	const initialCustomerQuery = createQuery(() => ({
 		...getCustomerByIdQueryOptions(initialCustomerId ?? ''),
@@ -187,7 +235,7 @@
 		if (!createDialogOpen) initialCustomerId = undefined;
 	});
 
-	const allEvents = $derived(bookingEvents);
+	const allEvents = $derived([...bookingEvents, ...classSessionEvents]);
 
 	// ── Calendar ─────────────────────────────────────────────────────────────────
 
@@ -279,6 +327,12 @@
 				eventClick: (info) => {
 					const p = info.event.extendedProps;
 
+					if (p.kind === 'class-session') {
+						selectedClassSessionId = p.classSessionId as string;
+						classSessionDialogOpen = true;
+						return;
+					}
+
 					selectedBooking = {
 						id: info.event.id,
 						title: info.event.title,
@@ -336,10 +390,16 @@
 	selectedUserRole={selectedBooking ? getUserRole(selectedBooking.userId) : ''}
 	selectedUserId={selectedBooking?.userId ?? ''}
 />
+<ViewClassSessionDialog
+	bind:open={classSessionDialogOpen}
+	classSessionId={selectedClassSessionId}
+	onDuplicate={duplicateClassSession}
+/>
 <CreateBookingDialog
 	bind:open={createDialogOpen}
 	{initialBookingDate}
 	{initialCustomer}
+	{initialClassSession}
 	selectedUserRole={(currentUserRole ?? '') as string}
 	selectedUserId={jwtPayload?.userId ?? ''}
 />

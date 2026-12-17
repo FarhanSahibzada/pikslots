@@ -3,7 +3,7 @@
 	import { formatInTimeZone } from '$lib/i18n/locale';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { formatIsoInTimezone } from '@pikslots/datetime';
-	import type { BookingItemResponse } from '@pikslots/shared';
+	import type { BookingItemResponse, ClassSessionResponse } from '@pikslots/shared';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import { businessStore } from '$stores/business.svelte';
 	import { getBookingsByBusinessForCustomerQueryOptions } from '../../api/booking/get.bookings.by.business.for.customer.query';
@@ -11,10 +11,24 @@
 	import { LABEL_COLORS, labelText } from '../../bookings/components/labels';
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
 	import ViewBookingDialog, { type BookingEvent } from '../../bookings/dialogs/view.booking.svelte';
+	import ViewClassSessionDialog from '../../bookings/dialogs/view.class.session.svelte';
+	import { getClassSessionsByCustomerQueryOptions } from '../../api/class-session/class.session.queries';
 
 	let { customer }: { customer: FullCustomerModel } = $props();
 
-	type DayGroup = { key: string; iso: string; isToday: boolean; bookings: BookingItemResponse[] };
+	/** A service booking or a class session the customer is a guest on, shown in one list. */
+	type Appointment = {
+		id: string;
+		start: string;
+		end: string;
+		title: string;
+		color: string;
+		label: string | null;
+		userId: string | null;
+		booking?: BookingItemResponse;
+		session?: ClassSessionResponse;
+	};
+	type DayGroup = { key: string; iso: string; isToday: boolean; bookings: Appointment[] };
 
 	const businessId = $derived(businessStore.selectedBusiness?.id ?? '');
 	const timezone = $derived(
@@ -25,10 +39,34 @@
 	const bookingsQuery = createQuery(() =>
 		getBookingsByBusinessForCustomerQueryOptions(businessId, customer.id)
 	);
+	const classSessionsQuery = createQuery(() =>
+		getClassSessionsByCustomerQueryOptions(businessId, customer.id)
+	);
 	const usersQuery = createQuery(() => getUsersInsideBusinessQueryOptions(businessId));
 
 	const users = $derived(usersQuery.data ?? []);
-	const bookings = $derived(bookingsQuery.data ?? []);
+	const bookings = $derived<Appointment[]>([
+		...(bookingsQuery.data ?? []).map((booking) => ({
+			id: booking.id,
+			start: booking.bookingStartTime,
+			end: booking.bookingEndTime,
+			title: booking.serviceSnapshot.title,
+			color: booking.serviceSnapshot.colorCode,
+			label: booking.label,
+			userId: booking.userId,
+			booking
+		})),
+		...(classSessionsQuery.data ?? []).map((session) => ({
+			id: session.id,
+			start: session.startTime,
+			end: session.endTime,
+			title: `${session.title} (${session.guestCount}/${session.seats})`,
+			color: session.colorCode,
+			label: session.label,
+			userId: session.userId,
+			session
+		}))
+	]);
 
 	// Snapshot "now" once; the tab is not expected to tick live.
 	const nowIso = new Date().toISOString();
@@ -39,17 +77,17 @@
 	// with a "today" row always present so the list has a visible anchor.
 	const dayGroups = $derived.by<DayGroup[]>(() => {
 		const sorted = [...bookings].sort(
-			(a, b) => new Date(a.bookingStartTime).getTime() - new Date(b.bookingStartTime).getTime()
+			(a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
 		);
 		const groups = new Map<string, DayGroup>();
 		for (const booking of sorted) {
-			const key = dayKey(booking.bookingStartTime);
+			const key = dayKey(booking.start);
 			const group = groups.get(key);
 			if (group) group.bookings.push(booking);
 			else
 				groups.set(key, {
 					key,
-					iso: booking.bookingStartTime,
+					iso: booking.start,
 					isToday: key === todayKey,
 					bookings: [booking]
 				});
@@ -63,6 +101,17 @@
 	// ── View / edit / delete dialog (same one the calendar opens) ───────────────
 	let dialogOpen = $state(false);
 	let selectedBooking = $state<BookingEvent | null>(null);
+	let classSessionDialogOpen = $state(false);
+	let selectedClassSessionId = $state<string | null>(null);
+
+	function openAppointment(item: Appointment) {
+		if (item.booking) {
+			openBooking(item.booking);
+		} else if (item.session) {
+			selectedClassSessionId = item.session.id;
+			classSessionDialogOpen = true;
+		}
+	}
 
 	const getUserRole = (userId: string) => users.find((u) => u.id === userId)?.role ?? '';
 
@@ -134,12 +183,12 @@
 	</div>
 {/snippet}
 
-{#snippet appointmentRow(group: DayGroup, booking: BookingItemResponse, showDate: boolean)}
+{#snippet appointmentRow(group: DayGroup, booking: Appointment, showDate: boolean)}
 	{@const cancelled = booking.label === 'Cancelled'}
 	{@const member = teamMember(booking.userId)}
 	<button
 		type="button"
-		onclick={() => openBooking(booking)}
+		onclick={() => openAppointment(booking)}
 		class="flex w-full cursor-pointer items-center gap-4 border-b px-1 py-4 text-left transition-colors last:border-b-0 hover:bg-muted/50"
 	>
 		{#if showDate}
@@ -152,17 +201,17 @@
 			class="w-36 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
 			class:line-through={cancelled}
 		>
-			{display(booking.bookingStartTime, TIME)} – {display(booking.bookingEndTime, TIME)}
+			{display(booking.start, TIME)} – {display(booking.end, TIME)}
 		</div>
 
 		<div class="flex min-w-0 flex-1 items-center gap-3 pl-6">
 			<span
 				class="size-3.5 shrink-0 rounded-full"
-				style="background-color: {booking.serviceSnapshot.colorCode || 'var(--muted-foreground)'}"
+				style="background-color: {booking.color || 'var(--muted-foreground)'}"
 			></span>
 			<p class="truncate text-sm" class:line-through={cancelled} class:opacity-60={cancelled}>
 				<span class="font-medium">{customer.firstName} {customer.lastName}</span>
-				<span class="text-muted-foreground">{booking.serviceSnapshot.title}</span>
+				<span class="text-muted-foreground">{booking.title}</span>
 			</p>
 			{#if booking.label}
 				<span
@@ -187,6 +236,10 @@
 	</button>
 {/snippet}
 
+<ViewClassSessionDialog
+	bind:open={classSessionDialogOpen}
+	classSessionId={selectedClassSessionId}
+/>
 <ViewBookingDialog
 	bind:open={dialogOpen}
 	booking={selectedBooking}
@@ -194,9 +247,9 @@
 	selectedUserId={selectedBooking?.userId ?? ''}
 />
 
-{#if bookingsQuery.isPending}
+{#if bookingsQuery.isPending || classSessionsQuery.isPending}
 	<p class="text-sm text-muted-foreground">{m.customers_appointments_loading()}</p>
-{:else if bookingsQuery.isError}
+{:else if bookingsQuery.isError || classSessionsQuery.isError}
 	<p class="text-sm text-destructive">{m.customers_appointments_error()}</p>
 {:else}
 	<div class="overflow-x-auto">

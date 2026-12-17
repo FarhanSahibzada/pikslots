@@ -70,7 +70,14 @@
 		{ key: 'linkedin', label: 'LinkedIn', icon: BrandLinkedin }
 	];
 
-	let { open = $bindable(false) }: { open: boolean } = $props();
+	let {
+		open = $bindable(false),
+		onCreated
+	}: {
+		open: boolean;
+		/** Called with the new customer, e.g. to add them as a class guest straight away. */
+		onCreated?: (customer: { id: string; name: string; email: string | null }) => void;
+	} = $props();
 
 	let extraFields = $state(new Set<ExtraField>());
 	let customerProfileImageDialog = $state<boolean>(false);
@@ -162,6 +169,13 @@
 			queryClient.invalidateQueries({
 				queryKey: ['customers', businessStore.selectedBusiness?.id]
 			});
+			if (registerMutation.data) {
+				onCreated?.({
+					id: registerMutation.data.id,
+					name: `${$form.firstName} ${$form.lastName}`.trim(),
+					email: $form.email || null
+				});
+			}
 			open = false;
 			resetForm();
 		}
