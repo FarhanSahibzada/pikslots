@@ -5,11 +5,7 @@ import {
   Booking,
   err,
   IBookingRepository,
-  IBusinessRepository,
-  ICustomerRepository,
   InfrastructureError,
-  IUserRepository,
-  ok,
   RegisterBookingCommand,
   UnauthorizedError,
 } from '@pikslots/domain';
@@ -17,31 +13,18 @@ import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
 import { RegisterBookingUseCaseImpl } from './register.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
-import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
-import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
-import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
-import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
-import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
-import { USER_TEST_DATA } from '../../user/repository/user.test.data';
-import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+import type {
+  BookingCustomerNotificationJobData,
+  BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
+import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
 }));
-
-interface CapturedSendEmail {
-  to: string;
-  subject: string;
-  template: string;
-  context: Record<string, unknown>;
-}
-
-interface SendEmailOutcome {
-  ok: boolean;
-  error?: { kind: string; message: string };
-}
 
 function buildCommand(
   overrides: Partial<RegisterBookingCommand> = {},
@@ -67,34 +50,17 @@ function buildCommand(
 
 describe('RegisterBookingUseCaseImpl', () => {
   let teamNotificationAdd: jest.Mock;
+  let customerNotificationAdd: jest.Mock;
   let useCase: RegisterBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
-  let customerRepository: CustomerRepositoryTestImpl;
-  let emailSend: jest.Mock<Promise<SendEmailOutcome>, [CapturedSendEmail]>;
   let securityContext: SecurityContext;
   let originalData: typeof BOOKING_TEST_DATA;
-  let originalCustomers: typeof CUSTOMER_TEST_DATA;
-  let originalUsers: typeof USER_TEST_DATA;
-  let originalBusinesses: typeof BUSINESS_TEST_DATA;
 
   beforeEach(async () => {
     if (!originalData) originalData = [...BOOKING_TEST_DATA];
-    if (!originalCustomers) originalCustomers = [...CUSTOMER_TEST_DATA];
-    if (!originalUsers) originalUsers = [...USER_TEST_DATA];
-    if (!originalBusinesses) originalBusinesses = [...BUSINESS_TEST_DATA];
 
     BOOKING_TEST_DATA.length = 0;
     BOOKING_TEST_DATA.push(...originalData);
-    CUSTOMER_TEST_DATA.length = 0;
-    CUSTOMER_TEST_DATA.push(...originalCustomers);
-    USER_TEST_DATA.length = 0;
-    USER_TEST_DATA.push(...originalUsers);
-    BUSINESS_TEST_DATA.length = 0;
-    BUSINESS_TEST_DATA.push(...originalBusinesses);
-
-    emailSend = jest
-      .fn<Promise<SendEmailOutcome>, [CapturedSendEmail]>()
-      .mockResolvedValue({ ok: true });
 
     securityContext = {
       userId: 'user-standard-1',
@@ -103,26 +69,26 @@ describe('RegisterBookingUseCaseImpl', () => {
     };
 
     teamNotificationAdd = jest.fn().mockResolvedValue(undefined);
+    customerNotificationAdd = jest.fn().mockResolvedValue(undefined);
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         RegisterBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
-        { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
-        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
-        { provide: IBusinessRepository, useClass: BusinessRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
-        { provide: PikslotEmailService, useValue: { sendEmail: emailSend } },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },
+        },
+        {
+          provide: getQueueToken(BOOKING_CUSTOMER_NOTIFICATION_QUEUE),
+          useValue: { add: customerNotificationAdd },
         },
       ],
     }).compile();
 
     useCase = moduleRef.get(RegisterBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
-    customerRepository = moduleRef.get(ICustomerRepository);
   });
 
   describe('authorization', () => {
@@ -507,8 +473,8 @@ describe('RegisterBookingUseCaseImpl', () => {
     });
   });
 
-  describe('booking confirmation emails', () => {
-    it('sends the confirmation email to the guest only (team is notified via the queue)', async () => {
+  describe('customer notifications', () => {
+    it('enqueues booking_created for the customer when the booking is confirmed', async () => {
       const result = await useCase.execute(
         buildCommand({ label: 'confirmed' }),
       );
@@ -516,75 +482,51 @@ describe('RegisterBookingUseCaseImpl', () => {
       expect(result.ok).toBe(true);
       if (!result.ok) return;
 
-      const bookingRef = result.value.bookingId;
-      expect(emailSend).toHaveBeenCalledTimes(1);
-
-      expect(emailSend).toHaveBeenNthCalledWith(1, {
-        to: 'alice.walker@example.com',
-        subject: `Your booking is confirmed — ${bookingRef}`,
-        template: 'booking-confirmation',
-        context: {
-          firstName: 'Alice',
-          isTeamMember: false,
-          businessName: "Alice's Salon & Spa",
-          serviceName: 'Haircut',
-          bookingRef,
-          bookingDate: '2024-09-05',
-          startTime: '4:00 AM',
-          endTime: '4:30 AM',
-          teamMemberName: 'Eve Davis',
-          guestFullName: 'Alice Walker',
-          price: 0.25,
-          currency: 'USD',
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+      const [jobName, payload] = customerNotificationAdd.mock.calls[0] as [
+        string,
+        BookingCustomerNotificationJobData,
+      ];
+      expect(jobName).toBe('booking_created');
+      expect(payload).toEqual({
+        event: 'booking_created',
+        businessId: 'business-1',
+        booking: {
+          bookingRef: result.value.bookingId,
+          bookingStartTime: '2024-09-05T09:00:00.000Z',
+          bookingEndTime: '2024-09-05T09:30:00.000Z',
+          serviceTitle: 'Haircut',
+          price: 25,
+          userId: 'user-standard-1',
+          customerId: 'customer-1',
+          isClass: false,
         },
       });
     });
 
-    it('sends no confirmation email when the guest has no email', async () => {
-      const result = await useCase.execute(
-        buildCommand({ customerId: 'customer-3', label: 'confirmed' }),
-      );
-
-      expect(result.ok).toBe(true);
-      expect(emailSend).not.toHaveBeenCalled();
-    });
-
-    it('does not send confirmations for non-confirmed bookings', async () => {
+    it('does not enqueue for bookings that are not confirmed', async () => {
       const result = await useCase.execute(buildCommand({ label: 'Pending' }));
 
       expect(result.ok).toBe(true);
-      expect(emailSend).not.toHaveBeenCalled();
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
     });
 
-    it('still returns the saved booking when confirmation emails fail', async () => {
-      emailSend.mockResolvedValue({
-        ok: false,
-        error: { kind: 'email_sending_failed', message: 'smtp down' },
-      });
+    it('does not enqueue when the booking is rejected', async () => {
+      jest.spyOn(repository, 'save').mockResolvedValueOnce(
+        err<InfrastructureError>({
+          kind: 'infrastructure',
+          message: 'db down',
+          cause: 'db down',
+          timestamp: new Date(),
+        }),
+      );
 
-      const saveSpy = jest.spyOn(repository, 'save');
       const result = await useCase.execute(
         buildCommand({ label: 'confirmed' }),
       );
 
-      expect(result.ok).toBe(true);
-      expect(saveSpy).toHaveBeenCalledTimes(1);
-      expect(emailSend).toHaveBeenCalledTimes(1);
-    });
-
-    it('still returns the saved booking when email data cannot be loaded', async () => {
-      jest
-        .spyOn(customerRepository, 'findById')
-        .mockResolvedValueOnce(ok(null));
-
-      const saveSpy = jest.spyOn(repository, 'save');
-      const result = await useCase.execute(
-        buildCommand({ label: 'confirmed' }),
-      );
-
-      expect(result.ok).toBe(true);
-      expect(saveSpy).toHaveBeenCalledTimes(1);
-      expect(emailSend).not.toHaveBeenCalled();
+      expect(result.ok).toBe(false);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
     });
   });
 

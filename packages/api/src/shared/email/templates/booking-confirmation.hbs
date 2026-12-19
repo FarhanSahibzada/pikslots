@@ -118,6 +118,13 @@
         line-height: 1.7;
       }
 
+      .signature {
+        font-size: 13px;
+        color: #1a1523;
+        margin-top: 24px;
+        white-space: pre-line;
+      }
+
       .footer {
         padding: 20px 40px 28px;
         border-top: 1px solid #e8e0e8;
@@ -213,6 +220,10 @@
             Please arrive a few minutes early. If you need to reschedule or
             cancel, contact {{businessName}} directly.
           </p>
+
+          {{#if signature}}
+            <p class='signature'>{{signature}}</p>
+          {{/if}}
         </div>
 
         <div class='footer'>

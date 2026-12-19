@@ -122,7 +122,7 @@ socket.on('notification', (payload) => {
 
 ## Emails to customers
 
-A customer receives one email: the booking confirmation, sent when a booking is created from a public page with an email address, or from the dashboard with the label `confirmed`. See [Email](/docs/backend/email).
+Customers are emailed when their booking is confirmed, changed or cancelled. The use cases add a job to the `booking.customer.notification` queue, and `BookingCustomerNotificationProcessor` sends it if the business's matching customer notification switch is on (`business.shouldNotifyCustomer(event)`). There is one recipient per job, so a failed send throws and BullMQ retries it. See [Email](/docs/backend/email#booking-emails) for which edits count as a change.
 
 ## Sending a notification from your own code
 
@@ -145,6 +145,5 @@ Call it from a queue worker rather than a request handler if the recipient list 
 ## Current limits
 
 - The reminder lead time is fixed at 10 minutes. The per-member reminder preference and the business's reminder setting are stored but not consulted.
-- The business's **customer** notification switches are stored but don't gate anything yet; customers aren't emailed about changes or cancellations.
 - A notification's read state is one flag on the row, so it isn't tracked per person for business-wide notifications.
 - The reminder scheduler has no cross-instance lock. Running several API instances sends each reminder once per instance.

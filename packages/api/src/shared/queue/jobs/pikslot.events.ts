@@ -1,6 +1,8 @@
 export const AUDIT_LOG_QUEUE = 'audit.log' as const;
 export const BOOKING_TEAM_NOTIFICATION_QUEUE =
   'booking.team.notification' as const;
+export const BOOKING_CUSTOMER_NOTIFICATION_QUEUE =
+  'booking.customer.notification' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {

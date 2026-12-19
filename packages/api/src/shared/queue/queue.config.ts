@@ -3,6 +3,7 @@ import { Env } from '../config/env';
 import { BullModule } from '@nestjs/bullmq';
 import {
   AUDIT_LOG_QUEUE,
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   PIKSLOT_EVENTS,
 } from './jobs/pikslot.events';
@@ -50,6 +51,14 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
   // team notifications (websocket + email) for booking create / update / cancel
   {
     name: BOOKING_TEAM_NOTIFICATION_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+    },
+  },
+  // customer emails for booking create / update / cancel
+  {
+    name: BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },

@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   Booking,
   BookingNotFoundError,
+  type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
   DeleteBookingCommand,
@@ -16,9 +17,14 @@ import {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
+import {
+  toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
+  type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 
@@ -39,6 +45,12 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
       BookingTeamNotificationJobData,
       void,
       BookingTeamEvent
+    >,
+    @InjectQueue(BOOKING_CUSTOMER_NOTIFICATION_QUEUE)
+    private readonly customerNotificationQueue: Queue<
+      BookingCustomerNotificationJobData,
+      void,
+      BookingCustomerEvent
     >,
   ) {}
 
@@ -73,6 +85,7 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
     if (!saved.ok) return err(saved.error);
 
     await this.notifyTeam(softDeleted);
+    await this.notifyCustomer(softDeleted);
 
     return ok(undefined);
   }
@@ -83,6 +96,14 @@ export class DeleteBookingUseCaseImpl implements DeleteBookingUseCase {
       businessId: booking.businessId,
       actorUserId: this.securityContext.userId,
       booking: toBookingTeamNotificationSnapshot(booking),
+    });
+  }
+
+  private async notifyCustomer(booking: Booking): Promise<void> {
+    await this.customerNotificationQueue.add('booking_cancelled', {
+      event: 'booking_cancelled',
+      businessId: booking.businessId,
+      booking: toBookingCustomerNotificationSnapshot(booking),
     });
   }
 }

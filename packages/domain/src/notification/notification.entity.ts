@@ -5,6 +5,9 @@ export type NotificationKind = 'booking' | 'team' | 'payment' | 'system';
 /** Booking lifecycle events the team can be notified about (reminders excluded). */
 export type BookingTeamEvent = 'booking_created' | 'booking_updated' | 'booking_cancelled';
 
+/** Booking lifecycle events the customer can be emailed about. Same set as the team's. */
+export type BookingCustomerEvent = BookingTeamEvent;
+
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 export interface NotificationProps {

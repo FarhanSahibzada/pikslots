@@ -9,6 +9,7 @@ import { CustomerModule } from '../customer/customer.module';
 import { UserModule } from '../user/user.module';
 import { BookingReminderScheduler } from './schedulers/booking.reminder.scheduler';
 import { BookingTeamNotificationProcessor } from './events/booking.team.notification.processor';
+import { BookingCustomerNotificationProcessor } from './events/booking.customer.notification.processor';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
@@ -20,6 +21,7 @@ import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor'
     { useClass: BookingRepositoryImpl, provide: IBookingRepository },
     BookingReminderScheduler,
     BookingTeamNotificationProcessor,
+    BookingCustomerNotificationProcessor,
     AuditLogInterceptor,
   ],
   exports: [IBookingRepository],

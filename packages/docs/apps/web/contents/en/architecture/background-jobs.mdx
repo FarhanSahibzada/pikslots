@@ -21,6 +21,7 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | --- | --- | --- |
 | `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
 | `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
+| `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds. |
 | `sync.service.to.users` | A service is created or edited | Makes the service's team members match the submitted list |
 | `sync.service.service.groups` | A service is created or edited | Makes the service's groups match the submitted list |
 | `sync.service.group.services` | A service group is created or edited | Makes the group's services match the submitted list |
@@ -28,7 +29,7 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | `sync.class.group.classes` | A class group is created or edited | Makes the group's classes match the submitted list |
 | `user.assign.to.business` | A user is assigned to a business | Applies the assignment |
 
-Only `booking.team.notification` configures retries. The others get BullMQ's default of one attempt.
+Only `booking.team.notification` and `booking.customer.notification` configure retries. The others get BullMQ's default of one attempt.
 
 ### The sync jobs
 

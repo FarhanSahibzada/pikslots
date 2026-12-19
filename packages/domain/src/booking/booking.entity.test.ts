@@ -1,0 +1,71 @@
+import { describe, it, expect } from 'vitest';
+import { Booking } from './booking.entity';
+
+function buildBooking() {
+  return Booking.create({
+    id: 'booking_1',
+    bookingId: 'BK0000001',
+    bookingDate: '2026-06-16',
+    bookingStartTime: '2026-06-16T15:00:00.000Z',
+    bookingEndTime: '2026-06-16T15:45:00.000Z',
+    businessId: 'biz_1',
+    serviceId: 'service_1',
+    userId: 'user_1',
+    serviceSnapshot: { title: 'Haircut', durationInMins: 45, cost: 2500, colorCode: '#000000' },
+    customerId: 'customer_1',
+    createdBy: 'user_1',
+    label: 'confirmed',
+    notes: null,
+  });
+}
+
+function edit(booking: Booking, changes: Partial<Parameters<Booking['update']>[0]> = {}) {
+  return booking.update({
+    bookingDate: booking.bookingDate,
+    bookingStartTime: booking.bookingStartTime,
+    bookingEndTime: booking.bookingEndTime,
+    serviceId: booking.serviceId,
+    customerId: booking.customerId,
+    userId: booking.userId!,
+    updatedBy: 'user_1',
+    ...changes,
+  });
+}
+
+describe('Booking.hasCustomerFacingChangesFrom', () => {
+  it('is false when nothing the customer sees changed', () => {
+    const booking = buildBooking();
+    expect(edit(booking).hasCustomerFacingChangesFrom(booking)).toBe(false);
+    expect(
+      edit(booking, { label: 'no-show', notes: 'Called ahead' }).hasCustomerFacingChangesFrom(
+        booking,
+      ),
+    ).toBe(false);
+    expect(edit(booking, { customerId: 'customer_2' }).hasCustomerFacingChangesFrom(booking)).toBe(
+      false,
+    );
+  });
+
+  it('ignores how the date and times are written', () => {
+    // as read back from the database: date-only column as a full timestamp
+    const stored = Booking.reconstitute({
+      ...buildBooking().toProps(),
+      bookingDate: '2026-06-16T00:00:00.000Z',
+    });
+    const resent = edit(stored, {
+      bookingDate: '2026-06-16',
+      bookingStartTime: '2026-06-16T15:00:00Z',
+    });
+    expect(resent.hasCustomerFacingChangesFrom(stored)).toBe(false);
+  });
+
+  it.each([
+    ['start time', { bookingStartTime: '2026-06-16T15:15:00.000Z' }],
+    ['end time', { bookingEndTime: '2026-06-16T16:00:00.000Z' }],
+    ['service', { serviceId: 'service_2' }],
+    ['team member', { userId: 'user_2' }],
+  ])('is true when the %s changed', (_, changes) => {
+    const booking = buildBooking();
+    expect(edit(booking, changes).hasCustomerFacingChangesFrom(booking)).toBe(true);
+  });
+});

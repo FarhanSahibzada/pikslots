@@ -25,7 +25,7 @@ import type {
   BusinessNotificationCustomization,
 } from './value-objects';
 import type { BusinessLinks } from './value-objects';
-import type { BookingTeamEvent } from '../notification';
+import type { BookingCustomerEvent, BookingTeamEvent } from '../notification';
 import type { BusinessContactDetails } from './value-objects';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
@@ -358,6 +358,14 @@ export class Business {
     if (event === 'booking_created') return teamNotifications.notifyBookingConfirmation;
     if (event === 'booking_updated') return teamNotifications.notifyBookingChanges;
     return teamNotifications.notifyBookingCancellations;
+  }
+
+  /** Whether the customer is emailed about this event, per Settings → Notifications → Customer notifications. */
+  shouldNotifyCustomer(event: BookingCustomerEvent): boolean {
+    const { customerNotifications } = this.props;
+    if (event === 'booking_created') return customerNotifications.notifyBookingConfirmation;
+    if (event === 'booking_updated') return customerNotifications.notifyBookingChanges;
+    return customerNotifications.notifyBookingCancellations;
   }
 
   // ── Subscription ───────────────────────────────────────────────────────────
