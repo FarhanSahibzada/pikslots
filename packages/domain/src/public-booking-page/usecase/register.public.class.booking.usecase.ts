@@ -7,6 +7,7 @@ import type {
 } from '../../class-session';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../../customer';
 import type { OnlineBookingDisabledError } from '../errors';
+import type { InvalidCustomFieldAnswerError } from '../../business/errors';
 import type { PublicBookingContactInput } from './register.public.booking.usecase';
 
 export interface RegisterPublicClassBookingCommand {
@@ -18,6 +19,7 @@ export interface RegisterPublicClassBookingCommand {
 
 export type RegisterPublicClassBookingError =
   | OnlineBookingDisabledError
+  | InvalidCustomFieldAnswerError
   | ClassSessionNotFoundError
   | ClassSessionFullError
   | AlreadyJoinedClassSessionError

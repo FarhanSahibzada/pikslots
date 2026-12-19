@@ -18,6 +18,7 @@ import type {
   BookingSetup,
   BookingContactFields,
   CustomContactField,
+  CustomContactFieldType,
   BookingCustomization,
   BookingLabelOverrides,
   BusinessHours,

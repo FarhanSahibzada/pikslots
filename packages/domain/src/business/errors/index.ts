@@ -24,3 +24,23 @@ export type BusinessInactiveError = ErrorShape & {
   kind: 'business_inactive';
   status: 'inactive' | 'pending_setup';
 };
+
+/** The custom contact fields sent to booking setup break a rule (empty or duplicate label, unknown type, a select without options). @example { kind: 'invalid_custom_contact_fields', message: 'Custom field "Size" needs at least one option', timestamp, label: 'Size', reason: 'missing_options' } */
+export type InvalidCustomContactFieldsError = ErrorShape & {
+  kind: 'invalid_custom_contact_fields';
+  label: string;
+  reason:
+    | 'empty_label'
+    | 'duplicate_label'
+    | 'unknown_type'
+    | 'missing_options'
+    | 'empty_option'
+    | 'duplicate_option';
+};
+
+/** A customer's answer to a custom contact field on the public booking page is missing or not allowed. @example { kind: 'invalid_custom_field_answer', message: '"Size" must be one of its options', timestamp, label: 'Size', reason: 'not_an_option' } */
+export type InvalidCustomFieldAnswerError = ErrorShape & {
+  kind: 'invalid_custom_field_answer';
+  label: string;
+  reason: 'required' | 'invalid_value' | 'not_an_option';
+};

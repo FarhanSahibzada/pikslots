@@ -6,6 +6,7 @@ import type {
   ClassSessionNotFoundError,
 } from '../errors';
 import type { ClassSession } from '../class.session.entity';
+import type { CustomFieldAnswer } from '../../business/value-objects/booking.vo';
 
 /** Display data for one guest on a session (joined from customers). */
 export interface ClassSessionGuestSummary {
@@ -15,6 +16,8 @@ export interface ClassSessionGuestSummary {
   fullName: FullName;
   email: string | null;
   profileImageUrl: string | null;
+  /** What the guest answered to the custom fields when booking online. Empty for guests added by staff. */
+  customFieldAnswers: CustomFieldAnswer[];
 }
 
 export interface ClassSessionRepository {
@@ -44,11 +47,13 @@ export interface ClassSessionRepository {
    * Adds one guest to a session if a seat is free. The seat check and the
    * insert run in one transaction with the session row locked, so two people
    * can never take the last seat. Returns the guest's new booking reference.
+   * The custom field answers are saved on the guest's seat.
    */
   addGuestIfSeatAvailable(
     sessionId: string,
     customerId: string,
     addedBy: string,
+    customFieldAnswers?: CustomFieldAnswer[],
   ): Promise<
     Result<
       { bookingRef: string },
