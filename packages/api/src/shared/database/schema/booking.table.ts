@@ -1,6 +1,6 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
 import type { AuditFields } from './audit.table';
-import type { ServiceSnapshot } from '@pikslots/domain';
+import type { CustomFieldAnswer, ServiceSnapshot } from '@pikslots/domain';
 
 export interface BookingTable extends AuditFields {
   id: string; // uuid primary key
@@ -15,6 +15,12 @@ export interface BookingTable extends AuditFields {
   service_snapshot: ServiceSnapshot; // jsonb — frozen copy at booking time
   label: string | null; // booking label (e.g. Confirmed, Pending)
   notes: string | null; // optional notes for the booking
+  // jsonb, defaults to [] — the customer's answers to the custom fields, with a copy of each field
+  custom_field_answers: ColumnType<
+    CustomFieldAnswer[],
+    string | undefined,
+    string
+  >;
 }
 
 export type BookingTableSelect = Selectable<BookingTable>;

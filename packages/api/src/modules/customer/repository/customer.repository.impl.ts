@@ -6,11 +6,12 @@ import {
   CustomerAlreadyExistsError,
   CustomerNotFoundError,
   CustomerRepository,
+  LatestBookingAnswers,
   InfrastructureError,
   Result,
   FullName,
 } from '@pikslots/domain';
-import { Kysely } from 'kysely';
+import { Kysely, sql } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import { CustomerPersistenceMapper } from '../mappers/customer.database.mapper';
@@ -336,6 +337,78 @@ export class CustomerRepositoryImpl implements CustomerRepository {
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to find customer by email',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  async findLatestBookingAnswers(
+    customerId: string,
+  ): Promise<Result<LatestBookingAnswers | null, InfrastructureError>> {
+    try {
+      // The newest appointment with answers and the newest class seat with
+      // answers; whichever was booked last wins.
+      const [appointment, seat] = await Promise.all([
+        this.db
+          .selectFrom('bookings')
+          .select([
+            'booking_id as bookingRef',
+            sql<string>`service_snapshot->>'title'`.as('title'),
+            'booking_start_time as startTime',
+            'custom_field_answers as answers',
+            'created_at as bookedAt',
+          ])
+          .where('customer_id', '=', customerId)
+          .where('is_deleted', '=', false)
+          .where(sql<number>`jsonb_array_length(custom_field_answers)`, '>', 0)
+          .orderBy('created_at', 'desc')
+          .limit(1)
+          .executeTakeFirst(),
+        this.db
+          .selectFrom('class_session_guests')
+          .innerJoin(
+            'class_sessions',
+            'class_sessions.id',
+            'class_session_guests.class_session_id',
+          )
+          .select([
+            'class_session_guests.booking_ref as bookingRef',
+            'class_sessions.title as title',
+            'class_sessions.start_time as startTime',
+            'class_session_guests.custom_field_answers as answers',
+            'class_session_guests.created_at as bookedAt',
+          ])
+          .where('class_session_guests.customer_id', '=', customerId)
+          .where('class_sessions.is_deleted', '=', false)
+          .where(
+            sql<number>`jsonb_array_length(class_session_guests.custom_field_answers)`,
+            '>',
+            0,
+          )
+          .orderBy('class_session_guests.created_at', 'desc')
+          .limit(1)
+          .executeTakeFirst(),
+      ]);
+
+      const latest =
+        appointment && seat
+          ? appointment.bookedAt >= seat.bookedAt
+            ? appointment
+            : seat
+          : (appointment ?? seat);
+      if (!latest) return ok(null);
+
+      return ok({
+        bookingRef: latest.bookingRef,
+        title: latest.title,
+        startTime: latest.startTime.toISOString(),
+        answers: latest.answers,
+      });
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to find the latest booking answers',
         timestamp: new Date(),
         cause,
       });

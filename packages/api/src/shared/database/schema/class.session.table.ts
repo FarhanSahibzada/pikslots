@@ -1,4 +1,5 @@
-import { Selectable, Insertable, Updateable } from 'kysely';
+import { Selectable, Insertable, Updateable, ColumnType } from 'kysely';
+import type { CustomFieldAnswer } from '@pikslots/domain';
 import type { AuditFields } from './audit.table';
 
 export interface ClassSessionTable extends AuditFields {
@@ -28,6 +29,12 @@ export interface ClassSessionGuestTable {
   customer_id: string; // fk → customers.id
   business_id: string; // fk → businesses.id
   booking_ref: string; // the guest's own booking reference, unique per business
+  // jsonb, defaults to [] — the guest's answers to the custom fields, with a copy of each field
+  custom_field_answers: ColumnType<
+    CustomFieldAnswer[],
+    string | undefined,
+    string
+  >;
   created_at: Date;
   created_by: string;
 }

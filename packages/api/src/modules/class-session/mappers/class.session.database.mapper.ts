@@ -1,4 +1,5 @@
 import { Booking, ClassSession } from '@pikslots/domain';
+import type { CustomFieldAnswer } from '@pikslots/domain';
 import { randomUUID } from 'crypto';
 import {
   domainAuditToPersistence,
@@ -73,19 +74,25 @@ export class ClassSessionPersistenceMapper {
     );
   }
 
-  /** One guest row with a fresh booking reference of its own. */
+  /**
+   * One guest row with a fresh booking reference of its own. Guests added by
+   * staff have no custom field answers.
+   */
   public static guestRow(
     sessionId: string,
     businessId: string,
     customerId: string,
     addedBy: string,
     addedAt: Date = new Date(),
+    customFieldAnswers: CustomFieldAnswer[] = [],
   ): ClassSessionGuestTableInsert {
     return {
       class_session_id: sessionId,
       customer_id: customerId,
       business_id: businessId,
       booking_ref: Booking.createUniqueBookingId(randomUUID()),
+      // A string, because `pg` would write a plain array as a Postgres array, not JSON.
+      custom_field_answers: JSON.stringify(customFieldAnswers),
       created_at: addedAt,
       created_by: addedBy,
     };

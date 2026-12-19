@@ -7,6 +7,7 @@ import {
   ICustomerRepository,
   IPublicBookingPageRepository,
   ok,
+  type InvalidCustomFieldAnswerError,
   type PublicClass,
   type RegisterPublicClassBookingCommand,
 } from '@pikslots/domain';
@@ -20,6 +21,7 @@ import type {
 } from 'src/shared/queue/jobs';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
+import { withCustomContactFields } from '../../business/repository/business.test.helpers';
 import { ClassSessionRepositoryTestImpl } from '../../class-session/repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
@@ -178,6 +180,75 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
 
     const stored = await classSessionRepository.findById('session-open');
     expect(stored.ok && stored.value?.guestCustomerIds).toEqual([customer!.id]);
+  });
+
+  describe('custom field answers', () => {
+    beforeEach(() => {
+      const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+      BUSINESS_TEST_DATA[index] = withCustomContactFields(
+        BUSINESS_TEST_DATA[index],
+        [
+          { label: 'Waiver', enabled: true, required: true, type: 'switch' },
+          {
+            label: 'Level',
+            enabled: true,
+            required: false,
+            type: 'select',
+            options: ['Beginner', 'Advanced'],
+          },
+        ],
+      );
+    });
+
+    it("stores the checked answers on the guest's seat, not on the customer", async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Nadia',
+            lastName: 'Ali',
+            email: 'nadia.ali@example.com',
+            customFields: { Waiver: 'true', Level: 'Beginner', Other: 'x' },
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      const customer = CUSTOMER_TEST_DATA.find(
+        (c) => c.email === 'nadia.ali@example.com',
+      );
+      expect(customer?.additionalFields).toBeNull();
+
+      const guests =
+        await classSessionRepository.findGuestSummaries('session-open');
+      const guest =
+        guests.ok && guests.value.find((g) => g.customerId === customer?.id);
+      expect(guest && guest.customFieldAnswers).toEqual([
+        { label: 'Waiver', type: 'switch', value: 'true' },
+        { label: 'Level', type: 'select', value: 'Beginner' },
+      ]);
+    });
+
+    it('rejects an unchecked required switch without taking a seat', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          contact: {
+            firstName: 'Nadia',
+            lastName: 'Ali',
+            email: 'nadia.ali@example.com',
+            customFields: { Waiver: 'false' },
+          },
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as InvalidCustomFieldAnswerError;
+        expect(error.kind).toBe('invalid_custom_field_answer');
+        expect(error.label).toBe('Waiver');
+      }
+      const stored = await classSessionRepository.findById('session-open');
+      expect(stored.ok && stored.value?.guestCustomerIds).toEqual([]);
+    });
   });
 
   it('reuses an existing customer with the same email', async () => {

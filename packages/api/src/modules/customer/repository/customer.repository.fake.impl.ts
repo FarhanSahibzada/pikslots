@@ -3,6 +3,7 @@ import {
   CustomerAlreadyExistsError,
   CustomerNotFoundError,
   CustomerRepository,
+  LatestBookingAnswers,
   err,
   FullName,
   InfrastructureError,
@@ -10,6 +11,12 @@ import {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from './customer.test.data';
+import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
+import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
+import {
+  CLASS_SESSION_GUEST_ANSWERS,
+  CLASS_SESSION_GUEST_REFS,
+} from '../../class-session/repository/class.session.repository.fake.impl';
 
 export class CustomerRepositoryTestImpl implements CustomerRepository {
   async findCustomerListByBusiness(businessId: string): Promise<
@@ -237,5 +244,46 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
       ) ?? null;
 
     return ok(customer);
+  }
+
+  async findLatestBookingAnswers(
+    customerId: string,
+  ): Promise<Result<LatestBookingAnswers | null, InfrastructureError>> {
+    await Promise.resolve();
+    type Candidate = LatestBookingAnswers & { bookedAt: Date };
+    const candidates: Candidate[] = [];
+
+    for (const booking of BOOKING_TEST_DATA) {
+      if (booking.customerId !== customerId || booking.isDeleted) continue;
+      if (booking.customFieldAnswers.length === 0) continue;
+      candidates.push({
+        bookingRef: booking.bookingId,
+        title: booking.serviceSnapshot.title,
+        startTime: booking.bookingStartTime,
+        answers: [...booking.customFieldAnswers],
+        bookedAt: booking.createdAt,
+      });
+    }
+
+    // The fake has no seat timestamps, so a seat counts as booked when its session last changed.
+    for (const session of CLASS_SESSION_TEST_DATA) {
+      if (session.isDeleted) continue;
+      const key = `${session.id}:${customerId}`;
+      const answers = CLASS_SESSION_GUEST_ANSWERS.get(key);
+      if (!answers?.length) continue;
+      candidates.push({
+        bookingRef: CLASS_SESSION_GUEST_REFS.get(key) ?? session.id,
+        title: session.title,
+        startTime: session.startTime,
+        answers: [...answers],
+        bookedAt: session.updatedAt,
+      });
+    }
+
+    if (candidates.length === 0) return ok(null);
+    const { bookedAt: _bookedAt, ...latest } = candidates.reduce((a, b) =>
+      b.bookedAt > a.bookedAt ? b : a,
+    );
+    return ok(latest);
   }
 }

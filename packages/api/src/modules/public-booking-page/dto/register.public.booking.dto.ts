@@ -47,8 +47,9 @@ export class PublicBookingContactDto {
   address?: string | null;
 
   @ApiProperty({
-    example: { 'Preferred stylist': 'Any' },
-    description: 'Enabled custom contact fields keyed by label',
+    example: { 'Preferred stylist': 'Any', 'I agree to the terms': 'true' },
+    description:
+      'Answers to enabled custom contact fields, keyed by label. Checkbox and switch answers are "true" or "false"; a select answer must be one of its options.',
     required: false,
   })
   @IsOptional()

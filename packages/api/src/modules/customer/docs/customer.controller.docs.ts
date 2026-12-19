@@ -350,3 +350,46 @@ export const ExportCustomersByBusinessDocs = () =>
       type: PikslotsBaseErrorResponse,
     }),
   );
+
+export const FindLatestBookingAnswersDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: "Get the custom field answers from a customer's latest booking",
+      description:
+        'The answers of the most recently made appointment or class seat that has any. `data` is null when the customer has none.',
+    }),
+    ApiParam({
+      name: 'customerId',
+      description: 'Customer ID',
+      example: 'cus_01j...',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'The latest answers, or null',
+      schema: {
+        example: {
+          data: {
+            bookingRef: 'BK3KX9M2P',
+            title: 'Haircut',
+            startTime: '2026-12-21T09:00:00.000Z',
+            answers: [
+              { label: 'Hair type', type: 'select', value: 'Wavy' },
+              { label: 'SMS reminders', type: 'switch', value: 'true' },
+            ],
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Customer not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller is not authorized to view this customer',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );

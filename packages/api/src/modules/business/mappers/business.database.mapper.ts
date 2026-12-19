@@ -1,4 +1,4 @@
-import { Business } from '@pikslots/domain';
+import { Business, normalizeContactFields } from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
@@ -29,7 +29,7 @@ export class BusinessPersistenceMapper {
       contactDetails: row.contact_details,
       bookingPolicies: row.booking_policies,
       bookingSetup: row.booking_setup,
-      bookingContactFields: row.booking_contact_fields,
+      bookingContactFields: normalizeContactFields(row.booking_contact_fields),
       bookingCustomization: row.booking_customization,
       bookingLabelOverrides: row.booking_label_overrides,
       teamNotifications: row.team_notifications,

@@ -92,6 +92,11 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .addColumn('business_id', 'uuid', (col) =>
       col.notNull().references('businesses.id').onDelete('cascade'),
     )
+    // The guest's answers to the business's custom fields from the public
+    // booking page, as [{ label, type, value }]. Empty for guests added by staff.
+    .addColumn('custom_field_answers', 'jsonb', (col) =>
+      col.notNull().defaultTo(sql`'[]'::jsonb`),
+    )
     .addColumn('created_at', 'timestamptz', (col) =>
       col.notNull().defaultTo(sql`now()`),
     )

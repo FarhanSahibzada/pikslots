@@ -145,6 +145,7 @@ export class BookingController {
         customerId: b.customerId,
         label: b.label,
         notes: b.notes,
+        customFieldAnswers: [...b.customFieldAnswers],
       })),
       HttpStatus.OK,
     );
@@ -188,6 +189,7 @@ export class BookingController {
         customerId: b.customerId,
         label: b.label,
         notes: b.notes,
+        customFieldAnswers: [...b.customFieldAnswers],
       })),
       HttpStatus.OK,
     );
@@ -230,6 +232,7 @@ export class BookingController {
         userId: b.userId,
         label: b.label,
         notes: b.notes,
+        customFieldAnswers: [...b.customFieldAnswers],
         createdAt: b.createdAt.toISOString(),
         createdBy: b.createdBy,
         updatedAt: b.updatedAt.toISOString(),

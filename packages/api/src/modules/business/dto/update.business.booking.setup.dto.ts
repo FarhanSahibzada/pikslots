@@ -1,6 +1,26 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { UpdateBusinessBookingSetupInput } from '@pikslots/shared';
-import { IsArray, IsBoolean, IsString, ValidateNested } from 'class-validator';
+import type {
+  CustomContactFieldType,
+  UpdateBusinessBookingSetupInput,
+} from '@pikslots/shared';
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsString,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+
+const CUSTOM_CONTACT_FIELD_TYPES: CustomContactFieldType[] = [
+  'text',
+  'textarea',
+  'checkbox',
+  'switch',
+  'select',
+];
 
 export class CustomFieldDto {
   @ApiProperty({
@@ -20,6 +40,27 @@ export class CustomFieldDto {
   })
   @IsBoolean()
   required: boolean;
+
+  @ApiProperty({
+    enum: CUSTOM_CONTACT_FIELD_TYPES,
+    example: 'select',
+    description: 'The component the customer sees on the public booking page',
+  })
+  @IsIn(CUSTOM_CONTACT_FIELD_TYPES)
+  type: CustomContactFieldType;
+
+  @ApiProperty({
+    type: [String],
+    required: false,
+    example: ['Small', 'Medium', 'Large'],
+    description:
+      'The choices of a select field, in display order. Ignored for other types.',
+  })
+  @ValidateIf((field: CustomFieldDto) => field.type === 'select')
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  options?: string[];
 }
 
 export class UpdateBusinessBookingSetupDto implements UpdateBusinessBookingSetupInput {
@@ -48,8 +89,9 @@ export class UpdateBusinessBookingSetupDto implements UpdateBusinessBookingSetup
   @ApiProperty() @IsBoolean() phoneRequired: boolean;
   @ApiProperty() @IsBoolean() addressEnabled: boolean;
   @ApiProperty() @IsBoolean() addressRequired: boolean;
-  @ApiProperty()
+  @ApiProperty({ type: [CustomFieldDto] })
   @IsArray()
   @ValidateNested({ each: true })
+  @Type(() => CustomFieldDto)
   customFields: CustomFieldDto[];
 }

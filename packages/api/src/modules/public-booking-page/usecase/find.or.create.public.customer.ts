@@ -69,7 +69,8 @@ export async function findOrCreatePublicCustomer(
     zipCode: null,
     notes: null,
     customerSocialLinks: { ...EMPTY_SOCIAL_LINKS },
-    additionalFields: contact.customFields ?? null,
+    // Custom field answers are saved on the booking, not the customer.
+    additionalFields: null,
     profileImageUrl: null,
     businessId,
     createdBy: id,
