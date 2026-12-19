@@ -25,13 +25,19 @@ One request fetches everything needed to render the page:
     groups: [{ id, name, services: Service[] }],
     services: Service[]                       // not in any group
   },
+  classes: {
+    groups: [{ id, name, classes: PublicClass[] }],
+    classes: PublicClass[]                    // not in any group
+  },
   teamMembers: [{ id, username, name, avatarUrl, role, serviceIds }]
 }
 ```
 
 Services hidden from the booking page are left out, groups with nothing visible are dropped, and image keys arrive as ready-to-use URLs. `serviceIds` says which services each team member performs.
 
-The page shows tabs for services, team, gallery and reviews according to the business's `bookingSetup` switches, plus a sidebar with hours, contact details and links.
+A class is listed only when it is visible, not deleted, and has at least one session that can still be booked: one that starts after the lead time and before the end of the scheduling window (`bookingPolicies.leadTime` and `scheduleWindow`, in the business's time zone). A class with no upcoming sessions would only lead to an empty screen, so it stays off the page until a session is scheduled. `classes` is empty when `bookingSetup.classesSectionVisible` is off.
+
+The page shows tabs for services, classes, team, gallery and reviews according to the business's `bookingSetup` switches and what there is to show, plus a sidebar with hours, contact details and links.
 
 ## The booking flow
 
@@ -58,6 +64,60 @@ The page shows tabs for services, team, gallery and reviews according to the bus
 ### Team member links
 
 `<slug>.<root>/<username>` opens the flow already scoped to one team member, which is the link staff share with their own clients. The URL is the source of truth: the page looks the username up in `teamMembers` and shows a not-found state if there is no match.
+
+## Booking a class
+
+A class is booked by picking one of its sessions, not a time slot. The flow lives in `class-booking-flow/` and is separate from the service flow, though both use the same contact details step.
+
+<Diagram title="Steps of a class booking" caption="Every class booking goes through /class/<classId>, so the link the dashboard copies and a click on the booking page land in the same place.">
+  <Flow columns="3">
+    <FlowStep title="Pick a session" meta="session" tone="brand">Upcoming sessions grouped by day, with seats left. A full session can't be picked.</FlowStep>
+    <FlowStep title="Enter contact details" meta="contact" tone="amber">The same step and fields as a service booking.</FlowStep>
+    <FlowStep title="Confirmation" meta="confirmation" tone="green">The guest's own booking reference.</FlowStep>
+  </Flow>
+</Diagram>
+
+Clicking a class navigates to `<slug>.<root>/class/<classId>` (`routes/class/[classId]`), and the page opens the flow for that class. Closing it goes back to `/`. The sessions come from:
+
+<Endpoint method="GET" path="/public-booking-page/:businessSlug/classes/:classId">Public</Endpoint>
+
+```ts title="Response data"
+{
+  class: PublicClass,
+  sessions: [{
+    id, startTime, endTime,                   // ISO 8601, UTC
+    cost, durationInMins, seats, seatsLeft,
+    provider: { id, firstName, lastName, avatarUrl }
+  }]
+}
+```
+
+Only sessions inside the booking window are returned, oldest first. The guest list is never exposed, only `seatsLeft`. This endpoint also answers for a class that is hidden from the booking page, so a business can share a private class by its link. A deleted class, or another business's class, is a 404.
+
+### Submitting a class booking
+
+<Endpoint method="POST" path="/public-booking/class-sessions/register">Public</Endpoint>
+
+```json
+{
+  "businessId": "0197a3c2-…",
+  "classSessionId": "0197a3d4-…",
+  "contact": { "firstName": "Sara", "lastName": "Khan", "email": "sara@example.com" },
+  "termsAccepted": true
+}
+```
+
+The API finds or creates the customer the same way as for a service booking, then adds them to the session in one transaction that locks the session row, so two guests can't take the last seat. Each guest gets their own booking reference, stored on their `class_session_guests` row and shown to the team on the session. A confirmation email goes to the guest, and the team is notified as for any new booking.
+
+```json
+{ "data": { "message": "success", "bookingRef": "BK3KX9M2P", "sessionRef": "CS7Q2M4XA" }, "statusCode": 201, "timestamp": "…" }
+```
+
+| Status | `kind` | Meaning |
+| --- | --- | --- |
+| 404 | `class_session_not_found` | No such session for this business, its class was deleted, or it is outside the booking window |
+| 409 | `class_session_full` | Every seat is taken. The flow says so, returns to the session list and refetches the seat counts. |
+| 409 | `already_joined_class_session` | This customer is already on the session |
 
 ## Date and time
 
@@ -141,4 +201,6 @@ Not every stored setting is acted on yet. [Known limitations](/docs/reference/kn
 
 ## Trying it locally
 
-With the seed data loaded, open [http://afaqs-demo-business.localhost:5173](http://afaqs-demo-business.localhost:5173). Share links for a business and its members are generated by `bookingPageUrl(slug)` and `teamMemberBookingPageUrl(slug, username)` in `utils/tenant-host.ts`, and appear in the dashboard under Services and in each member's profile.
+With the seed data loaded, open [http://afaqs-demo-business.localhost:5173](http://afaqs-demo-business.localhost:5173). Share links for a business and its members are generated by `bookingPageUrl(slug)` and `teamMemberBookingPageUrl(slug, username)` in `utils/tenant-host.ts`, and appear in the dashboard under Services and in each member's profile. A class's link is the business's link followed by `/class/<classId>`, copied from the class's menu under Services.
+
+To see a class on the page, schedule at least one session for it from the Bookings calendar (the **Classes** tab of **New appointment**) inside the business's scheduling window.

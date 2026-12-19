@@ -40,6 +40,7 @@ Routes are SvelteKit's file-based routes under `src/routes`. Pages are thin: eac
 | Route | Renders |
 | --- | --- |
 | `/` and `/[username]` | Depends on the hostname; see below |
+| `/class/[classId]` | On a business's host, its booking page opened on that class |
 | `/login` | Sign-in |
 | `/forgot-password` | The three-step password reset |
 | `/user-invite?jid=<token>` | Accepting an invitation |
@@ -105,7 +106,7 @@ The root route is the only place that looks at the hostname. It makes one build 
 
 | Host | Shows |
 | --- | --- |
-| `<slug>.<root>` | That business's booking page; with `/<username>`, one team member's |
+| `<slug>.<root>` | That business's booking page; with `/<username>`, one team member's; with `/class/<classId>`, one class's sessions |
 | `app.<root>` | Redirects to `/home` |
 | `<root>` | The login screen |
 

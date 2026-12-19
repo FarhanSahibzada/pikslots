@@ -17,7 +17,10 @@
 		PublicSlot,
 		PublicTeamMember
 	} from '../types';
-	import FlowerFilled from '@tabler/icons-svelte/icons/flower-filled';
+	import BookingSummaryCard from './booking-summary-card.svelte';
+	import type { PublicBookingContact } from '@pikslots/shared';
+	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+	import { registerPublicBookingMutationOptions } from '../../api/public-booking-page/register.public.booking.mutation';
 
 	let {
 		flow,
@@ -34,6 +37,9 @@
 		teamMembers: PublicTeamMember[];
 		onClose: () => void;
 	} = $props();
+
+	const queryClient = useQueryClient();
+	const registerMutation = createMutation(() => registerPublicBookingMutationOptions());
 
 	const teamStep = $derived(resolveTeamStep(business, teamMembers, flow.selectedService));
 
@@ -116,6 +122,26 @@
 		flow.selectedDate = date;
 		flow.selectedSlot = slot;
 		flow.goTo('contact');
+	}
+
+	async function submitBooking(
+		contact: PublicBookingContact,
+		termsAccepted?: boolean
+	): Promise<string> {
+		const service = flow.selectedService!;
+		const slot = flow.selectedSlot!;
+		const result = await registerMutation.mutateAsync({
+			businessId: business.id,
+			serviceId: service.id,
+			userId: flow.selectedTeamMember!.id,
+			bookingDate: flow.selectedDate!,
+			bookingStartTime: slot.startTime,
+			bookingEndTime: slot.endTime,
+			contact,
+			termsAccepted
+		});
+		await queryClient.invalidateQueries({ queryKey: ['booking-page-details'] });
+		return result.bookingId;
 	}
 
 	function handleContactSubmit(bookingReference: string) {
@@ -207,6 +233,9 @@
 			onSelect={handleDatetimeSelected}
 		/>
 	{:else if flow.step === 'contact' && flow.selectedService && flow.selectedSlot && flow.selectedDate && flow.selectedTeamMember}
+		{@const service = flow.selectedService}
+		{@const selectedSlot = flow.selectedSlot}
+		{@const teamMember = flow.selectedTeamMember}
 		<ContactDetailsStep
 			contact={flow.contact}
 			{business}
@@ -214,11 +243,12 @@
 			onSubmit={handleContactSubmit}
 			brandColor={business.brandApperanceDetails.brandColor}
 			buttonShape={business.brandApperanceDetails.brandButtonShape}
-			service={flow.selectedService}
-			slot={flow.selectedSlot}
-			bookingDate={flow.selectedDate}
-			teamMember={flow.selectedTeamMember}
-		/>
+			submit={submitBooking}
+		>
+			{#snippet summary()}
+				<BookingSummaryCard {business} {service} timeSlot={selectedSlot} {teamMember} />
+			{/snippet}
+		</ContactDetailsStep>
 	{:else if flow.step === 'confirmation' && flow.selectedService && flow.selectedSlot && flow.bookingReference}
 		<ConfirmationStep
 			service={flow.selectedService}

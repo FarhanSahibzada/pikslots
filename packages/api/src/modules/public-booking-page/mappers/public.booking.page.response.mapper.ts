@@ -1,4 +1,8 @@
-import type { PublicBookingPage, Services } from '@pikslots/domain';
+import type {
+  PublicBookingPage,
+  PublicClass,
+  Services,
+} from '@pikslots/domain';
 import type { PikslotS3Service } from 'src/shared/s3/s3.service';
 
 export class PublicBookingPageResponseMapper {
@@ -57,6 +61,19 @@ export class PublicBookingPageResponseMapper {
       })),
     );
 
+    const c = publicBookingPageData.classes;
+    const signClass = (cls: PublicClass) =>
+      PublicBookingPageResponseMapper.signClassImages(s3Service, cls);
+    const classes = {
+      groups: await Promise.all(
+        c.groups.map(async (group) => ({
+          ...group,
+          classes: await Promise.all(group.classes.map(signClass)),
+        })),
+      ),
+      classes: await Promise.all(c.classes.map(signClass)),
+    };
+
     const teamMembersWithSignedAvatars = await Promise.all(
       t.map(async (member) => ({
         ...member,
@@ -77,7 +94,25 @@ export class PublicBookingPageResponseMapper {
         groups: groupsWithSignedAvatars,
         services: servicesWithSignedAvatars,
       },
+      classes,
       teamMembers: teamMembersWithSignedAvatars,
     };
+  }
+
+  /** Stored S3 keys are signed; full URLs and empty entries are left as they are. */
+  static async signClassImages(
+    s3Service: PikslotS3Service,
+    cls: PublicClass,
+  ): Promise<PublicClass> {
+    const images = await Promise.all(
+      cls.images
+        .filter((image) => image !== '')
+        .map(async (image) =>
+          /^https?:\/\//.test(image)
+            ? image
+            : s3Service.getPresignedDownloadUrl(image),
+        ),
+    );
+    return { ...cls, images };
   }
 }

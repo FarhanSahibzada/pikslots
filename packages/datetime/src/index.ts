@@ -137,3 +137,31 @@ export function createDatesWithinShedulingWindow(
   }
   return dates;
 }
+
+/**
+ * The span in which a customer may book on the public booking page.
+ *
+ * - `start` is now plus the lead time (bookings need at least that much notice).
+ * - `end` follows `createDatesWithinShedulingWindow`: start of today in
+ *   `timezone` plus the scheduling window, so both use the same last day.
+ *
+ * @param timezone  - IANA timezone, e.g. 'America/New_York'
+ * @param leadTime  - minimum notice, e.g. { unit: 'hours', value: 2 }
+ * @param window    - how far out the business accepts bookings
+ * @param fromIso   - optional UTC ISO 8601 instant used as "now"
+ * @returns UTC ISO 8601 strings; `start` may be after `end` when nothing is bookable
+ */
+export function bookingWindowRange(
+  timezone: string,
+  leadTime: SchedulingWindowInput,
+  window: SchedulingWindowInput,
+  fromIso?: string,
+): { start: string; end: string } {
+  const now = fromIso ? DateTime.fromISO(fromIso, { zone: 'utc' }) : DateTime.utc();
+  const start = now.plus({ [leadTime.unit]: leadTime.value });
+  const end = now
+    .setZone(timezone)
+    .startOf('day')
+    .plus({ [window.unit]: window.value });
+  return { start: start.toUTC().toISO()!, end: end.toUTC().toISO()! };
+}

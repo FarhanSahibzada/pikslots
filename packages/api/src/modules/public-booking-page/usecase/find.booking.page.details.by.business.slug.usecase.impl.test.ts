@@ -6,6 +6,7 @@ import {
   ok,
   err,
   PublicBookingPageDetailsNotFound,
+  PublicClass,
   Services,
   TeamMemberDetails,
 } from '@pikslots/domain';
@@ -22,9 +23,36 @@ function buildBusiness(
     slug: 'glow-hair-studio',
     about: 'A full-service hair and beauty studio.',
     onlineBookingEnabled: true,
+    bookingSetup: { classesSectionVisible: false },
+    bookingPolicies: {
+      leadTime: { unit: 'hours', value: 1 },
+      scheduleWindow: { unit: 'days', value: 30 },
+    },
+    locationDetails: { timeZone: 'UTC' },
     ...overrides,
   } as BusinessDetails;
 }
+
+function buildClass(overrides: Partial<PublicClass> = {}): PublicClass {
+  return {
+    id: 'class-yoga-1',
+    title: 'Morning Yoga',
+    description: 'Gentle flow.',
+    images: [],
+    durationInMins: 60,
+    seats: 10,
+    cost: 2500,
+    colorCode: '#0d9488',
+    isHiddenFromBookingPage: false,
+    ...overrides,
+  };
+}
+
+const classesOn = (): Partial<BusinessDetails> => ({
+  bookingSetup: {
+    classesSectionVisible: true,
+  } as BusinessDetails['bookingSetup'],
+});
 
 function buildService(overrides: Partial<Services> = {}): Services {
   return {
@@ -64,6 +92,9 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
     findAllServiceGroupAssingmentByBusinessId: jest.Mock;
     findAllTeamMembersByBusinessId: jest.Mock;
     findAllServiceUserAssignmentByBusinessId: jest.Mock;
+    findBookableClassesByBusinessId: jest.Mock;
+    findAllClassGroupDetailsByBusinessId: jest.Mock;
+    findAllClassGroupAssignmentByBusinessId: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -82,6 +113,11 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
         .mockResolvedValue(ok([])),
       findAllTeamMembersByBusinessId: jest.fn().mockResolvedValue(ok([])),
       findAllServiceUserAssignmentByBusinessId: jest
+        .fn()
+        .mockResolvedValue(ok([])),
+      findBookableClassesByBusinessId: jest.fn().mockResolvedValue(ok([])),
+      findAllClassGroupDetailsByBusinessId: jest.fn().mockResolvedValue(ok([])),
+      findAllClassGroupAssignmentByBusinessId: jest
         .fn()
         .mockResolvedValue(ok([])),
     };
@@ -112,6 +148,7 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
       expect(result.value).toEqual({
         business,
         services: { groups: [], services: [] },
+        classes: { groups: [], classes: [] },
         teamMembers: [],
       });
       expect(
@@ -640,6 +677,125 @@ describe('FindBookingPageDetailsByBusinessSlugUseCaseImpl', () => {
           'service-haircut-1',
         ]);
       }
+    });
+  });
+
+  // ── Classes ──────────────────────────────────────────────────────────────
+
+  describe('classes', () => {
+    it('returns no classes and skips the lookup when the classes section is off', async () => {
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.classes).toEqual({ groups: [], classes: [] });
+      expect(repository.findBookableClassesByBusinessId).not.toHaveBeenCalled();
+    });
+
+    it('looks up classes with a session between now + lead time and the end of the scheduling window', async () => {
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValue(
+        ok(buildBusiness(classesOn())),
+      );
+      const before = Date.now();
+
+      await useCase.execute('glow-hair-studio');
+
+      const [businessId, startIso, endIso] = repository
+        .findBookableClassesByBusinessId.mock.calls[0] as [
+        string,
+        string,
+        string,
+      ];
+      expect(businessId).toBe('business-1');
+      const start = new Date(startIso).getTime();
+      expect(start).toBeGreaterThanOrEqual(before + 60 * 60 * 1000);
+      expect(start).toBeLessThan(Date.now() + 60 * 60 * 1000 + 1000);
+      expect(new Date(endIso).getTime()).toBeGreaterThan(
+        before + 29 * 24 * 60 * 60 * 1000,
+      );
+    });
+
+    it('lists bookable classes ungrouped when there are no class groups', async () => {
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValue(
+        ok(buildBusiness(classesOn())),
+      );
+      const yoga = buildClass();
+      repository.findBookableClassesByBusinessId.mockResolvedValue(ok([yoga]));
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.classes).toEqual({ groups: [], classes: [yoga] });
+    });
+
+    it('puts a class into its group and keeps the rest ungrouped', async () => {
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValue(
+        ok(buildBusiness(classesOn())),
+      );
+      const yoga = buildClass();
+      const pilates = buildClass({ id: 'class-pilates-1', title: 'Pilates' });
+      repository.findBookableClassesByBusinessId.mockResolvedValue(
+        ok([yoga, pilates]),
+      );
+      repository.findAllClassGroupDetailsByBusinessId.mockResolvedValue(
+        ok([
+          { id: 'group-fitness', name: 'Fitness' },
+          { id: 'group-empty', name: 'Empty' },
+        ]),
+      );
+      repository.findAllClassGroupAssignmentByBusinessId.mockResolvedValue(
+        ok([
+          { classId: 'class-pilates-1', classGroupId: 'group-fitness' },
+          // assignment to a class that has no upcoming session
+          { classId: 'class-dance-1', classGroupId: 'group-empty' },
+        ]),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.classes).toEqual({
+        groups: [{ id: 'group-fitness', name: 'Fitness', classes: [pilates] }],
+        classes: [yoga],
+      });
+    });
+
+    it('keeps a class listed when its only group was deleted', async () => {
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValue(
+        ok(buildBusiness(classesOn())),
+      );
+      const yoga = buildClass();
+      repository.findBookableClassesByBusinessId.mockResolvedValue(ok([yoga]));
+      repository.findAllClassGroupAssignmentByBusinessId.mockResolvedValue(
+        ok([{ classId: 'class-yoga-1', classGroupId: 'group-deleted' }]),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.classes).toEqual({ groups: [], classes: [yoga] });
+    });
+
+    it('propagates an InfrastructureError from the class lookup', async () => {
+      repository.findBusinessDetailsByBusinessSlug.mockResolvedValue(
+        ok(buildBusiness(classesOn())),
+      );
+      const failure: InfrastructureError = {
+        kind: 'infrastructure',
+        message: 'db down',
+        timestamp: new Date(),
+        cause: null,
+      };
+      repository.findBookableClassesByBusinessId.mockResolvedValue(
+        err(failure),
+      );
+
+      const result = await useCase.execute('glow-hair-studio');
+
+      expect(result).toEqual(err(failure));
     });
   });
 });

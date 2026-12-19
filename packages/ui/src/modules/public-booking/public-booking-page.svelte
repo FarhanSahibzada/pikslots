@@ -8,8 +8,10 @@
 	import GalleryLightbox from './sections/gallery-lightbox.svelte';
 	import ReviewsSection from './sections/reviews-section.svelte';
 	import BookingFlow from './booking-flow/booking-flow.svelte';
+	import ClassBookingFlow from './class-booking-flow/class-booking-flow.svelte';
+	import ClassesSection from './sections/classes-section.svelte';
 	import { createBookingFlowState } from './booking-flow/booking-flow-state.svelte';
-	import type { PublicService, PublicServiceGroup, PublicTeamMember } from './types';
+	import type { PublicClass, PublicService, PublicServiceGroup, PublicTeamMember } from './types';
 	import { createQuery } from '@tanstack/svelte-query';
 	import { getBookingPageDetailsQueryOptions } from '../api/public-booking-page/get.booking.page.details.by.business.query';
 	import UngroupedServicesSection from './sections/ungrouped-service-section.svelte';
@@ -31,7 +33,16 @@
 	import { m } from '$lib/paraglide/messages';
 	import { periodLabel, resetBookingLanguage, useBookingLanguage } from './utils/booking-locale';
 
-	let { slug, username }: { slug: string; username?: string } = $props();
+	let {
+		slug,
+		username,
+		classId
+	}: {
+		slug: string;
+		username?: string;
+		/** Set on `/class/{classId}`: the page opens straight into booking that class. */
+		classId?: string;
+	} = $props();
 
 	const flow = createBookingFlowState();
 
@@ -82,6 +93,12 @@
 				]
 			: serviceGroups
 	);
+	const classGroups = $derived(bookingPageDetailsQuery.data?.classes.groups ?? []);
+	const ungroupedClasses = $derived(bookingPageDetailsQuery.data?.classes.classes ?? []);
+	const showClassesSection = $derived(
+		!!business?.bookingSetup.classesSectionVisible &&
+			(classGroups.length > 0 || ungroupedClasses.length > 0)
+	);
 	const teamMembers = $derived(bookingPageDetailsQuery.data?.teamMembers ?? []);
 	/** Team member addressed by the `/{username}` booking link, if any. */
 	const linkedTeamMember = $derived(
@@ -118,6 +135,11 @@
 					id: 'services',
 					label: business?.bookingLabelOverrides.service || m.public_services(),
 					visible: business?.bookingSetup.servicesSectionVisible ?? false
+				},
+				{
+					id: 'classes',
+					label: business?.bookingLabelOverrides.class || m.public_classes(),
+					visible: showClassesSection
 				},
 				{
 					id: 'team',
@@ -158,6 +180,14 @@
 		memberUngroupedServices = null;
 		flow.startWithService(service);
 		view = 'booking';
+	}
+
+	function handleSelectClass(cls: PublicClass) {
+		goto(resolve('/class/[classId]', { classId: cls.id }));
+	}
+
+	function handleCloseClassBooking() {
+		goto(resolve('/'));
 	}
 
 	function handleSelectTeamMember(member: PublicTeamMember) {
@@ -257,6 +287,13 @@
 						</div>
 					</aside>
 				</div>
+			{:else if classId}
+				<Banner {business} />
+				<div class="mx-auto w-full max-w-2xl px-4 py-6 lg:px-6 lg:py-8">
+					{#key classId}
+						<ClassBookingFlow {slug} {classId} {business} onClose={handleCloseClassBooking} />
+					{/key}
+				</div>
 			{:else}
 				{#if view === 'browse'}
 					<PublicNav {activeTab} {tabs} onSelect={handleNavSelect} />
@@ -330,6 +367,20 @@
 										/>
 									</section>
 								{/if}
+							{/if}
+
+							{#if business.bookingSetup.bookAppointmentSectionVisible && showClassesSection}
+								<section id="section-classes">
+									<ClassesSection
+										groups={classGroups}
+										classes={ungroupedClasses}
+										label={business.bookingLabelOverrides.class}
+										currency={business.locationDetails.currency}
+										showPrices={business.bookingCustomization.showServiceAndClassPrices}
+										showDuration={business.bookingCustomization.showServiceAndClassDuration}
+										onSelectClass={handleSelectClass}
+									/>
+								</section>
 							{/if}
 
 							{#if !!business && showTeamSection}

@@ -5,9 +5,6 @@ import {
   BookingConflictError,
   type BookingRepository,
   type BookingTeamEvent,
-  Customer,
-  type CustomerAlreadyExistsError,
-  type CustomerNotFoundError,
   type CustomerRepository,
   err,
   IBusinessRepository,
@@ -36,20 +33,11 @@ import {
   toBookingTeamNotificationSnapshot,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
+import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 import {
   PikslotEmailService,
   type EmailTemplateContextMap,
 } from 'src/shared/email/pikslot.email.service';
-
-const EMPTY_SOCIAL_LINKS = {
-  Website: '',
-  Instagram: '',
-  Facebook: '',
-  Tiktok: '',
-  X: '',
-  Youtube: '',
-  LinkedIn: '',
-} as const;
 
 @Injectable()
 export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUseCase {
@@ -137,7 +125,11 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       });
     }
 
-    const customerResult = await this.findOrCreateCustomer(command);
+    const customerResult = await findOrCreatePublicCustomer(
+      this.customerRepository,
+      command.businessId,
+      command.contact,
+    );
 
     if (!customerResult.ok) return err(customerResult.error);
 
@@ -260,61 +252,5 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         `failed to send booking confirmation email to ${to} for booking id ${bookingId}`,
       );
     }
-  }
-
-  private async findOrCreateCustomer(
-    command: RegisterPublicBookingCommand,
-  ): Promise<
-    Result<
-      Customer,
-      CustomerAlreadyExistsError | CustomerNotFoundError | InfrastructureError
-    >
-  > {
-    const email = command.contact.email?.trim();
-    const fullName = {
-      firstName: command.contact.firstName,
-      lastName: command.contact.lastName,
-    };
-
-    const existing = await this.customerRepository.findByEmailOrName(
-      email ?? null,
-      fullName,
-      command.businessId,
-    );
-
-    if (!existing.ok) return err(existing.error);
-    if (existing.value != null && existing.value.name.firstName.length > 0)
-      return ok(existing.value);
-
-    const id = uuidv7();
-    const customer = Customer.create({
-      id,
-      name: {
-        firstName: command.contact.firstName.trim(),
-        lastName: command.contact.lastName.trim(),
-      },
-      email: email ?? null,
-      additionalEmail: null,
-      primaryPhone: command.contact.phone?.trim() || null,
-      additionalPhone: null,
-      company: null,
-      country: null,
-      address: command.contact.address?.trim() || null,
-      city: null,
-      state: null,
-      zipCode: null,
-      notes: null,
-      customerSocialLinks: { ...EMPTY_SOCIAL_LINKS },
-      additionalFields: command.contact.customFields ?? null,
-      profileImageUrl: null,
-      businessId: command.businessId,
-      createdBy: id,
-    });
-
-    const saved = await this.customerRepository.save(customer);
-    if (!saved.ok) {
-      return err(saved.error);
-    }
-    return ok(customer);
   }
 }

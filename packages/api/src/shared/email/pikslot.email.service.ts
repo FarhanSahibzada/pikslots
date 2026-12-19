@@ -26,6 +26,8 @@ export type EmailTemplateContextMap = {
   'booking-confirmation': {
     firstName: string;
     isTeamMember: boolean;
+    /** A seat in a class session rather than a service appointment. */
+    isClass?: boolean;
     guestFullName: string;
     businessName: string;
     serviceName: string;

@@ -136,53 +136,54 @@
 							id: null
 						});
 					}
-					await registerMutation.mutate({
-						firstName: form.data.firstName,
-						lastName: form.data.lastName,
-						profileImageUrl: avaterKey,
-						email: form.data.email || null,
-						additionalEmail: form.data.additionalEmail || null,
-						primaryPhone: phone,
-						additionalPhone: form.data.additionalPhone || null,
-						company: form.data.company || null,
-						country: form.data.country || null,
-						address: form.data.address || null,
-						city: form.data.city || null,
-						state: form.data.state || null,
-						zipCode: form.data.zipCode || null,
-						notes: null,
-						customerSocialLinks: socialLinks,
-						businessId: businessStore.selectedBusiness?.id ?? ''
-					});
+					let created;
+					try {
+						created = await registerMutation.mutateAsync({
+							firstName: form.data.firstName,
+							lastName: form.data.lastName,
+							profileImageUrl: avaterKey,
+							email: form.data.email || null,
+							additionalEmail: form.data.additionalEmail || null,
+							primaryPhone: phone,
+							additionalPhone: form.data.additionalPhone || null,
+							company: form.data.company || null,
+							country: form.data.country || null,
+							address: form.data.address || null,
+							city: form.data.city || null,
+							state: form.data.state || null,
+							zipCode: form.data.zipCode || null,
+							notes: null,
+							customerSocialLinks: socialLinks,
+							businessId: businessStore.selectedBusiness?.id ?? ''
+						});
+					} catch (error) {
+						const message = (error as { response?: { data?: { message?: string } } })?.response
+							?.data?.message;
+						toast.error(message ?? m.customers_add_failed());
+						return;
+					}
+					handleCreated(created.id, form.data);
 				}
 			}
 		}
 	);
 
-	$effect(() => {
-		if (registerMutation.isSuccess) {
-			toast.success(m.customers_added());
-			if (previewUrl) {
-				URL.revokeObjectURL(previewUrl as string);
-			}
-
-			queryClient.invalidateQueries({
-				queryKey: ['customers', businessStore.selectedBusiness?.id]
-			});
-			if (registerMutation.data) {
-				onCreated?.({
-					id: registerMutation.data.id,
-					name: `${$form.firstName} ${$form.lastName}`.trim(),
-					email: $form.email || null
-				});
-			}
-			open = false;
-			resetForm();
-		}
-		if (registerMutation.isError) {
-			toast.error(registerMutation.error?.response?.data?.message ?? m.customers_add_failed());
-		}
-	});
+	// Runs once per save. This used to be an $effect on `isSuccess`, but it read $form and
+	// then reset it (and `onCreated` writes the caller's state), so it re-ran itself
+	// endlessly before the mutation reset landed, freezing the page.
+	function handleCreated(id: string, data: { firstName: string; lastName: string; email: string }) {
+		toast.success(m.customers_added());
+		queryClient.invalidateQueries({
+			queryKey: ['customers', businessStore.selectedBusiness?.id]
+		});
+		onCreated?.({
+			id,
+			name: `${data.firstName} ${data.lastName}`.trim(),
+			email: data.email || null
+		});
+		open = false;
+		resetForm();
+	}
 
 	function addField(key: ExtraField) {
 		extraFields = new Set([...extraFields, key]);

@@ -1382,5 +1382,20 @@
 	"log_entity_class_session": "Сеансы занятий",
 	"log_desc_class_session_created": "Сеанс занятия {id} создан",
 	"log_desc_class_session_updated": "Сеанс занятия изменён",
-	"log_desc_class_session_deleted": "Сеанс занятия удалён"
+	"log_desc_class_session_deleted": "Сеанс занятия удалён",
+	"public_classes": "Занятия",
+	"public_class": "Занятие",
+	"public_class_seats": "Мест: {count}",
+	"public_class_seats_left": "Осталось мест: {count}",
+	"public_class_full": "Мест нет",
+	"public_class_select_session": "Выберите сеанс",
+	"public_class_no_sessions": "У этого занятия нет предстоящих сеансов.",
+	"public_class_no_sessions_hint": "Загляните позже или выберите другое занятие.",
+	"public_class_not_found": "Это занятие недоступно.",
+	"public_class_not_found_hint": "Возможно, его удалили. Выберите другое занятие на странице бронирования.",
+	"public_class_just_filled": "К сожалению, на этот сеанс только что закончились места. Выберите другой.",
+	"public_review_class": "Проверьте ваше занятие",
+	"public_class_booked": "Ваше место забронировано",
+	"public_booking_reference": "Номер бронирования",
+	"class_sessions_booking_ref": "Номер бронирования {ref}"
 }

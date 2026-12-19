@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bookingWindowRange,
   diffInCalendarDays,
   formatIsoInTimezone,
   getCurrentTimeInUTC,
@@ -165,5 +166,30 @@ describe('diffInCalendarDays', () => {
     expect(diffInCalendarDays('2025-06-16T00:00:00.000Z', '2025-06-20T00:00:00.000Z', 'UTC')).toBe(
       5,
     );
+  });
+});
+
+describe('bookingWindowRange', () => {
+  it('starts after the lead time and ends at the end of the scheduling window', () => {
+    const range = bookingWindowRange(
+      'UTC',
+      { unit: 'hours', value: 2 },
+      { unit: 'days', value: 10 },
+      '2026-12-19T09:30:00.000Z',
+    );
+    expect(range).toEqual({
+      start: '2026-12-19T11:30:00.000Z',
+      end: '2026-12-29T00:00:00.000Z',
+    });
+  });
+
+  it('anchors the window end to midnight in the business timezone', () => {
+    const range = bookingWindowRange(
+      'Asia/Karachi',
+      { unit: 'minutes', value: 0 },
+      { unit: 'days', value: 1 },
+      '2026-12-19T20:00:00.000Z', // 01:00 on Dec 20 in Karachi
+    );
+    expect(range.end).toBe('2026-12-20T19:00:00.000Z'); // midnight Dec 21 Karachi
   });
 });

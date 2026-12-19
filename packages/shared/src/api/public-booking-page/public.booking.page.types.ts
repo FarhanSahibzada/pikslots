@@ -64,10 +64,72 @@ export interface TeamMemberDetails {
   serviceIds: string[] | null;
 }
 
+export interface PublicClass {
+  id: string;
+  title: string;
+  description: string;
+  images: string[];
+  durationInMins: number;
+  seats: number;
+  cost: number;
+  colorCode: string;
+  isHiddenFromBookingPage: boolean;
+}
+
+export interface PublicClassGroup {
+  id: string;
+  name: string;
+  classes: PublicClass[];
+}
+
+/** Only classes with at least one upcoming session are listed. */
+export type ClassesDetails = {
+  groups: PublicClassGroup[];
+  classes: PublicClass[];
+};
+
 export interface PublicBookingPageDetails {
   business: BusinessDetails;
   services: ServicesDetails;
+  classes: ClassesDetails;
   teamMembers: TeamMemberDetails[];
+}
+
+// --- Public class booking ---
+
+/** One bookable run of a class. The guest list is never exposed. */
+export interface PublicClassSession {
+  id: string;
+  startTime: string; // ISO 8601 UTC
+  endTime: string; // ISO 8601 UTC
+  cost: number;
+  durationInMins: number;
+  seats: number;
+  seatsLeft: number;
+  provider: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface PublicClassSessionsResponse {
+  class: PublicClass;
+  sessions: PublicClassSession[];
+}
+
+export interface RegisterPublicClassBookingRequest {
+  businessId: string;
+  classSessionId: string;
+  contact: PublicBookingContact;
+  termsAccepted?: boolean;
+}
+
+export interface RegisterPublicClassBookingResponse {
+  message: 'success';
+  bookingRef: string; // the guest's own reference, e.g. "BK3KX9M2P"
+  sessionRef: string;
 }
 
 // --- Public booking (unauthenticated guest) ---

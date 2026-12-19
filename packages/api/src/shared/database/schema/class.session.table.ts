@@ -27,6 +27,7 @@ export interface ClassSessionGuestTable {
   class_session_id: string; // fk → class_sessions.id
   customer_id: string; // fk → customers.id
   business_id: string; // fk → businesses.id
+  booking_ref: string; // the guest's own booking reference, unique per business
   created_at: Date;
   created_by: string;
 }

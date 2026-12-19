@@ -1,4 +1,5 @@
-import { ClassSession } from '@pikslots/domain';
+import { Booking, ClassSession } from '@pikslots/domain';
+import { randomUUID } from 'crypto';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
@@ -61,12 +62,32 @@ export class ClassSessionPersistenceMapper {
     addedBy: string,
   ): ClassSessionGuestTableInsert[] {
     const addedAt = new Date();
-    return session.guestCustomerIds.map((customerId) => ({
-      class_session_id: session.id,
+    return session.guestCustomerIds.map((customerId) =>
+      ClassSessionPersistenceMapper.guestRow(
+        session.id,
+        session.businessId,
+        customerId,
+        addedBy,
+        addedAt,
+      ),
+    );
+  }
+
+  /** One guest row with a fresh booking reference of its own. */
+  public static guestRow(
+    sessionId: string,
+    businessId: string,
+    customerId: string,
+    addedBy: string,
+    addedAt: Date = new Date(),
+  ): ClassSessionGuestTableInsert {
+    return {
+      class_session_id: sessionId,
       customer_id: customerId,
-      business_id: session.businessId,
+      business_id: businessId,
+      booking_ref: Booking.createUniqueBookingId(randomUUID()),
       created_at: addedAt,
       created_by: addedBy,
-    }));
+    };
   }
 }

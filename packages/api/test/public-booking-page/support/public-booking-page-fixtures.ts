@@ -243,3 +243,164 @@ export async function waitForActiveServiceUserAssignmentCount(
     return rows.length === expectedCount;
   });
 }
+
+// ── Classes and class sessions ───────────────────────────────────────────
+// Inserted straight into the tables: these tests are about what the public
+// page shows and books, not about the dashboard endpoints that create them.
+
+export interface InsertClassOverrides {
+  title?: string;
+  seats?: number;
+  isHiddenFromBookingPage?: boolean;
+  isDeleted?: boolean;
+}
+
+export async function insertClass(
+  ctx: PublicBookingPageTestContext,
+  businessId: string,
+  createdBy: string,
+  overrides: InsertClassOverrides = {},
+): Promise<{ id: string; title: string }> {
+  const id = randomUUID();
+  const title = overrides.title ?? unique('E2E Class');
+  const now = new Date();
+  await ctx.db
+    .insertInto('classes')
+    .values({
+      id,
+      title,
+      description: 'An e2e test class',
+      images: [],
+      duration_in_mins: 60,
+      seats: overrides.seats ?? 10,
+      cost: 2500,
+      is_hidden_from_booking_page: overrides.isHiddenFromBookingPage ?? false,
+      color_code: '#0d9488',
+      business_id: businessId,
+      created_at: now,
+      created_by: createdBy,
+      updated_at: now,
+      updated_by: createdBy,
+      deleted_at: overrides.isDeleted ? now : null,
+      deleted_by: overrides.isDeleted ? createdBy : null,
+      is_deleted: overrides.isDeleted ?? false,
+    })
+    .execute();
+  return { id, title };
+}
+
+export interface InsertClassSessionOverrides {
+  hoursFromNow?: number;
+  seats?: number;
+  guestCustomerIds?: string[];
+  isDeleted?: boolean;
+}
+
+export async function insertClassSession(
+  ctx: PublicBookingPageTestContext,
+  businessId: string,
+  classId: string,
+  providerId: string,
+  overrides: InsertClassSessionOverrides = {},
+): Promise<{ id: string; sessionRef: string }> {
+  const id = randomUUID();
+  const sessionRef = `CS${randomUUID().replace(/-/g, '').slice(0, 7).toUpperCase()}`;
+  const start = new Date(
+    Date.now() + (overrides.hoursFromNow ?? 24) * 60 * 60 * 1000,
+  );
+  const end = new Date(start.getTime() + 60 * 60 * 1000);
+  const now = new Date();
+
+  await ctx.db
+    .insertInto('class_sessions')
+    .values({
+      id,
+      session_ref: sessionRef,
+      business_id: businessId,
+      class_id: classId,
+      user_id: providerId,
+      title: 'E2E Class Session',
+      color_code: '#0d9488',
+      cost: 2500,
+      duration_in_mins: 60,
+      seats: overrides.seats ?? 10,
+      start_time: start,
+      end_time: end,
+      label: null,
+      notes: null,
+      video_link: null,
+      created_at: now,
+      created_by: providerId,
+      updated_at: now,
+      updated_by: providerId,
+      deleted_at: overrides.isDeleted ? now : null,
+      deleted_by: overrides.isDeleted ? providerId : null,
+      is_deleted: overrides.isDeleted ?? false,
+    })
+    .execute();
+
+  for (const customerId of overrides.guestCustomerIds ?? []) {
+    await ctx.db
+      .insertInto('class_session_guests')
+      .values({
+        class_session_id: id,
+        customer_id: customerId,
+        business_id: businessId,
+        booking_ref: `BK${randomUUID().replace(/-/g, '').slice(0, 7).toUpperCase()}`,
+        created_at: now,
+        created_by: providerId,
+      })
+      .execute();
+  }
+
+  return { id, sessionRef };
+}
+
+/** Inserts a bare customer row under the business. */
+export async function insertCustomer(
+  ctx: PublicBookingPageTestContext,
+  businessId: string,
+  createdBy: string,
+): Promise<string> {
+  const id = randomUUID();
+  const now = new Date();
+  await ctx.db
+    .insertInto('customers')
+    .values({
+      id,
+      first_name: 'Seat',
+      last_name: unique('Holder'),
+      email: `${unique('seat')}@example.com`,
+      additional_email: null,
+      primary_phone: null,
+      additional_phone: null,
+      company: null,
+      country: null,
+      address: null,
+      city: null,
+      state: null,
+      zip_code: null,
+      notes: null,
+      customer_social_links: {
+        Website: '',
+        Instagram: '',
+        Facebook: '',
+        Tiktok: '',
+        X: '',
+        Youtube: '',
+        LinkedIn: '',
+      },
+      additional_fields: null,
+      profile_image_url: null,
+      business_id: businessId,
+      created_at: now,
+      created_by: createdBy,
+      updated_at: now,
+      updated_by: createdBy,
+      deleted_at: null,
+      deleted_by: null,
+      is_deleted: false,
+    })
+    .execute();
+  return id;
+}

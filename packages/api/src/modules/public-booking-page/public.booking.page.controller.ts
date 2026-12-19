@@ -4,6 +4,7 @@ import {
   Get,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Res,
   Inject,
@@ -12,7 +13,9 @@ import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import {
   PUBLIC_BOOKING_PAGE_ENDPOINTS,
+  type PublicClassSessionsResponse,
   type RegisterPublicBookingResponse,
+  type RegisterPublicClassBookingResponse,
 } from '@pikslots/shared';
 import type { PublicBookingPage } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -21,9 +24,12 @@ import { PublicBookingPageUseCaseFactory } from './factory/public.booking.page.u
 import { mapPublicBookingPageError } from './errors/public.booking.page.errors.map';
 import {
   GetPublicBookingPageDetailsDocs,
+  GetPublicClassSessionsDocs,
   RegisterPublicBookingDocs,
+  RegisterPublicClassBookingDocs,
 } from './docs/public.booking.page.controller.docs';
 import { RegisterPublicBookingDto } from './dto/register.public.booking.dto';
+import { RegisterPublicClassBookingDto } from './dto/register.public.class.booking.dto';
 import {
   IPikslotS3Service,
   type PikslotS3Service,
@@ -106,6 +112,94 @@ export class PublicBookingPageController {
     res.status(HttpStatus.CREATED);
     return new PikslotsBaseResponse<RegisterPublicBookingResponse>(
       { message: 'success', bookingId: result.value.bookingId },
+      HttpStatus.CREATED,
+    );
+  }
+
+  @Get(PUBLIC_BOOKING_PAGE_ENDPOINTS.GET_PUBLIC_CLASS_SESSIONS)
+  @GetPublicClassSessionsDocs()
+  async getPublicClassSessions(
+    @Res({ passthrough: true }) res: Response,
+    @Param('businessSlug') businessSlug: string,
+    @Param('classId', new ParseUUIDPipe()) classId: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<PublicClassSessionsResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.findPublicClassSessionsUseCase.execute(
+        { businessSlug, classId },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    const data: PublicClassSessionsResponse = {
+      class: await PublicBookingPageResponseMapper.signClassImages(
+        this.s3Service,
+        result.value.class,
+      ),
+      sessions: await Promise.all(
+        result.value.sessions.map(async (session) => ({
+          ...session,
+          provider: {
+            ...session.provider,
+            avatarUrl: session.provider.avatarUrl
+              ? await this.s3Service.getPresignedDownloadUrl(
+                  session.provider.avatarUrl,
+                )
+              : null,
+          },
+        })),
+      ),
+    };
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse(data, HttpStatus.OK);
+  }
+
+  @RegisterPublicClassBookingDocs()
+  @Post(PUBLIC_BOOKING_PAGE_ENDPOINTS.REGISTER_CLASS)
+  async registerPublicClassBooking(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: RegisterPublicClassBookingDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<RegisterPublicClassBookingResponse>
+  > {
+    const result =
+      await this.publicBookingPageUseCaseFactory.registerPublicClassBookingUseCase.execute(
+        {
+          businessId: dto.businessId,
+          classSessionId: dto.classSessionId,
+          contact: {
+            firstName: dto.contact.firstName,
+            lastName: dto.contact.lastName,
+            email: dto.contact.email ?? null,
+            phone: dto.contact.phone ?? null,
+            address: dto.contact.address ?? null,
+            customFields: dto.contact.customFields,
+          },
+          termsAccepted: dto.termsAccepted,
+        },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapPublicBookingPageError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.CREATED);
+    return new PikslotsBaseResponse<RegisterPublicClassBookingResponse>(
+      {
+        message: 'success',
+        bookingRef: result.value.bookingRef,
+        sessionRef: result.value.session.sessionRef,
+      },
       HttpStatus.CREATED,
     );
   }

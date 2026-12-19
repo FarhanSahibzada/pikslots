@@ -14,12 +14,12 @@
 	let {
 		business,
 		service,
-		slot,
+		timeSlot: slot,
 		teamMember
 	}: {
 		business: PublicBusiness;
 		service: PublicService;
-		slot: PublicSlot;
+		timeSlot: PublicSlot;
 		teamMember: PublicTeamMember;
 	} = $props();
 
