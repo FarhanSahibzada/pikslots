@@ -10,6 +10,7 @@
 	import { deleteBookingMutationOptions } from '../../api/booking/delete.booking.mutation';
 	import {
 		CalendarDays,
+		ClipboardList,
 		Clock,
 		History,
 		Info,
@@ -27,6 +28,8 @@
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
 	import { LABEL_COLORS, labelText } from '../components/labels';
 	import EditBookingDialog from './edit.booking.svelte';
+	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
+	import type { CustomFieldAnswer } from '@pikslots/shared';
 
 	export type BookingEvent = {
 		id: string;
@@ -41,6 +44,8 @@
 		color?: string;
 		label?: string;
 		notes?: string;
+		/** The customer's answers to the custom fields, when booked online. */
+		customFieldAnswers?: CustomFieldAnswer[];
 		serviceId: string;
 		customerId: string;
 		userId: string;
@@ -238,6 +243,17 @@
 									{m.bookings_notes()}
 								</dt>
 								<dd class="min-w-0 text-sm whitespace-pre-line">{booking.notes}</dd>
+							</div>
+						{/if}
+						{#if booking.customFieldAnswers?.length}
+							<div class="flex items-start gap-3 py-3">
+								<dt class="flex w-24 shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+									<ClipboardList class="size-3.5" />
+									{m.bookings_form_answers()}
+								</dt>
+								<dd class="min-w-0 flex-1">
+									<CustomFieldAnswers answers={booking.customFieldAnswers} />
+								</dd>
 							</div>
 						{/if}
 					</dl>

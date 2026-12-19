@@ -1,4 +1,5 @@
 import type { UserRole } from '../user';
+import type { CustomFieldAnswer } from '../business/value-objects/booking.vo';
 
 // --- Types
 export interface ServiceSnapshot {
@@ -20,6 +21,8 @@ export interface BookingProps {
   readonly serviceSnapshot: ServiceSnapshot;
   readonly label: string | null;
   readonly notes: string | null;
+  /** What the customer answered to the business's custom fields when booking online. Empty otherwise. */
+  readonly customFieldAnswers: readonly CustomFieldAnswer[];
 
   //relations
   readonly customerId: string;
@@ -52,6 +55,7 @@ export interface CreateBookingInput {
   createdBy: string;
   label?: string | null;
   notes?: string | null;
+  customFieldAnswers?: readonly CustomFieldAnswer[];
 }
 
 // ── Entity ────────────────────────────────────────────────────────────────────
@@ -93,6 +97,7 @@ export class Booking {
       customerId: input.customerId,
       label: input.label ?? null,
       notes: input.notes ?? null,
+      customFieldAnswers: input.customFieldAnswers ?? [],
       createdAt: now,
       createdBy: input.createdBy,
       updatedAt: now,
@@ -317,6 +322,10 @@ export class Booking {
   }
   get notes(): string | null {
     return this.props.notes;
+  }
+
+  get customFieldAnswers(): readonly CustomFieldAnswer[] {
+    return this.props.customFieldAnswers;
   }
   // ── Audit fields ─────────────────────────────────────────────────────────────
 

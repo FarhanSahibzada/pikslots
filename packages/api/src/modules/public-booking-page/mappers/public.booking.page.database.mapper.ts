@@ -3,6 +3,7 @@ import {
   PublicClass,
   Services,
   TeamMemberDetails,
+  normalizeContactFields,
 } from '@pikslots/domain';
 import { ClassTableSelect } from 'src/shared/database/schema/class.table';
 import { BusinessTableSelect } from 'src/shared/database/schema/business.table';
@@ -22,7 +23,7 @@ export class PublicBookingPagePresistenceMapper {
       onlineBookingEnabled: row.online_booking_enabled,
       brandDetail: row.brand_detail,
       brandApperanceDetails: row.brand_appearance_details,
-      bookingContactFields: row.booking_contact_fields,
+      bookingContactFields: normalizeContactFields(row.booking_contact_fields),
       bookingCustomization: row.booking_customization,
       bookingLabelOverrides: row.booking_label_overrides,
       bookingPolicies: row.booking_policies,

@@ -21,6 +21,7 @@ import {
   type RegisterPublicBookingUseCase,
   ok,
   type Result,
+  resolveCustomFieldAnswers,
   type ServiceNotFoundError,
   type ServiceRepository,
   type UnauthorizedError,
@@ -95,6 +96,15 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
         timestamp: new Date(),
       });
     }
+
+    // Checked before anything is written, against the business's own fields.
+    // The answers are saved on this booking, not on the customer, so a
+    // returning customer's new answers are kept too.
+    const answers = resolveCustomFieldAnswers(
+      business.bookingContactFields.customFields,
+      command.contact.customFields,
+    );
+    if (!answers.ok) return err(answers.error);
 
     const serviceResult = await this.serviceRepository.findById(
       command.serviceId,
@@ -175,6 +185,7 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
       createdBy: customer.id,
       label: 'confirmed',
       notes: null,
+      customFieldAnswers: answers.value,
     });
 
     const saved = await this.bookingRepository.save(booking);

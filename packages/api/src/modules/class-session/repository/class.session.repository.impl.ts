@@ -6,6 +6,7 @@ import {
   ClassSessionGuestSummary,
   ClassSessionNotFoundError,
   ClassSessionRepository,
+  CustomFieldAnswer,
   err,
   InfrastructureError,
   ok,
@@ -209,6 +210,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
         .select([
           'customers.id as customerId',
           'class_session_guests.booking_ref as bookingRef',
+          'class_session_guests.custom_field_answers as customFieldAnswers',
           'customers.first_name as firstName',
           'customers.last_name as lastName',
           'customers.email as email',
@@ -226,6 +228,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
           fullName: { firstName: row.firstName, lastName: row.lastName },
           email: row.email,
           profileImageUrl: row.profileImageUrl,
+          customFieldAnswers: row.customFieldAnswers ?? [],
         })),
       );
     } catch (cause) {
@@ -239,6 +242,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
     sessionId: string,
     customerId: string,
     addedBy: string,
+    customFieldAnswers: CustomFieldAnswer[] = [],
   ): Promise<
     Result<
       { bookingRef: string },
@@ -288,6 +292,8 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
             session.business_id,
             customerId,
             addedBy,
+            new Date(),
+            customFieldAnswers,
           );
           await trx.insertInto('class_session_guests').values(row).execute();
           return { kind: 'added', bookingRef: row.booking_ref };

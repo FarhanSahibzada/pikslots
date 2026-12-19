@@ -6,3 +6,4 @@ export * from './find.customer.by.id.usecase';
 export * from './update.customer.profile.image.usecase';
 export * from './debounce.customer.search.by.business.id.usecase';
 export * from './export.customers.by.business.usecase';
+export * from './find.latest.booking.answers.usecase';

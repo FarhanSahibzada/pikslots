@@ -36,6 +36,7 @@ import {
   UpdateCustomerProfileImageDocs,
   DebounceCustomerSearchDocs,
   ExportCustomersByBusinessDocs,
+  FindLatestBookingAnswersDocs,
 } from './docs/customer.controller.docs';
 import { CustomerUseCasesFactory } from './factory/customer.usecases.factory';
 import type {
@@ -46,6 +47,7 @@ import type {
   FindCustomerByIdResponse,
   UpdateCustomerProfileImageResponse,
   DebounceCustomerSearchByBusinessResponse,
+  FindLatestBookingAnswersResponse,
 } from '@pikslots/shared';
 import { CustomerResponseMapper } from './mappers/customer.reponse.mapper';
 import {
@@ -257,6 +259,35 @@ export class CustomerController {
         additionalFields: c.additionalFields,
         businessId: c.businessId,
       },
+      HttpStatus.OK,
+    );
+  }
+
+  @FindLatestBookingAnswersDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @Get(CUSTOMER_ENDPOINTS.FIND_LATEST_BOOKING_ANSWERS)
+  async findLatestBookingAnswers(
+    @Res({ passthrough: true }) res: Response,
+    @Param('customerId') customerId: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<FindLatestBookingAnswersResponse>
+  > {
+    const result =
+      await this.customerUseCasesFactory.findLatestBookingAnswersUseCase.execute(
+        { customerId },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapCustomerError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<FindLatestBookingAnswersResponse>(
+      result.value,
       HttpStatus.OK,
     );
   }

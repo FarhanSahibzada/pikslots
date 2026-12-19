@@ -5,10 +5,23 @@ export interface StandardContactField {
   required: boolean;
 }
 
+export type CustomContactFieldType = 'text' | 'textarea' | 'checkbox' | 'switch' | 'select';
+
 export interface CustomContactField {
   label: string;
   enabled: boolean;
   required: boolean;
+  type: CustomContactFieldType;
+  /** Only for `'select'`, in display order. */
+  options?: string[];
+}
+
+/** An answer saved on a booking, with a copy of the field's label and type at booking time. */
+export interface CustomFieldAnswer {
+  label: string;
+  type: CustomContactFieldType;
+  /** `"true"` / `"false"` for a checkbox or switch. */
+  value: string;
 }
 
 export interface BookingPolicies {

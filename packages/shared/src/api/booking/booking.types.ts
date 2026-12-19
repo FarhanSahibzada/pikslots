@@ -1,3 +1,5 @@
+import type { CustomFieldAnswer } from '../business/value-objects';
+
 // --- Shared value types ---
 
 export interface ServiceSnapshotResponse {
@@ -49,6 +51,8 @@ export interface BookingItemResponse {
   customerId: string;
   label: string | null;
   notes: string | null;
+  /** The customer's answers to the custom fields, when booked online. Empty otherwise. */
+  customFieldAnswers: CustomFieldAnswer[];
 }
 
 export type FindAllBookingsByBusinessForUserResponse = BookingItemResponse[];
@@ -68,6 +72,7 @@ export interface FindBookingByIdResponse {
   userId: string | null;
   label: string | null;
   notes: string | null;
+  customFieldAnswers: CustomFieldAnswer[];
   createdAt: string;
   createdBy: string;
   updatedAt: string;

@@ -42,7 +42,9 @@ function buildCommand(
     phoneRequired: false,
     addressEnabled: true,
     addressRequired: true,
-    customFields: [{ label: 'city', enabled: true, required: true }],
+    customFields: [
+      { label: 'city', enabled: true, required: true, type: 'text' },
+    ],
     ...overrides,
   };
 }
@@ -270,8 +272,109 @@ describe('UpdateBusinessBookingSetupUseCaseImpl', () => {
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(result.value.bookingContactFields.customFields).toEqual([
-          { label: 'city', enabled: true, required: true },
+          { label: 'city', enabled: true, required: true, type: 'text' },
         ]);
+      }
+    });
+
+    it('saves every field type, trimming labels and options', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          customFields: [
+            {
+              label: ' Notes ',
+              enabled: true,
+              required: false,
+              type: 'textarea',
+            },
+            { label: 'Agree', enabled: true, required: true, type: 'checkbox' },
+            {
+              label: 'Newsletter',
+              enabled: true,
+              required: false,
+              type: 'switch',
+            },
+            {
+              label: 'Size',
+              enabled: true,
+              required: true,
+              type: 'select',
+              options: [' Small ', 'Large'],
+            },
+            {
+              label: 'City',
+              enabled: true,
+              required: false,
+              type: 'text',
+              options: ['x'],
+            },
+          ],
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        expect(result.value.bookingContactFields.customFields).toEqual([
+          { label: 'Notes', enabled: true, required: false, type: 'textarea' },
+          { label: 'Agree', enabled: true, required: true, type: 'checkbox' },
+          {
+            label: 'Newsletter',
+            enabled: true,
+            required: false,
+            type: 'switch',
+          },
+          {
+            label: 'Size',
+            enabled: true,
+            required: true,
+            type: 'select',
+            options: ['Small', 'Large'],
+          },
+          { label: 'City', enabled: true, required: false, type: 'text' },
+        ]);
+      }
+    });
+
+    it('rejects a select with no options without saving', async () => {
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          customFields: [
+            {
+              label: 'Size',
+              enabled: true,
+              required: false,
+              type: 'select',
+              options: [],
+            },
+          ],
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('invalid_custom_contact_fields');
+      }
+      expect(updateSpy).not.toHaveBeenCalled();
+    });
+
+    it('rejects two custom fields with the same label', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          id: 'business-1',
+          customFields: [
+            { label: 'City', enabled: true, required: false, type: 'text' },
+            { label: 'city', enabled: true, required: false, type: 'textarea' },
+          ],
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error.kind).toBe('invalid_custom_contact_fields');
       }
     });
 

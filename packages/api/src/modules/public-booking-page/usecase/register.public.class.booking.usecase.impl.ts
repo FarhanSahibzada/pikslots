@@ -7,6 +7,7 @@ import {
   ICustomerRepository,
   IPublicBookingPageRepository,
   ok,
+  resolveCustomFieldAnswers,
 } from '@pikslots/domain';
 import type {
   Business,
@@ -103,6 +104,15 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       });
     }
 
+    // Checked before anything is written, against the business's own fields.
+    // The answers are saved on the guest's seat, not on the customer, so a
+    // returning customer's new answers are kept too.
+    const answers = resolveCustomFieldAnswers(
+      business.bookingContactFields.customFields,
+      command.contact.customFields,
+    );
+    if (!answers.ok) return err(answers.error);
+
     const sessionResult = await this.classSessionRepository.findById(
       command.classSessionId,
     );
@@ -142,6 +152,7 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       session.id,
       customer.id,
       customer.id,
+      answers.value,
     );
     if (!added.ok) return err(added.error);
     const { bookingRef } = added.value;

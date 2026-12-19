@@ -8,6 +8,7 @@ import {
   IUpdateCustomerProfileImageUseCase,
   IDebounceCustomerSearchByBusinessIdUseCase,
   IExportCustomersByBusinessUseCase,
+  IFindLatestBookingAnswersUseCase,
 } from '@pikslots/domain';
 import type {
   RegisterCustomerUseCase,
@@ -18,6 +19,7 @@ import type {
   UpdateCustomerProfileImageUseCase,
   DebounceCustomerSearchByBusinessIdUseCase,
   ExportCustomersByBusinessUseCase,
+  FindLatestBookingAnswersUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -45,4 +47,7 @@ export class CustomerUseCasesFactory {
 
   @Inject(IExportCustomersByBusinessUseCase)
   public readonly exportCustomersByBusinessUseCase: ExportCustomersByBusinessUseCase;
+
+  @Inject(IFindLatestBookingAnswersUseCase)
+  public readonly findLatestBookingAnswersUseCase: FindLatestBookingAnswersUseCase;
 }

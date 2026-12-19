@@ -38,5 +38,6 @@ export function toClassSessionGuestResponse(
     lastName: guest.fullName.lastName,
     email: guest.email,
     profileImageUrl: guest.profileImageUrl,
+    customFieldAnswers: guest.customFieldAnswers,
   };
 }

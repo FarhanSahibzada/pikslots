@@ -6,10 +6,12 @@ import {
   Result,
   err,
   ok,
+  validateCustomContactFields,
 } from '@pikslots/domain';
 import type {
   BusinessNotFoundError,
   BusinessRepository,
+  InvalidCustomContactFieldsError,
   UpdateBusinessBookingSetupCommand,
   UpdateBusinessBookingSetupUseCase,
 } from '@pikslots/domain';
@@ -33,7 +35,17 @@ export class UpdateBusinessBookingSetupUseCaseImpl implements UpdateBusinessBook
 
   async execute(
     command: UpdateBusinessBookingSetupCommand,
-  ): Promise<Result<Business, BusinessNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      Business,
+      | BusinessNotFoundError
+      | InvalidCustomContactFieldsError
+      | InfrastructureError
+    >
+  > {
+    const customFields = validateCustomContactFields(command.customFields);
+    if (!customFields.ok) return err(customFields.error);
+
     const findResult = await this.businessRepository.findById(command.id);
 
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
@@ -68,7 +80,7 @@ export class UpdateBusinessBookingSetupUseCaseImpl implements UpdateBusinessBook
       phoneRequired: command.phoneRequired,
       addressEnabled: command.addressEnabled,
       addressRequired: command.addressRequired,
-      customFields: command.customFields,
+      customFields: customFields.value,
       updatedBy: this.securityContext.userId,
     });
 

@@ -1,3 +1,5 @@
+import type { CustomFieldAnswer } from '../business/value-objects';
+
 // --- Requests ---
 
 export interface RegisterClassSessionRequest {
@@ -64,6 +66,8 @@ export interface ClassSessionGuestResponse {
   lastName: string;
   email: string | null;
   profileImageUrl: string | null;
+  /** The guest's answers to the custom fields, when booked online. Empty for guests added by staff. */
+  customFieldAnswers: CustomFieldAnswer[];
 }
 
 export interface ClassSessionWithGuestsResponse extends ClassSessionResponse {

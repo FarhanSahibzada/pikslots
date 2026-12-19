@@ -4,6 +4,7 @@ import type { Booking } from '../../booking/booking.entity';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../../customer';
 import type { ServiceNotFoundError } from '../../service';
 import type { OnlineBookingDisabledError } from '../errors';
+import type { InvalidCustomFieldAnswerError } from '../../business/errors';
 
 /** Contact details collected from the public booking flow. */
 export interface PublicBookingContactInput {
@@ -12,6 +13,10 @@ export interface PublicBookingContactInput {
   email?: string | null;
   phone?: string | null;
   address?: string | null;
+  /**
+   * Answers to the business's custom contact fields, keyed by label. Checkbox
+   * and switch answers are `"true"` or `"false"`.
+   */
   customFields?: Record<string, string>;
 }
 
@@ -29,6 +34,7 @@ export interface RegisterPublicBookingCommand {
 
 export type RegisterPublicBookingError =
   | OnlineBookingDisabledError
+  | InvalidCustomFieldAnswerError
   | BookingConflictError
   | ServiceNotFoundError
   | CustomerAlreadyExistsError

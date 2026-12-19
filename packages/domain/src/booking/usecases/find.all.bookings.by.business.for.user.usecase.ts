@@ -27,6 +27,7 @@ export interface FindAllBookingsByBusinessForUserUseCase {
         | 'customerId'
         | 'label'
         | 'notes'
+        | 'customFieldAnswers'
       >[],
       UnauthorizedError | InfrastructureError
     >

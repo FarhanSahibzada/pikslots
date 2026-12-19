@@ -45,6 +45,7 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         | 'customerId'
         | 'label'
         | 'notes'
+        | 'customFieldAnswers'
       >[],
       UnauthorizedError | InfrastructureError
     >
@@ -77,6 +78,7 @@ export class FindBookingsByCustomerUseCaseImpl implements FindBookingsByCustomer
         customerId: b.customerId,
         label: b.label,
         notes: b.notes,
+        customFieldAnswers: b.customFieldAnswers,
       })),
     );
   }

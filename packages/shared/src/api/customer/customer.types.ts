@@ -1,3 +1,5 @@
+import type { CustomFieldAnswer } from '../business/value-objects';
+
 // --- Shared sub-types ---
 
 export type CustomerSocialLinks = Record<string, string>;
@@ -104,3 +106,17 @@ export interface UpdateCustomerProfileImageInput {
 export interface UpdateCustomerProfileImageResponse {
   message: 'success';
 }
+
+/**
+ * The custom field answers of the customer's most recently made booking that
+ * has any, or null when there is none.
+ */
+export type FindLatestBookingAnswersResponse = {
+  /** The appointment's booking reference, or the guest's own reference on a class session. */
+  bookingRef: string;
+  /** The service or class title at booking time. */
+  title: string;
+  /** When the appointment or class session starts, ISO 8601 UTC. */
+  startTime: string;
+  answers: CustomFieldAnswer[];
+} | null;

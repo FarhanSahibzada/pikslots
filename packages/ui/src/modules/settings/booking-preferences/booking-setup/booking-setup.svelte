@@ -7,7 +7,18 @@
 	import InfoCircle from '@tabler/icons-svelte/icons/info-circle';
 	import Plus from '@tabler/icons-svelte/icons/plus';
 	import Trash from '@tabler/icons-svelte/icons/trash';
-	import type { CustomContactField } from '@pikslots/shared';
+	import * as Select from '$lib/components/ui/select/index.js';
+	import type { CustomContactField, CustomContactFieldType } from '@pikslots/shared';
+	import {
+		CUSTOM_FIELD_TYPES,
+		customFieldType,
+		customFieldsProblem,
+		toCustomFieldPayload
+	} from './custom-field-types';
+	import CustomFieldOptions from './custom-field-options.svelte';
+	import SortableCustomField from './sortable-custom-field.svelte';
+	import { DragDropProvider, type DragDropEvents } from '@dnd-kit-svelte/svelte';
+	import { isSortable } from '@dnd-kit-svelte/svelte/sortable';
 	import { businessStore } from '../../../core/store/business.svelte';
 	import { createMutation } from '@tanstack/svelte-query';
 	import { updateBusinessBookingSetup } from '../../../api/business/update.business.booking.setup.mutation';
@@ -55,9 +66,16 @@
 		{ label: m.prefs_field_address(), enabled: false, required: false, locked: false }
 	]);
 
-	let customFields = $state<CustomContactField[]>([]);
+	// `key` only lives on this page: it keeps each row's state with its field while dragging.
+	// The payload sent to the API is built field by field, so the key never reaches it.
+	type CustomFieldRow = CustomContactField & { key: string };
 
-	let editingFieldIndex = $state<number | null>(null);
+	let nextFieldKey = 0;
+	const newFieldKey = () => `custom-field-${nextFieldKey++}`;
+
+	let customFields = $state<CustomFieldRow[]>([]);
+
+	let editingFieldKey = $state<string | null>(null);
 
 	$effect(() => {
 		if (business) {
@@ -135,18 +153,22 @@
 				}
 			];
 
-			customFields = cf.customFields.map((f) => ({ ...f }));
+			customFields = cf.customFields.map((f) => ({
+				...f,
+				options: f.options ? [...f.options] : undefined,
+				key: newFieldKey()
+			}));
 		}
 	});
 
+	// Compared as sent to the API, so options kept on a field switched away from select don't count.
 	const customFieldsChanged = $derived(
 		!!business &&
-			(customFields.length !== business.bookingContactFields.customFields.length ||
-				customFields.some((f, i) => {
-					const b = business.bookingContactFields.customFields[i];
-					return !b || f.label !== b.label || f.enabled !== b.enabled || f.required !== b.required;
-				}))
+			JSON.stringify(customFields.map(toCustomFieldPayload)) !==
+				JSON.stringify(business.bookingContactFields.customFields.map(toCustomFieldPayload))
 	);
+
+	const customFieldsError = $derived(customFieldsProblem(customFields));
 
 	const isDirty = $derived(
 		!!business &&
@@ -195,15 +217,38 @@
 	});
 
 	function addCustomField() {
-		customFields = [...customFields, { label: '', enabled: true, required: false }];
+		customFields = [
+			...customFields,
+			{ label: '', enabled: true, required: false, type: 'text', key: newFieldKey() }
+		];
 	}
 
-	function removeCustomField(index: number) {
-		customFields = customFields.filter((_, i) => i !== index);
+	function setFieldType(field: CustomContactField, type: CustomContactFieldType) {
+		field.type = type;
+		// Start a new select with one empty option to fill in.
+		if (type === 'select' && !field.options?.length) field.options = [''];
 	}
+
+	function removeCustomField(key: string) {
+		customFields = customFields.filter((f) => f.key !== key);
+	}
+
+	// The list order is the order the fields show on the booking form.
+	const onFieldDragEnd: DragDropEvents['dragend'] = (event) => {
+		if (event.canceled) return;
+		const { source } = event.operation;
+		if (!isSortable(source) || source.sortable.group !== 'custom-fields') return;
+		const from = source.sortable.initialIndex;
+		const to = source.sortable.index;
+		if (from === to) return;
+		const next = [...customFields];
+		const [moved] = next.splice(from, 1);
+		next.splice(to, 0, moved);
+		customFields = next;
+	};
 
 	function handleSave() {
-		if (!business) return;
+		if (!business || customFieldsError) return;
 		updateMutation.mutate({
 			id: business.id,
 			bookAppointmentSectionVisible: sections[0].enabled,
@@ -231,7 +276,7 @@
 			phoneRequired: contactFields[1].required,
 			addressEnabled: contactFields[3].enabled,
 			addressRequired: contactFields[3].required,
-			customFields: customFields.map((f) => ({ ...f }))
+			customFields: customFields.map(toCustomFieldPayload)
 		});
 	}
 </script>
@@ -240,7 +285,11 @@
 	<!-- Page header -->
 	<div class="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-6">
 		<h1 class="text-base font-semibold">{m.settings_booking_preferences()}</h1>
-		<Button size="sm" onclick={handleSave} disabled={!isDirty || updateMutation.isPending}>
+		<Button
+			size="sm"
+			onclick={handleSave}
+			disabled={!isDirty || !!customFieldsError || updateMutation.isPending}
+		>
 			{updateMutation.isPending ? m.common_saving() : m.common_save()}
 		</Button>
 	</div>
@@ -469,50 +518,89 @@
 						</div>
 					{/each}
 
-					{#each customFields as field, i (i)}
-						<div class="flex flex-wrap items-center gap-3">
-							<Switch bind:checked={field.enabled} />
-							{#if editingFieldIndex === i}
-								<Input
-									type="text"
-									bind:value={field.label}
-									placeholder={m.prefs_field_label_placeholder()}
-									class="h-8 w-48 text-xs"
-									onblur={() => (editingFieldIndex = null)}
-									onkeydown={(e) => {
-										if (e.key === 'Enter') editingFieldIndex = null;
-									}}
-								/>
-							{:else}
-								<button
-									type="button"
-									class="cursor-pointer text-xs"
-									onclick={() => (editingFieldIndex = i)}
-								>
-									{field.label || m.prefs_field_placeholder()}
-								</button>
-							{/if}
-							<div class="ml-auto flex items-center gap-2">
-								<span class="text-xs text-muted-foreground">{m.prefs_required()}</span>
-								<Switch
-									bind:checked={field.required}
-									disabled={!field.enabled}
-									class={!field.enabled ? 'opacity-40' : ''}
-								/>
-								<Button
-									variant="ghost"
-									size="icon"
-									class="h-7 w-7 text-muted-foreground hover:text-destructive "
-									onclick={() => removeCustomField(i)}
-									aria-label={m.prefs_remove_field()}
-								>
-									<Trash size={14} />
-								</Button>
-							</div>
-						</div>
-					{/each}
+					<DragDropProvider onDragEnd={onFieldDragEnd}>
+						{#each customFields as field, i (field.key)}
+							{@const selectedType = customFieldType(field.type)}
+							<SortableCustomField id={field.key} index={i}>
+								<div class="flex flex-wrap items-center gap-3">
+									<Switch bind:checked={field.enabled} />
+									<div class="w-48">
+										{#if editingFieldKey === field.key}
+											<Input
+												type="text"
+												bind:value={field.label}
+												placeholder={m.prefs_field_label_placeholder()}
+												class="h-8 w-48 text-xs"
+												onblur={() => (editingFieldKey = null)}
+												onkeydown={(e) => {
+													if (e.key === 'Enter') editingFieldKey = null;
+												}}
+											/>
+										{:else}
+											<button
+												type="button"
+												class="max-w-48 cursor-pointer truncate text-left text-xs"
+												onclick={() => (editingFieldKey = field.key)}
+											>
+												{field.label || m.prefs_field_placeholder()}
+											</button>
+										{/if}
+									</div>
+									<Select.Root
+										type="single"
+										value={field.type}
+										onValueChange={(value) => setFieldType(field, value as CustomContactFieldType)}
+									>
+										<Select.Trigger class="h-8 w-44 text-xs" aria-label={m.prefs_field_type()}>
+											<span class="flex items-center gap-2">
+												<selectedType.icon size={14} class="text-muted-foreground" />
+												{selectedType.label()}
+											</span>
+										</Select.Trigger>
+										<Select.Content>
+											{#each CUSTOM_FIELD_TYPES as t (t.value)}
+												<Select.Item value={t.value} label={t.label()} class="text-xs">
+													<span class="flex items-center gap-2">
+														<t.icon size={14} class="text-muted-foreground" />
+														{t.label()}
+													</span>
+												</Select.Item>
+											{/each}
+										</Select.Content>
+									</Select.Root>
+									<div class="ml-auto flex items-center gap-2">
+										<span class="text-xs text-muted-foreground">{m.prefs_required()}</span>
+										<Switch
+											bind:checked={field.required}
+											disabled={!field.enabled}
+											class={!field.enabled ? 'opacity-40' : ''}
+										/>
+										<Button
+											variant="ghost"
+											size="icon"
+											class="h-7 w-7 text-muted-foreground hover:text-destructive "
+											onclick={() => removeCustomField(field.key)}
+											aria-label={m.prefs_remove_field()}
+										>
+											<Trash size={14} />
+										</Button>
+									</div>
+								</div>
+								{#if field.type === 'select'}
+									<CustomFieldOptions
+										bind:options={() => field.options ?? [], (v) => (field.options = v)}
+										group={field.key}
+									/>
+								{/if}
+							</SortableCustomField>
+						{/each}
+					</DragDropProvider>
 				{/if}
 			</div>
+
+			{#if business !== null && customFieldsError}
+				<p class="text-xs text-destructive">{customFieldsError}</p>
+			{/if}
 
 			<Button
 				variant="ghost"

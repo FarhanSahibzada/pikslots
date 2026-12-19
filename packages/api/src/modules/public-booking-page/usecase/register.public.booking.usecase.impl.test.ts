@@ -18,6 +18,8 @@ import {
   InfrastructureError,
   IServiceRepository,
   IUserRepository,
+  type CustomContactField,
+  type InvalidCustomFieldAnswerError,
   type OnlineBookingDisabledError,
   type RegisterPublicBookingCommand,
   ServiceNotFoundError,
@@ -28,6 +30,7 @@ import { BookingRepositoryTestImpl } from '../../booking/repository/booking.repo
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
+import { withCustomContactFields } from '../../business/repository/business.test.helpers';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
 import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
@@ -38,6 +41,21 @@ import { USER_TEST_DATA } from '../../user/repository/user.test.data';
 jest.mock('uuid', () => ({
   v7: () => 'mock-generated-id',
 }));
+
+const PREFERRED_STYLIST: CustomContactField = {
+  label: 'Preferred stylist',
+  enabled: true,
+  required: false,
+  type: 'text',
+};
+
+function setCustomFields(fields: CustomContactField[]) {
+  const index = BUSINESS_TEST_DATA.findIndex((b) => b.id === 'business-1');
+  BUSINESS_TEST_DATA[index] = withCustomContactFields(
+    BUSINESS_TEST_DATA[index],
+    fields,
+  );
+}
 
 function buildCommand(
   overrides: Partial<RegisterPublicBookingCommand> = {},
@@ -91,6 +109,7 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     USER_TEST_DATA.push(...originalUsers);
     BUSINESS_TEST_DATA.length = 0;
     BUSINESS_TEST_DATA.push(...originalBusinesses);
+    setCustomFields([PREFERRED_STYLIST]);
 
     customerNotificationAdd = jest.fn().mockResolvedValue(undefined);
 
@@ -151,10 +170,12 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
       firstName: 'Jane',
       lastName: 'Doe',
     });
-    expect(created.ok && created.value?.additionalFields).toEqual({
-      'Preferred stylist': 'Any',
-    });
+    // The answers belong to the booking, not the customer.
+    expect(created.ok && created.value?.additionalFields).toBeNull();
     expect(saveSpy).toHaveBeenCalledTimes(1);
+    expect(saveSpy.mock.calls[0][0].customFieldAnswers).toEqual([
+      { label: 'Preferred stylist', type: 'text', value: 'Any' },
+    ]);
   });
 
   it('finds an existing customer by email instead of creating a duplicate', async () => {
@@ -177,8 +198,9 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(CUSTOMER_TEST_DATA.length).toBe(before);
   });
 
-  it('reuses an existing customer without overwriting its custom fields', async () => {
+  it("saves a returning customer's answers on the new booking and leaves the customer as it was", async () => {
     const before = CUSTOMER_TEST_DATA.length;
+    const saveSpy = jest.spyOn(bookingRepository, 'save');
     const result = await useCase.execute(
       buildCommand({
         contact: {
@@ -205,6 +227,10 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(updated.ok && updated.value?.additionalFields).toEqual({
       'Preferred stylist': 'Any',
     });
+    // Only "Preferred stylist" is a field of business-1, so "Hair length" is dropped.
+    expect(saveSpy.mock.calls[0][0].customFieldAnswers).toEqual([
+      { label: 'Preferred stylist', type: 'text', value: 'Bob' },
+    ]);
   });
 
   it('always creates a new customer when no email is provided', async () => {
@@ -450,5 +476,85 @@ describe('RegisterPublicBookingUseCaseImpl', () => {
     expect(saveSpy).not.toHaveBeenCalled();
     expect(customerNotificationAdd).not.toHaveBeenCalled();
     expect(teamNotificationAdd).not.toHaveBeenCalled();
+  });
+  describe('custom field answers', () => {
+    const fields: CustomContactField[] = [
+      PREFERRED_STYLIST,
+      {
+        label: 'I agree to the terms',
+        enabled: true,
+        required: true,
+        type: 'checkbox',
+      },
+      {
+        label: 'Hair length',
+        enabled: true,
+        required: false,
+        type: 'select',
+        options: ['Short', 'Long'],
+      },
+      { label: 'Hidden', enabled: false, required: true, type: 'text' },
+    ];
+
+    const contact = (customFields: Record<string, string>) => ({
+      firstName: 'Jane',
+      lastName: 'Doe',
+      email: 'jane.doe@example.com',
+      customFields,
+    });
+
+    beforeEach(() => setCustomFields(fields));
+
+    it('stores toggles as "true"/"false" and drops answers to unknown or disabled fields', async () => {
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+      const result = await useCase.execute(
+        buildCommand({
+          contact: contact({
+            'Preferred stylist': ' Any ',
+            'I agree to the terms': 'true',
+            'Hair length': 'Long',
+            Hidden: 'x',
+            Unknown: 'y',
+          }),
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(saveSpy.mock.calls[0][0].customFieldAnswers).toEqual([
+        { label: 'Preferred stylist', type: 'text', value: 'Any' },
+        { label: 'I agree to the terms', type: 'checkbox', value: 'true' },
+        { label: 'Hair length', type: 'select', value: 'Long' },
+      ]);
+    });
+
+    it.each([
+      [
+        'an unchecked required checkbox',
+        { 'I agree to the terms': 'false' },
+        'required',
+      ],
+      [
+        'a select value that is not an option',
+        { 'I agree to the terms': 'true', 'Hair length': 'Medium' },
+        'not_an_option',
+      ],
+    ])('rejects %s and writes nothing', async (_name, customFields, reason) => {
+      const customersBefore = CUSTOMER_TEST_DATA.length;
+      const saveSpy = jest.spyOn(bookingRepository, 'save');
+
+      const result = await useCase.execute(
+        buildCommand({ contact: contact(customFields) }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        const error = result.error as InvalidCustomFieldAnswerError;
+        expect(error.kind).toBe('invalid_custom_field_answer');
+        expect(error.reason).toBe(reason);
+      }
+      expect(CUSTOMER_TEST_DATA.length).toBe(customersBefore);
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
+    });
   });
 });

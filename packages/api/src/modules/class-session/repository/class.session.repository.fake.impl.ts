@@ -6,6 +6,7 @@ import {
   ClassSessionGuestSummary,
   ClassSessionNotFoundError,
   ClassSessionRepository,
+  CustomFieldAnswer,
   err,
   InfrastructureError,
   ok,
@@ -17,6 +18,12 @@ import { CLASS_SESSION_TEST_DATA } from './class.session.test.data';
 
 /** Booking references handed out by the fake, keyed by `${sessionId}:${customerId}`. */
 export const CLASS_SESSION_GUEST_REFS = new Map<string, string>();
+
+/** Custom field answers given to the fake, keyed by `${sessionId}:${customerId}`. */
+export const CLASS_SESSION_GUEST_ANSWERS = new Map<
+  string,
+  CustomFieldAnswer[]
+>();
 
 const guestRef = (sessionId: string, customerId: string): string => {
   const key = `${sessionId}:${customerId}`;
@@ -127,6 +134,9 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
             fullName: customer.name,
             email: customer.email,
             profileImageUrl: customer.profileImageUrl,
+            customFieldAnswers:
+              CLASS_SESSION_GUEST_ANSWERS.get(`${sessionId}:${customerId}`) ??
+              [],
           },
         ];
       }),
@@ -137,6 +147,7 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
     sessionId: string,
     customerId: string,
     addedBy: string,
+    customFieldAnswers: CustomFieldAnswer[] = [],
   ): Promise<
     Result<
       { bookingRef: string },
@@ -184,6 +195,9 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
       updatedAt: new Date(),
       updatedBy: addedBy,
     });
+    CLASS_SESSION_GUEST_ANSWERS.set(`${sessionId}:${customerId}`, [
+      ...customFieldAnswers,
+    ]);
     return ok({ bookingRef: guestRef(sessionId, customerId) });
   }
 

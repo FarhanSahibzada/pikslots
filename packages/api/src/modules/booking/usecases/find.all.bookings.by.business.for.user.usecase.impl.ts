@@ -49,6 +49,7 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
         | 'customerId'
         | 'label'
         | 'notes'
+        | 'customFieldAnswers'
       >[],
       UnauthorizedError | InfrastructureError
     >
@@ -100,6 +101,7 @@ export class FindAllBookingsByBusinessForUserUseCaseImpl implements FindAllBooki
         customerId: b.customerId,
         label: b.label,
         notes: b.notes,
+        customFieldAnswers: b.customFieldAnswers,
       })),
     );
   }

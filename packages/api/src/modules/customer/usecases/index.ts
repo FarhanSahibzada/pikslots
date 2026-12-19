@@ -8,6 +8,7 @@ import {
   IUpdateCustomerProfileImageUseCase,
   IDebounceCustomerSearchByBusinessIdUseCase,
   IExportCustomersByBusinessUseCase,
+  IFindLatestBookingAnswersUseCase,
 } from '@pikslots/domain';
 import { RegisterCustomerUseCaseImpl } from './register.customer.usecase.impl';
 import { EditCustomerUseCaseImpl } from './edit.customer.usecase.impl';
@@ -17,6 +18,7 @@ import { FindCustomerByIdUseCaseImpl } from './find.customer.by.id.usecase.impl'
 import { UpdateCustomerProfileImageUseCaseImpl } from './update.customer.profile.image.usecase.impl';
 import { DebounceCustomerSearchByBusinessIdUseCaseImpl } from './debounce.customer.search.by.business.id.usecase.impl';
 import { ExportCustomersByBusinessUseCaseImpl } from './export.customers.by.business.usecase.impl';
+import { FindLatestBookingAnswersUseCaseImpl } from './find.latest.booking.answers.usecase.impl';
 
 export const CUSTOMER_USECASES: Provider[] = [
   { useClass: RegisterCustomerUseCaseImpl, provide: IRegisterCustomerUseCase },
@@ -38,5 +40,9 @@ export const CUSTOMER_USECASES: Provider[] = [
   {
     useClass: ExportCustomersByBusinessUseCaseImpl,
     provide: IExportCustomersByBusinessUseCase,
+  },
+  {
+    useClass: FindLatestBookingAnswersUseCaseImpl,
+    provide: IFindLatestBookingAnswersUseCase,
   },
 ];

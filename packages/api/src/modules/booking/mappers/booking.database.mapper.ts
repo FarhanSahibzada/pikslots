@@ -23,6 +23,7 @@ export class BookingPersistenceMapper {
       serviceSnapshot: row.service_snapshot,
       label: row.label ?? null,
       notes: row.notes ?? null,
+      customFieldAnswers: row.custom_field_answers ?? [],
       ...persistenceAuditToDomain(row),
     });
   }
@@ -41,6 +42,8 @@ export class BookingPersistenceMapper {
       service_snapshot: booking.serviceSnapshot,
       label: booking.label,
       notes: booking.notes,
+      // A string, because `pg` would write a plain array as a Postgres array, not JSON.
+      custom_field_answers: JSON.stringify(booking.customFieldAnswers),
       ...domainAuditToPersistence(booking),
     };
   }
