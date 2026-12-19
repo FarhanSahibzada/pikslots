@@ -2,6 +2,7 @@ import { HttpStatus, applyDecorators } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 import { RegisterPublicBookingDto } from '../dto/register.public.booking.dto';
+import { RegisterPublicClassBookingDto } from '../dto/register.public.class.booking.dto';
 
 export const GetPublicBookingPageDetailsDocs = () =>
   applyDecorators(
@@ -121,6 +122,22 @@ export const GetPublicBookingPageDetailsDocs = () =>
                 },
               ],
             },
+            classes: {
+              groups: [],
+              classes: [
+                {
+                  id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80',
+                  title: 'Morning Yoga',
+                  description: 'Gentle flow for all levels',
+                  images: [],
+                  durationInMins: 60,
+                  seats: 12,
+                  cost: 2500,
+                  colorCode: '#0d9488',
+                  isHiddenFromBookingPage: false,
+                },
+              ],
+            },
             teamMembers: [
               {
                 id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e',
@@ -184,6 +201,130 @@ export const RegisterPublicBookingDocs = () =>
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
       description: 'Assigned team member is not part of this business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const GetPublicClassSessionsDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Get a class and its bookable sessions',
+      description:
+        'Sessions starting between now + lead time and the end of the scheduling window. ' +
+        'Works for classes hidden from the booking page, so their direct link still books. ' +
+        'The guest list is never returned, only seats left.',
+    }),
+    ApiParam({
+      name: 'businessSlug',
+      description: 'Business slug',
+      example: 'my-business',
+    }),
+    ApiParam({
+      name: 'classId',
+      description: 'Class id',
+      example: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80',
+    }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Class and sessions retrieved successfully',
+      schema: {
+        example: {
+          data: {
+            class: {
+              id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80',
+              title: 'Morning Yoga',
+              description: 'Gentle flow for all levels',
+              images: [],
+              durationInMins: 60,
+              seats: 12,
+              cost: 2500,
+              colorCode: '#0d9488',
+              isHiddenFromBookingPage: false,
+            },
+            sessions: [
+              {
+                id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a81',
+                startTime: '2026-06-16T09:00:00.000Z',
+                endTime: '2026-06-16T10:00:00.000Z',
+                cost: 2500,
+                durationInMins: 60,
+                seats: 12,
+                seatsLeft: 4,
+                provider: {
+                  id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e',
+                  firstName: 'John',
+                  lastName: 'Doe',
+                  avatarUrl: null,
+                },
+              },
+            ],
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'The business has turned online booking off',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Booking page or class not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const RegisterPublicClassBookingDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Book a seat in a class session from the booking page',
+      description:
+        'Finds or creates the customer from the contact details and adds them ' +
+        'as a guest. The guest gets their own booking reference.',
+    }),
+    ApiBody({ type: RegisterPublicClassBookingDto }),
+    ApiResponse({
+      status: HttpStatus.CREATED,
+      description: 'Seat booked',
+      schema: {
+        example: {
+          data: {
+            message: 'success',
+            bookingRef: 'BK3KX9M2P',
+            sessionRef: 'CS3KX9M2P',
+          },
+          statusCode: 201,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description: 'The business has turned online booking off',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description:
+        'Class session not found, deleted, its class was deleted, or it is outside the booking window',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description:
+        'class_session_full (every seat taken) or already_joined_class_session',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({

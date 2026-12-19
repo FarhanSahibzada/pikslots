@@ -6,6 +6,7 @@ import { PublicBookingPageUseCaseFactory } from './factory/public.booking.page.u
 import { PUBLIC_BOOKING_PAGE_USECASES } from './usecase';
 import { BookingModule } from '../booking/booking.module';
 import { BusinessModule } from '../business/business.module';
+import { ClassSessionModule } from '../class-session/class.session.module';
 import { CustomerModule } from '../customer/customer.module';
 import { ServiceModule } from '../service/service.module';
 import { UserModule } from '../user/user.module';
@@ -14,6 +15,7 @@ import { UserModule } from '../user/user.module';
   imports: [
     BookingModule,
     BusinessModule,
+    ClassSessionModule,
     CustomerModule,
     ServiceModule,
     UserModule,

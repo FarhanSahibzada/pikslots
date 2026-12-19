@@ -20,6 +20,8 @@ const PUBLIC_ROUTES: string[] = [
   '/users/available-dates/*', // get available dates
   '/public-booking-page/*/booking-details',
   '/public-booking/register',
+  '/public-booking-page/*/classes/*', // a class and its bookable sessions
+  '/public-booking/class-sessions/register',
   '/onboarding/complete',
   '/onboarding/status',
   '/health',
@@ -30,11 +32,12 @@ function isPublicRoute(originalUrl: string): boolean {
 
   return PUBLIC_ROUTES.some((route) => {
     if (!route.includes('*')) return path === route;
-    if (route.endsWith('/*')) {
+    // trailing wildcard on a fixed prefix: matches the prefix and anything below it
+    if (route.endsWith('/*') && !route.slice(0, -2).includes('*')) {
       const prefix = route.slice(0, -2);
       return path === prefix || path.startsWith(prefix + '/');
     }
-    // mid-path wildcard: convert to regex where * matches one path segment
+    // any other wildcard: convert to regex where * matches one path segment
     const regex = new RegExp(
       '^' +
         route.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]+') +

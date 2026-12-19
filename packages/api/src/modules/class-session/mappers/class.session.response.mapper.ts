@@ -33,6 +33,7 @@ export function toClassSessionGuestResponse(
 ): ClassSessionGuestResponse {
   return {
     customerId: guest.customerId,
+    bookingRef: guest.bookingRef,
     firstName: guest.fullName.firstName,
     lastName: guest.fullName.lastName,
     email: guest.email,

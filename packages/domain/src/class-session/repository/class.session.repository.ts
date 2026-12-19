@@ -1,11 +1,17 @@
 import type { Result } from '../../shared/result';
 import type { FullName, InfrastructureError } from '../../shared';
-import type { ClassSessionNotFoundError } from '../errors';
+import type {
+  AlreadyJoinedClassSessionError,
+  ClassSessionFullError,
+  ClassSessionNotFoundError,
+} from '../errors';
 import type { ClassSession } from '../class.session.entity';
 
 /** Display data for one guest on a session (joined from customers). */
 export interface ClassSessionGuestSummary {
   customerId: string;
+  /** The guest's own booking reference, e.g. "BK3KX9M2P". */
+  bookingRef: string;
   fullName: FullName;
   email: string | null;
   profileImageUrl: string | null;
@@ -34,6 +40,24 @@ export interface ClassSessionRepository {
   findGuestSummaries(
     sessionId: string,
   ): Promise<Result<ClassSessionGuestSummary[], InfrastructureError>>;
+  /**
+   * Adds one guest to a session if a seat is free. The seat check and the
+   * insert run in one transaction with the session row locked, so two people
+   * can never take the last seat. Returns the guest's new booking reference.
+   */
+  addGuestIfSeatAvailable(
+    sessionId: string,
+    customerId: string,
+    addedBy: string,
+  ): Promise<
+    Result<
+      { bookingRef: string },
+      | ClassSessionNotFoundError
+      | ClassSessionFullError
+      | AlreadyJoinedClassSessionError
+      | InfrastructureError
+    >
+  >;
   /** Of the given customer ids, the ones that exist (not deleted) in the business. */
   findExistingCustomerIds(
     customerIds: string[],

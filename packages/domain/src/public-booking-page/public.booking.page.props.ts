@@ -65,8 +65,55 @@ export interface TeamMemberDetails {
   serviceIds: string[] | null;
 }
 
+/** A class as customers see it. Only classes with an upcoming session are listed. */
+export interface PublicClass {
+  id: string;
+  title: string;
+  description: string;
+  images: string[];
+  durationInMins: number;
+  seats: number;
+  cost: number;
+  colorCode: string;
+  isHiddenFromBookingPage: boolean;
+}
+
+export interface PublicClassGroup {
+  id: string;
+  name: string;
+  classes: PublicClass[];
+}
+
+export type ClassesDetails = {
+  groups: PublicClassGroup[];
+  classes: PublicClass[];
+};
+
+/** One bookable run of a class. The guest list is never exposed. */
+export interface PublicClassSession {
+  id: string;
+  startTime: string; // ISO 8601 UTC
+  endTime: string; // ISO 8601 UTC
+  cost: number;
+  durationInMins: number;
+  seats: number;
+  seatsLeft: number;
+  provider: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl: string | null;
+  };
+}
+
+export interface PublicClassWithSessions {
+  class: PublicClass;
+  sessions: PublicClassSession[];
+}
+
 export interface PublicBookingPage {
   business: BusinessDetails;
   services: ServicesDetails;
+  classes: ClassesDetails;
   teamMembers: TeamMemberDetails[];
 }

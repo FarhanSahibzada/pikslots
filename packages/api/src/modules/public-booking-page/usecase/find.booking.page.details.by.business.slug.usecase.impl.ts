@@ -9,7 +9,16 @@ import {
   PublicBookingPageDetailsNotFound,
   Result,
 } from '@pikslots/domain';
-import type { Services, PublicBookingPageRepository } from '@pikslots/domain';
+import type {
+  BusinessDetails,
+  ClassesDetails,
+  PublicBookingPageRepository,
+  PublicClass,
+  Services,
+} from '@pikslots/domain';
+import { bookingWindowRange } from '@pikslots/datetime';
+
+const NO_CLASSES: ClassesDetails = { groups: [], classes: [] };
 
 @Injectable()
 export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBookingPageDetailsByBusinessSlugUseCase {
@@ -52,6 +61,7 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
       return ok({
         business,
         services: { groups: [], services: [] },
+        classes: NO_CLASSES,
         teamMembers: [],
       });
     }
@@ -83,6 +93,10 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
     if (!teamMembersResult.ok) return err(teamMembersResult.error);
     if (!serviceUserAssignment.ok) return err(serviceUserAssignment.error);
 
+    const classesResult = await this.findClasses(business);
+    if (!classesResult.ok) return err(classesResult.error);
+    const classes = classesResult.value;
+
     const visibleServices = servicesResult.value.filter(
       (s) => !s.isHiddenFromBookingPage,
     );
@@ -106,6 +120,7 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
       return ok({
         business,
         services: { groups: [], services: visibleServices },
+        classes,
         teamMembers: teamMembers,
       });
     }
@@ -163,7 +178,78 @@ export class FindBookingPageDetailsByBusinessSlugUseCaseImpl implements FindBook
     return ok({
       business,
       services: { groups: publicServiceGroups, services: ungroupedServices },
+      classes,
       teamMembers: teamMembers,
+    });
+  }
+
+  /**
+   * Classes customers can book now: not hidden, with at least one session
+   * inside the lead time and scheduling window. Grouped like services; a class
+   * in no group is listed on its own.
+   */
+  private async findClasses(
+    business: BusinessDetails,
+  ): Promise<Result<ClassesDetails, InfrastructureError>> {
+    if (!business.bookingSetup.classesSectionVisible) return ok(NO_CLASSES);
+
+    const window = bookingWindowRange(
+      business.locationDetails.timeZone,
+      business.bookingPolicies.leadTime,
+      business.bookingPolicies.scheduleWindow,
+    );
+    if (window.start >= window.end) return ok(NO_CLASSES);
+
+    const classesResult =
+      await this.publicBookingPageRepository.findBookableClassesByBusinessId(
+        business.id,
+        window.start,
+        window.end,
+      );
+    if (!classesResult.ok) return err(classesResult.error);
+    const bookable = classesResult.value;
+    if (bookable.length === 0) return ok(NO_CLASSES);
+
+    const [groupsResult, assignmentsResult] = await Promise.all([
+      this.publicBookingPageRepository.findAllClassGroupDetailsByBusinessId(
+        business.id,
+      ),
+      this.publicBookingPageRepository.findAllClassGroupAssignmentByBusinessId(
+        business.id,
+      ),
+    ]);
+    if (!groupsResult.ok) return err(groupsResult.error);
+    if (!assignmentsResult.ok) return err(assignmentsResult.error);
+
+    const classById = new Map<string, PublicClass>(
+      bookable.map((cls) => [cls.id, cls]),
+    );
+    const classIdsByGroup = new Map<string, string[]>();
+    for (const assignment of assignmentsResult.value) {
+      if (!classById.has(assignment.classId)) continue;
+      const ids = classIdsByGroup.get(assignment.classGroupId) ?? [];
+      ids.push(assignment.classId);
+      classIdsByGroup.set(assignment.classGroupId, ids);
+    }
+
+    const groups = groupsResult.value
+      .map((group) => ({
+        id: group.id,
+        name: group.name,
+        classes: (classIdsByGroup.get(group.id) ?? []).map(
+          (id) => classById.get(id)!,
+        ),
+      }))
+      .filter((group) => group.classes.length > 0);
+
+    // Assignments to deleted groups don't count, so those classes stay listed.
+    const grouped = new Set(
+      groups.flatMap((group) => group.classes.map((cls) => cls.id)),
+    );
+
+    return ok({
+      groups,
+      classes: bookable.filter((cls) => !grouped.has(cls.id)),
     });
   }
 }

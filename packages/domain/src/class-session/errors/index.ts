@@ -20,3 +20,24 @@ export type SeatsExceededError = ErrorShape & {
   guests: number;
   seats: number;
 };
+
+/**
+ * Every seat on the session is taken. Returned when a customer tries to book
+ * the last seat after someone else got it first.
+ * @example { kind: 'class_session_full', sessionId: '0193...', seats: 10 }
+ */
+export type ClassSessionFullError = ErrorShape & {
+  kind: 'class_session_full';
+  sessionId: string;
+  seats: number;
+};
+
+/**
+ * The customer is already a guest on this session.
+ * @example { kind: 'already_joined_class_session', sessionId: '0193...', customerId: '0193...' }
+ */
+export type AlreadyJoinedClassSessionError = ErrorShape & {
+  kind: 'already_joined_class_session';
+  sessionId: string;
+  customerId: string;
+};

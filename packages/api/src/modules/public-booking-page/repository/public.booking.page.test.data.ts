@@ -1,5 +1,6 @@
 import type {
   BusinessDetails,
+  PublicClass,
   Services,
   TeamMemberDetails,
 } from '@pikslots/domain';
@@ -31,15 +32,20 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     bookingPolicies: {
       cancellationWindowHours: 24,
       requiresDeposit: false,
+      leadTime: { unit: 'hours', value: 1 },
+      scheduleWindow: { unit: 'days', value: 30 },
     } as unknown as BusinessDetails['bookingPolicies'],
     locationDetails: {
       address: '123 Main St',
       city: 'Karachi',
       country: 'PK',
+      timeZone: 'Asia/Karachi',
+      currency: 'PKR',
     } as unknown as BusinessDetails['locationDetails'],
     bookingSetup: {
       allowOnlineBooking: true,
       bufferBetweenBookingsMins: 10,
+      classesSectionVisible: true,
     } as unknown as BusinessDetails['bookingSetup'],
     bookingContactFields: {
       requireEmail: true,
@@ -360,5 +366,242 @@ export const PUBLIC_BOOKING_PAGE_SERVICE_USER_ASSIGNMENTS_TEST_DATA: {
     serviceId: 'service-haircut-1',
     userId: 'user-former-1',
     businessId: 'business-1',
+  },
+];
+
+// ── Classes ──────────────────────────────────────────────────────────────────
+// Session times are relative to when the tests run, so "upcoming" stays true.
+
+const hoursFromNow = (hours: number): string =>
+  new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+
+export const PUBLIC_BOOKING_PAGE_CLASSES_TEST_DATA: (PublicClass & {
+  businessId: string;
+  isDeleted: boolean;
+})[] = [
+  {
+    id: 'class-yoga-1',
+    businessId: 'business-1',
+    title: 'Morning Yoga',
+    description: 'Gentle flow for all levels.',
+    images: [],
+    durationInMins: 60,
+    seats: 10,
+    cost: 2500,
+    colorCode: '#0d9488',
+    isHiddenFromBookingPage: false,
+    isDeleted: false,
+  },
+  {
+    id: 'class-pilates-1',
+    businessId: 'business-1',
+    title: 'Pilates',
+    description: 'Core strength.',
+    images: [],
+    durationInMins: 45,
+    seats: 2,
+    cost: 3000,
+    colorCode: '#7c3aed',
+    isHiddenFromBookingPage: false,
+    isDeleted: false,
+  },
+  {
+    // hidden from the page, but its direct link still books
+    id: 'class-private-1',
+    businessId: 'business-1',
+    title: 'Private Workshop',
+    description: 'Invite only.',
+    images: [],
+    durationInMins: 90,
+    seats: 4,
+    cost: 0,
+    colorCode: '#f97316',
+    isHiddenFromBookingPage: true,
+    isDeleted: false,
+  },
+  {
+    // no upcoming sessions, so not listed
+    id: 'class-dance-1',
+    businessId: 'business-1',
+    title: 'Dance',
+    description: 'Salsa basics.',
+    images: [],
+    durationInMins: 60,
+    seats: 12,
+    cost: 1500,
+    colorCode: '#e11d48',
+    isHiddenFromBookingPage: false,
+    isDeleted: false,
+  },
+  {
+    id: 'class-deleted-1',
+    businessId: 'business-1',
+    title: 'Old Class',
+    description: '',
+    images: [],
+    durationInMins: 60,
+    seats: 5,
+    cost: 0,
+    colorCode: '#000000',
+    isHiddenFromBookingPage: false,
+    isDeleted: true,
+  },
+];
+
+export const PUBLIC_BOOKING_PAGE_CLASS_GROUPS_TEST_DATA: {
+  id: string;
+  name: string;
+  businessId: string;
+  isDeleted: boolean;
+}[] = [
+  {
+    id: 'class-group-fitness-1',
+    name: 'Fitness',
+    businessId: 'business-1',
+    isDeleted: false,
+  },
+];
+
+export const PUBLIC_BOOKING_PAGE_CLASS_GROUP_ASSIGNMENTS_TEST_DATA: {
+  classId: string;
+  classGroupId: string;
+  businessId: string;
+  isDeleted: boolean;
+}[] = [
+  {
+    classId: 'class-pilates-1',
+    classGroupId: 'class-group-fitness-1',
+    businessId: 'business-1',
+    isDeleted: false,
+  },
+];
+
+export const PUBLIC_BOOKING_PAGE_CLASS_SESSIONS_TEST_DATA: {
+  id: string;
+  classId: string;
+  businessId: string;
+  startTime: string;
+  endTime: string;
+  cost: number;
+  durationInMins: number;
+  seats: number;
+  guestCount: number;
+  provider: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    avatarUrl: string | null;
+  };
+  isDeleted: boolean;
+}[] = [
+  {
+    id: 'session-yoga-tomorrow',
+    classId: 'class-yoga-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(24),
+    endTime: hoursFromNow(25),
+    cost: 2500,
+    durationInMins: 60,
+    seats: 10,
+    guestCount: 3,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: false,
+  },
+  {
+    // inside the 1 hour lead time, so not bookable
+    id: 'session-yoga-too-soon',
+    classId: 'class-yoga-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(0.5),
+    endTime: hoursFromNow(1.5),
+    cost: 2500,
+    durationInMins: 60,
+    seats: 10,
+    guestCount: 0,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: false,
+  },
+  {
+    // past the 30 day scheduling window
+    id: 'session-yoga-too-far',
+    classId: 'class-yoga-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(24 * 40),
+    endTime: hoursFromNow(24 * 40 + 1),
+    cost: 2500,
+    durationInMins: 60,
+    seats: 10,
+    guestCount: 0,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: false,
+  },
+  {
+    id: 'session-pilates-full',
+    classId: 'class-pilates-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(48),
+    endTime: hoursFromNow(48.75),
+    cost: 3000,
+    durationInMins: 45,
+    seats: 2,
+    guestCount: 2,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: false,
+  },
+  {
+    id: 'session-private-1',
+    classId: 'class-private-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(72),
+    endTime: hoursFromNow(73.5),
+    cost: 0,
+    durationInMins: 90,
+    seats: 4,
+    guestCount: 0,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: false,
+  },
+  {
+    id: 'session-dance-deleted',
+    classId: 'class-dance-1',
+    businessId: 'business-1',
+    startTime: hoursFromNow(24),
+    endTime: hoursFromNow(25),
+    cost: 1500,
+    durationInMins: 60,
+    seats: 12,
+    guestCount: 0,
+    provider: {
+      id: 'user-stylist-1',
+      firstName: 'Amina',
+      lastName: 'Khan',
+      avatarUrl: null,
+    },
+    isDeleted: true,
   },
 ];

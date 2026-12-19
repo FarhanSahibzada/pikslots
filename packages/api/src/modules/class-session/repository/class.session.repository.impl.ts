@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  AlreadyJoinedClassSessionError,
   ClassSession,
+  ClassSessionFullError,
   ClassSessionGuestSummary,
   ClassSessionNotFoundError,
   ClassSessionRepository,
@@ -206,6 +208,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
         )
         .select([
           'customers.id as customerId',
+          'class_session_guests.booking_ref as bookingRef',
           'customers.first_name as firstName',
           'customers.last_name as lastName',
           'customers.email as email',
@@ -219,6 +222,7 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
       return ok(
         rows.map((row) => ({
           customerId: row.customerId,
+          bookingRef: row.bookingRef,
           fullName: { firstName: row.firstName, lastName: row.lastName },
           email: row.email,
           profileImageUrl: row.profileImageUrl,
@@ -227,6 +231,99 @@ export class ClassSessionRepositoryImpl implements ClassSessionRepository {
     } catch (cause) {
       return err(
         infrastructureError('Failed to find class session guests', cause),
+      );
+    }
+  }
+
+  async addGuestIfSeatAvailable(
+    sessionId: string,
+    customerId: string,
+    addedBy: string,
+  ): Promise<
+    Result<
+      { bookingRef: string },
+      | ClassSessionNotFoundError
+      | ClassSessionFullError
+      | AlreadyJoinedClassSessionError
+      | InfrastructureError
+    >
+  > {
+    try {
+      type Outcome =
+        | { kind: 'added'; bookingRef: string }
+        | { kind: 'not_found' }
+        | { kind: 'full'; seats: number }
+        | { kind: 'already_joined' };
+
+      const outcome = await this.db
+        .transaction()
+        .execute(async (trx): Promise<Outcome> => {
+          // Locking the session row makes concurrent bookings for the same
+          // session wait here, so the count below can't go stale.
+          const session = await trx
+            .selectFrom('class_sessions')
+            .select(['id', 'business_id', 'seats'])
+            .where('id', '=', sessionId)
+            .where('is_deleted', '=', false)
+            .forUpdate()
+            .executeTakeFirst();
+
+          if (!session) return { kind: 'not_found' };
+
+          const existing = await trx
+            .selectFrom('class_session_guests')
+            .select('customer_id')
+            .where('class_session_id', '=', sessionId)
+            .execute();
+
+          if (existing.some((row) => row.customer_id === customerId)) {
+            return { kind: 'already_joined' };
+          }
+          if (existing.length >= session.seats) {
+            return { kind: 'full', seats: session.seats };
+          }
+
+          const row = ClassSessionPersistenceMapper.guestRow(
+            session.id,
+            session.business_id,
+            customerId,
+            addedBy,
+          );
+          await trx.insertInto('class_session_guests').values(row).execute();
+          return { kind: 'added', bookingRef: row.booking_ref };
+        });
+
+      switch (outcome.kind) {
+        case 'added':
+          return ok({ bookingRef: outcome.bookingRef });
+        case 'not_found':
+          return err<ClassSessionNotFoundError>({
+            kind: 'class_session_not_found',
+            by: 'id',
+            value: sessionId,
+            message: `Class session not found for id: ${sessionId}`,
+            timestamp: new Date(),
+          });
+        case 'full':
+          return err<ClassSessionFullError>({
+            kind: 'class_session_full',
+            sessionId,
+            seats: outcome.seats,
+            message: 'Every seat on this class session is taken',
+            timestamp: new Date(),
+          });
+        case 'already_joined':
+          return err<AlreadyJoinedClassSessionError>({
+            kind: 'already_joined_class_session',
+            sessionId,
+            customerId,
+            message: 'This customer has already booked this class session',
+            timestamp: new Date(),
+          });
+      }
+    } catch (cause) {
+      return err(
+        infrastructureError('Failed to add class session guest', cause),
       );
     }
   }

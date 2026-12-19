@@ -1,5 +1,8 @@
 import {
+  AlreadyJoinedClassSessionError,
+  Booking,
   ClassSession,
+  ClassSessionFullError,
   ClassSessionGuestSummary,
   ClassSessionNotFoundError,
   ClassSessionRepository,
@@ -9,7 +12,21 @@ import {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
+import { randomUUID } from 'crypto';
 import { CLASS_SESSION_TEST_DATA } from './class.session.test.data';
+
+/** Booking references handed out by the fake, keyed by `${sessionId}:${customerId}`. */
+export const CLASS_SESSION_GUEST_REFS = new Map<string, string>();
+
+const guestRef = (sessionId: string, customerId: string): string => {
+  const key = `${sessionId}:${customerId}`;
+  let ref = CLASS_SESSION_GUEST_REFS.get(key);
+  if (!ref) {
+    ref = Booking.createUniqueBookingId(randomUUID());
+    CLASS_SESSION_GUEST_REFS.set(key, ref);
+  }
+  return ref;
+};
 
 /**
  * In-memory fake for ClassSessionRepository, used for unit testing use cases.
@@ -106,6 +123,7 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
         return [
           {
             customerId,
+            bookingRef: guestRef(sessionId, customerId),
             fullName: customer.name,
             email: customer.email,
             profileImageUrl: customer.profileImageUrl,
@@ -113,6 +131,60 @@ export class ClassSessionRepositoryTestImpl implements ClassSessionRepository {
         ];
       }),
     );
+  }
+
+  async addGuestIfSeatAvailable(
+    sessionId: string,
+    customerId: string,
+    addedBy: string,
+  ): Promise<
+    Result<
+      { bookingRef: string },
+      | ClassSessionNotFoundError
+      | ClassSessionFullError
+      | AlreadyJoinedClassSessionError
+      | InfrastructureError
+    >
+  > {
+    await Promise.resolve();
+    const index = CLASS_SESSION_TEST_DATA.findIndex(
+      (s) => s.id === sessionId && !s.isDeleted,
+    );
+    if (index === -1) {
+      return err<ClassSessionNotFoundError>({
+        kind: 'class_session_not_found',
+        by: 'id',
+        value: sessionId,
+        message: `Class session not found for id: ${sessionId}`,
+        timestamp: new Date(),
+      });
+    }
+    const session = CLASS_SESSION_TEST_DATA[index];
+    if (session.guestCustomerIds.includes(customerId)) {
+      return err<AlreadyJoinedClassSessionError>({
+        kind: 'already_joined_class_session',
+        sessionId,
+        customerId,
+        message: 'This customer has already booked this class session',
+        timestamp: new Date(),
+      });
+    }
+    if (session.guestCount >= session.seats) {
+      return err<ClassSessionFullError>({
+        kind: 'class_session_full',
+        sessionId,
+        seats: session.seats,
+        message: 'Every seat on this class session is taken',
+        timestamp: new Date(),
+      });
+    }
+    CLASS_SESSION_TEST_DATA[index] = ClassSession.reconstitute({
+      ...session.toProps(),
+      guestCustomerIds: [...session.guestCustomerIds, customerId],
+      updatedAt: new Date(),
+      updatedBy: addedBy,
+    });
+    return ok({ bookingRef: guestRef(sessionId, customerId) });
   }
 
   async findExistingCustomerIds(

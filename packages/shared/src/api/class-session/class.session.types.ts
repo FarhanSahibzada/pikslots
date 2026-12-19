@@ -59,6 +59,7 @@ export interface ClassSessionResponse {
 
 export interface ClassSessionGuestResponse {
   customerId: string;
+  bookingRef: string; // the guest's own booking reference, e.g. "BK3KX9M2P"
   firstName: string;
   lastName: string;
   email: string | null;

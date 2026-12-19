@@ -1,4 +1,10 @@
-import { BusinessDetails, Services, TeamMemberDetails } from '@pikslots/domain';
+import {
+  BusinessDetails,
+  PublicClass,
+  Services,
+  TeamMemberDetails,
+} from '@pikslots/domain';
+import { ClassTableSelect } from 'src/shared/database/schema/class.table';
 import { BusinessTableSelect } from 'src/shared/database/schema/business.table';
 import { ServiceGroupAssignmentTableSelect } from 'src/shared/database/schema/service.group.assignment.table';
 import { ServiceGroupTableSelect } from 'src/shared/database/schema/service.group.table';
@@ -39,6 +45,22 @@ export class PublicBookingPagePresistenceMapper {
       cost: row.cost,
       isHiddenFromBookingPage: row.is_hidden_from_booking_page,
       colorCode: row.color_code,
+    };
+  }
+
+  public classToDomain(row: ClassTableSelect): PublicClass {
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description,
+      // classes.images is jsonb, and rows written from a raw JS array come
+      // back as {} rather than [], so anything that isn't an array counts as none.
+      images: Array.isArray(row.images) ? row.images : [],
+      durationInMins: row.duration_in_mins,
+      seats: row.seats,
+      cost: row.cost,
+      colorCode: row.color_code,
+      isHiddenFromBookingPage: row.is_hidden_from_booking_page,
     };
   }
 
