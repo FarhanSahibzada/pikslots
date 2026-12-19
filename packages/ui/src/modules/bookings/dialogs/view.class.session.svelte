@@ -35,6 +35,7 @@
 	} from '../../api/class-session/class.session.mutations';
 	import { getUsersInsideBusinessQueryOptions } from '../../api/user/get.users.inside.business.query';
 	import EditClassSessionDialog from './edit.class.session.svelte';
+	import CustomFieldAnswers from '../components/custom-field-answers.svelte';
 
 	let {
 		open = $bindable(false),
@@ -184,7 +185,7 @@
 						</dt>
 						<dd class="flex min-w-0 flex-col gap-1.5">
 							{#each session.guests as guest (guest.customerId)}
-								<span class="flex items-center gap-2">
+								<span class="flex items-start gap-2">
 									<span
 										class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary dark:bg-primary/30 dark:text-chart-1"
 									>
@@ -202,6 +203,19 @@
 												title={m.class_sessions_booking_ref({ ref: guest.bookingRef })}
 												>{guest.bookingRef}</span
 											>
+										{/if}
+										{#if guest.customFieldAnswers?.length}
+											<details class="mt-1">
+												<summary
+													class="cursor-pointer text-xs text-primary select-none hover:underline"
+												>
+													{m.bookings_form_answers()}
+												</summary>
+												<CustomFieldAnswers
+													answers={guest.customFieldAnswers}
+													class="mt-1.5 border-l pl-3"
+												/>
+											</details>
 										{/if}
 									</span>
 								</span>

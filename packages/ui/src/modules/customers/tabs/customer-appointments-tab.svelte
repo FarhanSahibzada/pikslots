@@ -131,6 +131,7 @@
 			color: booking.serviceSnapshot.colorCode || '#0d9488',
 			label: booking.label ?? undefined,
 			notes: booking.notes ?? undefined,
+			customFieldAnswers: booking.customFieldAnswers,
 			serviceId: booking.serviceId,
 			customerId: booking.customerId,
 			userId: booking.userId ?? '',

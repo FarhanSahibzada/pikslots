@@ -21,7 +21,7 @@
 	import { getClassSessionsByBusinessQueryOptions } from '../api/class-session/class.session.queries';
 	import type { BookingEvent } from './dialogs/view.booking.svelte';
 	import { LABEL_COLORS, labelText } from './components/labels';
-	import type { BookingItemResponse } from '@pikslots/shared';
+	import type { BookingItemResponse, CustomFieldAnswer } from '@pikslots/shared';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -184,6 +184,7 @@
 					source: m.bookings_source_web_app(),
 					label: booking.label ?? undefined,
 					notes: booking.notes ?? undefined,
+					customFieldAnswers: booking.customFieldAnswers,
 					serviceColor: booking.serviceSnapshot.colorCode || '#0d9488',
 					serviceId: booking.serviceId,
 					customerId: booking.customerId,
@@ -346,6 +347,7 @@
 						color: p.serviceColor as string,
 						label: p.label as string | undefined,
 						notes: p.notes as string | undefined,
+						customFieldAnswers: p.customFieldAnswers as CustomFieldAnswer[] | undefined,
 						serviceId: p.serviceId as string,
 						customerId: p.customerId as string,
 						userId: p.userId as string,

@@ -3,10 +3,14 @@
 	import { splitAround } from '$lib/i18n/locale';
 	import { Field, FieldGroup, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
+	import { Textarea } from '$lib/components/ui/textarea/index.js';
+	import { Switch } from '$lib/components/ui/switch/index.js';
+	import * as Select from '$lib/components/ui/select/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { z } from 'zod';
 	import type {
 		BookingContactFields,
+		CustomContactField,
 		PublicBookingContact,
 		StandardContactField
 	} from '@pikslots/shared';
@@ -21,6 +25,10 @@
 	import Loader from '@tabler/icons-svelte/icons/loader-2';
 
 	type StandardFieldKey = 'firstName' | 'lastName' | 'email' | 'phone' | 'address';
+
+	/** How a checkbox or switch answer is sent and stored. */
+	const CHECKED = 'true';
+	const UNCHECKED = 'false';
 
 	const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 	const PHONE_REGEX = /^[+\d][\d\s().-]*$/;
@@ -105,13 +113,44 @@
 	const agreeTo = splitAround((terms) => m.public_agree_to({ terms }));
 	const touched = $state<Record<string, boolean>>({});
 
+	const isToggle = (field: CustomContactField) =>
+		field.type === 'checkbox' || field.type === 'switch';
+
 	$effect(() => {
 		for (const field of customFields) {
 			if (!Object.hasOwn(contact.customFields, field.label)) {
-				contact.customFields[field.label] = '';
+				contact.customFields[field.label] = isToggle(field) ? UNCHECKED : '';
 			}
 		}
 	});
+
+	function isFieldChecked(label: string) {
+		return contact.customFields[label] === CHECKED;
+	}
+
+	function setFieldChecked(label: string, checked: boolean) {
+		contact.customFields[label] = checked ? CHECKED : UNCHECKED;
+		touched[label] = true;
+	}
+
+	function customFieldSchema(field: CustomContactField): z.ZodType<string> {
+		const label = field.label;
+		if (isToggle(field)) {
+			return field.required
+				? z.literal(CHECKED, { error: m.public_field_must_check({ label }) })
+				: z.enum([CHECKED, UNCHECKED]);
+		}
+		if (field.type === 'select') {
+			const options = field.options ?? [];
+			const chosen = z
+				.string()
+				.refine((value) => options.includes(value), m.public_field_required({ label }));
+			return field.required ? chosen : z.union([z.literal(''), chosen]);
+		}
+		return field.required
+			? z.string().trim().min(1, m.public_field_required({ label }))
+			: z.string();
+	}
 
 	// _____zod validation__________________________
 
@@ -144,13 +183,8 @@
 			phone: fieldSchema('phone', fields.phone),
 			address: fieldSchema('address', fields.address),
 			customFields: z.object(
-				customFields.reduce<Record<string, z.ZodType<string | number>>>((shape, field) => {
-					shape[field.label] = field.required
-						? z
-								.string()
-								.trim()
-								.min(1, m.public_field_required({ label: field.label }))
-						: z.union([z.string(), z.number()]);
+				customFields.reduce<Record<string, z.ZodType<string>>>((shape, field) => {
+					shape[field.label] = customFieldSchema(field);
 					return shape;
 				}, {})
 			)
@@ -168,7 +202,9 @@
 				field.label,
 				typeof contact.customFields[field.label] === 'string'
 					? contact.customFields[field.label]
-					: ''
+					: isToggle(field)
+						? UNCHECKED
+						: ''
 			])
 		)
 	}));
@@ -211,7 +247,9 @@
 					email: contact.email?.trim() || null,
 					phone: contact.phone?.trim() || null,
 					address: contact.address?.trim() || null,
-					customFields: { ...contact.customFields }
+					customFields: Object.fromEntries(
+						customFields.map((field) => [field.label, payload.customFields[field.label].trim()])
+					)
 				},
 				termsRequired ? isChecked : undefined
 			);
@@ -253,13 +291,66 @@
 			{/each}
 
 			{#each customFields as field, i (i)}
+				{@const id = `custom-field-${i}`}
 				<Field>
-					<FieldLabel>{field.label}{field.required ? ' *' : ''}</FieldLabel>
-					<Input
-						bind:value={contact.customFields[field.label]}
-						placeholder={field.label}
-						onblur={() => (touched[field.label] = true)}
-					/>
+					{#if field.type === 'checkbox'}
+						<div class="flex items-center gap-2">
+							<Checkbox
+								{id}
+								bind:checked={
+									() => isFieldChecked(field.label),
+									(checked) => setFieldChecked(field.label, checked)
+								}
+							/>
+							<FieldLabel for={id}>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						</div>
+					{:else if field.type === 'switch'}
+						<FieldLabel for={id}>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						<div class="flex items-center gap-2">
+							<Switch
+								{id}
+								bind:checked={
+									() => isFieldChecked(field.label),
+									(checked) => setFieldChecked(field.label, checked)
+								}
+							/>
+							<span class="text-xs text-muted-foreground">
+								{isFieldChecked(field.label) ? m.public_switch_on() : m.public_switch_off()}
+							</span>
+						</div>
+					{:else if field.type === 'select'}
+						<FieldLabel for={id}>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						<Select.Root
+							type="single"
+							bind:value={contact.customFields[field.label]}
+							onValueChange={() => (touched[field.label] = true)}
+						>
+							<Select.Trigger {id} class="w-full">
+								{contact.customFields[field.label] || m.public_select_option()}
+							</Select.Trigger>
+							<Select.Content>
+								{#each field.options ?? [] as option (option)}
+									<Select.Item value={option} label={option}>{option}</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					{:else if field.type === 'textarea'}
+						<FieldLabel for={id}>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						<Textarea
+							{id}
+							bind:value={contact.customFields[field.label]}
+							placeholder={field.label}
+							onblur={() => (touched[field.label] = true)}
+						/>
+					{:else}
+						<FieldLabel for={id}>{field.label}{field.required ? ' *' : ''}</FieldLabel>
+						<Input
+							{id}
+							bind:value={contact.customFields[field.label]}
+							placeholder={field.label}
+							onblur={() => (touched[field.label] = true)}
+						/>
+					{/if}
 					{#if touched[field.label] && Object.hasOwn(validation.errors, field.label)}
 						<FieldError>{validation.errors[field.label]}</FieldError>
 					{/if}

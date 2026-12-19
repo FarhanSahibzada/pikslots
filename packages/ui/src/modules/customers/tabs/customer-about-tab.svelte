@@ -15,6 +15,11 @@
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import type { FullCustomerModel } from '../../api/customer/models/customer-model';
+	import { businessStore } from '../../core/store/business.svelte';
+	import { createQuery } from '@tanstack/svelte-query';
+	import { formatInTimeZone } from '$lib/i18n/locale';
+	import { getLatestBookingAnswersQueryOptions } from '../../api/customer/get.latest.booking.answers.query';
+	import CustomFieldAnswers from '../../bookings/components/custom-field-answers.svelte';
 
 	let { customer }: { customer: FullCustomerModel } = $props();
 
@@ -33,6 +38,16 @@
 		const base = parts.join(', ');
 		return c.zipCode ? `${base} - ${c.zipCode}` : base;
 	}
+
+	// Each booking keeps its own answers; this shows the ones from the customer's most
+	// recently made booking that has any. Every booking's answers are on its own details.
+	const latestAnswersQuery = createQuery(() => getLatestBookingAnswersQueryOptions(customer.id));
+	const latestAnswers = $derived(latestAnswersQuery.data ?? null);
+
+	const timezone = $derived(
+		businessStore.selectedBusiness?.locationDetails.timeZone ||
+			Intl.DateTimeFormat().resolvedOptions().timeZone
+	);
 
 	function copyToClipboard(text: string) {
 		navigator.clipboard.writeText(text);
@@ -99,4 +114,25 @@
 			</div>
 		{/if}
 	{/each}
+
+	<!-- Answers from the latest booking -->
+	{#if latestAnswers}
+		<div class="mt-3 flex flex-col gap-2 border-t pt-3">
+			<div class="flex flex-col">
+				<span class="text-xs font-medium text-muted-foreground">{m.customers_latest_answers()}</span
+				>
+				<span class="text-xs text-muted-foreground">
+					{m.customers_latest_answers_from({
+						title: latestAnswers.title,
+						date: formatInTimeZone(latestAnswers.startTime, timezone, {
+							day: 'numeric',
+							month: 'short',
+							year: 'numeric'
+						})
+					})}
+				</span>
+			</div>
+			<CustomFieldAnswers answers={latestAnswers.answers} />
+		</div>
+	{/if}
 </div>
