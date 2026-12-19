@@ -49,3 +49,51 @@ describe('Business.shouldNotifyTeam', () => {
     expect(business.shouldNotifyTeam('booking_cancelled')).toBe(false);
   });
 });
+
+describe('Business.shouldNotifyCustomer', () => {
+  it('is on for every booking event by default', () => {
+    const business = buildBusiness();
+    expect(business.shouldNotifyCustomer('booking_created')).toBe(true);
+    expect(business.shouldNotifyCustomer('booking_updated')).toBe(true);
+    expect(business.shouldNotifyCustomer('booking_cancelled')).toBe(true);
+  });
+
+  it('maps each event to its own customer notification switch', () => {
+    const business = buildBusiness();
+    const confirmationsOnly = business.updateCustomerNotifications({
+      ...business.customerNotifications,
+      notifyBookingConfirmation: true,
+      notifyBookingChanges: false,
+      notifyBookingCancellations: false,
+      updatedBy: 'owner_1',
+    });
+    expect(confirmationsOnly.shouldNotifyCustomer('booking_created')).toBe(true);
+    expect(confirmationsOnly.shouldNotifyCustomer('booking_updated')).toBe(false);
+    expect(confirmationsOnly.shouldNotifyCustomer('booking_cancelled')).toBe(false);
+
+    const changesAndCancellations = business.updateCustomerNotifications({
+      ...business.customerNotifications,
+      notifyBookingConfirmation: false,
+      notifyBookingChanges: true,
+      notifyBookingCancellations: true,
+      updatedBy: 'owner_1',
+    });
+    expect(changesAndCancellations.shouldNotifyCustomer('booking_created')).toBe(false);
+    expect(changesAndCancellations.shouldNotifyCustomer('booking_updated')).toBe(true);
+    expect(changesAndCancellations.shouldNotifyCustomer('booking_cancelled')).toBe(true);
+  });
+
+  it('ignores the team switches', () => {
+    const business = buildBusiness();
+    const teamOff = business.updateTeamNotifications({
+      ...business.teamNotifications,
+      notifyBookingConfirmation: false,
+      notifyBookingChanges: false,
+      notifyBookingCancellations: false,
+      updatedBy: 'owner_1',
+    });
+    expect(teamOff.shouldNotifyCustomer('booking_created')).toBe(true);
+    expect(teamOff.shouldNotifyCustomer('booking_updated')).toBe(true);
+    expect(teamOff.shouldNotifyCustomer('booking_cancelled')).toBe(true);
+  });
+});
