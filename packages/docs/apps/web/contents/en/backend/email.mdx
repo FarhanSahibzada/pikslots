@@ -68,6 +68,7 @@ Members with the role `No Access` are never emailed an invitation, since they ca
 
 - Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.
 - The change email shows the previous time, service or team member, struck through, next to the new value.
+- `PATCH /bookings/:bookingId` takes an optional `notifyCustomer` (default `true`). With `false`, the edit is saved and the team is told as usual, but no change email goes to the customer. The dashboard asks "Notify the customer?" when the booking has already started and the edit would send a change email, and passes the answer as `notifyCustomer`.
 
 ## Adding a template
 
