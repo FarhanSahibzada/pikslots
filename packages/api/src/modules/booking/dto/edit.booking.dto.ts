@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { EditBookingRequest } from '@pikslots/shared';
 import {
+  IsBoolean,
   IsDateString,
   IsNotEmpty,
   IsOptional,
@@ -63,4 +64,14 @@ export class EditBookingDto implements EditBookingRequest {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'Email the customer about the changes. Defaults to true. The dashboard asks the user when the booking has already started.',
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  notifyCustomer?: boolean;
 }

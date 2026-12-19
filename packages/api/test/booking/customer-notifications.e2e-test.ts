@@ -225,6 +225,73 @@ describe('Customer booking emails', () => {
     expect(sentTo(w.customerEmail)[0].context.isCancelled).toBe(true);
   });
 
+  it('sends no change email when the edit opts out with notifyCustomer: false', async () => {
+    const w = await world({ notifyBookingConfirmation: false });
+    const booking = await book(
+      w,
+      '2026-10-06T09:00:00.000Z',
+      '2026-10-06T09:30:00.000Z',
+    );
+    const base = {
+      bookingDate: booking.payload.bookingDate,
+      bookingStartTime: booking.payload.bookingStartTime,
+      bookingEndTime: booking.payload.bookingEndTime,
+      serviceId: w.serviceId,
+      customerId: w.customerId,
+      userId: w.userId,
+    };
+
+    const rescheduled = await editBooking(
+      ctx,
+      booking.id,
+      {
+        ...editBookingPayload(base, {
+          bookingStartTime: '2026-10-06T12:00:00.000Z',
+          bookingEndTime: '2026-10-06T12:30:00.000Z',
+        }),
+        notifyCustomer: false,
+      },
+      w.token,
+    );
+    expect(rescheduled.status).toBe(200);
+
+    await deleteBooking(ctx, booking.id, w.ownerToken);
+
+    // only the cancellation, which comes after the edit in the same queue
+    await waitFor(() => sentTo(w.customerEmail).length === 1);
+    expect(sentTo(w.customerEmail).map((e) => e.context.isCancelled)).toEqual([
+      true,
+    ]);
+  });
+
+  it('rejects a notifyCustomer that is not a boolean', async () => {
+    const w = await world();
+    const booking = await book(
+      w,
+      '2026-10-07T09:00:00.000Z',
+      '2026-10-07T09:30:00.000Z',
+    );
+
+    const res = await editBooking(
+      ctx,
+      booking.id,
+      {
+        ...editBookingPayload({
+          bookingDate: booking.payload.bookingDate,
+          bookingStartTime: booking.payload.bookingStartTime,
+          bookingEndTime: booking.payload.bookingEndTime,
+          serviceId: w.serviceId,
+          customerId: w.customerId,
+          userId: w.userId,
+        }),
+        notifyCustomer: 'no',
+      },
+      w.token,
+    );
+
+    expect(res.status).toBe(400);
+  });
+
   it('sends no cancellation when Cancellations is off', async () => {
     const w = await world({ notifyBookingCancellations: false });
     const booking = await book(

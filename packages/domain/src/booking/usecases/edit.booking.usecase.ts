@@ -13,6 +13,8 @@ export interface EditBookingUseCaseCommand {
   updatedBy: string;
   label?: string | null;
   notes?: string | null;
+  /** False skips the customer's change email. Defaults to true. */
+  notifyCustomer?: boolean;
 }
 
 export const IEditBookingUseCase = Symbol('IEditBookingUseCase');

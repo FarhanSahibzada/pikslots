@@ -86,6 +86,8 @@ export interface EditBookingRequest {
   userId: string;
   label?: string;
   notes?: string;
+  /** Email the customer about the changes. Defaults to true. */
+  notifyCustomer?: boolean;
 }
 
 export interface EditBookingResponse {

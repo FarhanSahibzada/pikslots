@@ -628,5 +628,38 @@ describe('EditBookingUseCaseImpl', () => {
       await useCase.execute(buildCommand({ bookingId: 'does-not-exist' }));
       expect(customerNotificationAdd).not.toHaveBeenCalled();
     });
+
+    it('does not enqueue when the caller opts out with notifyCustomer: false, but still saves and tells the team', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: '2024-08-14',
+          bookingStartTime: '2024-08-14T13:00:00.000Z',
+          bookingEndTime: '2024-08-14T13:30:00.000Z',
+          notifyCustomer: false,
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(result.ok && result.value.bookingStartTime).toBe(
+        '2024-08-14T13:00:00.000Z',
+      );
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('enqueues when notifyCustomer is true', async () => {
+      await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: '2024-08-14',
+          bookingStartTime: '2024-08-14T13:00:00.000Z',
+          bookingEndTime: '2024-08-14T13:30:00.000Z',
+          notifyCustomer: true,
+        }),
+      );
+
+      expect(customerJob().event).toBe('booking_updated');
+    });
   });
 });

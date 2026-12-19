@@ -124,7 +124,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     if (!saved.ok) return err(saved.error);
 
     await this.notifyTeam(updated, found.value);
-    await this.notifyCustomer(updated, found.value);
+    if (command.notifyCustomer !== false)
+      await this.notifyCustomer(updated, found.value);
 
     return ok(updated);
   }
@@ -142,7 +143,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
   /**
    * Only time, service and team member changes reach the customer; label and
    * notes edits don't. A booking moved to another customer isn't announced to
-   * either of them.
+   * either of them. The caller can also opt out with `notifyCustomer: false`,
+   * which the dashboard offers when the booking has already started.
    */
   private async notifyCustomer(
     booking: Booking,
