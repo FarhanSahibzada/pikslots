@@ -196,6 +196,13 @@
 											<span class="block truncate text-xs text-muted-foreground">{guest.email}</span
 											>
 										{/if}
+										{#if guest.bookingRef}
+											<span
+												class="block truncate font-mono text-[11px] text-muted-foreground"
+												title={m.class_sessions_booking_ref({ ref: guest.bookingRef })}
+												>{guest.bookingRef}</span
+											>
+										{/if}
 									</span>
 								</span>
 							{:else}

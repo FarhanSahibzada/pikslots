@@ -1396,5 +1396,38 @@
 	"log_entity_class_session": "Class session",
 	"log_desc_class_session_created": "Class session {id} was created",
 	"log_desc_class_session_updated": "Class session was updated",
-	"log_desc_class_session_deleted": "Class session was deleted"
+	"log_desc_class_session_deleted": "Class session was deleted",
+	"public_classes": "Classes",
+	"public_class": "Class",
+	"public_class_seats": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} seat",
+				"countPlural=other": "{count} seats"
+			}
+		}
+	],
+	"public_class_seats_left": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} seat left",
+				"countPlural=other": "{count} seats left"
+			}
+		}
+	],
+	"public_class_full": "Full",
+	"public_class_select_session": "Select a session",
+	"public_class_no_sessions": "No upcoming sessions for this class.",
+	"public_class_no_sessions_hint": "Please check back later or choose a different class.",
+	"public_class_not_found": "This class isn't available.",
+	"public_class_not_found_hint": "It may have been removed. Please choose another class from the booking page.",
+	"public_class_just_filled": "Sorry, that session just filled up. Please pick another one.",
+	"public_review_class": "Review your class",
+	"public_class_booked": "Your seat is booked",
+	"public_booking_reference": "Booking reference",
+	"class_sessions_booking_ref": "Booking reference {ref}"
 }

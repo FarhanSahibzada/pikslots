@@ -3,7 +3,7 @@
 	import Upload from '@tabler/icons-svelte/icons/upload';
 	import User from '@tabler/icons-svelte/icons/user';
 
-	export type PublicTabId = 'services' | 'team' | 'gallery' | 'reviews';
+	export type PublicTabId = 'services' | 'classes' | 'team' | 'gallery' | 'reviews';
 
 	let {
 		activeTab,

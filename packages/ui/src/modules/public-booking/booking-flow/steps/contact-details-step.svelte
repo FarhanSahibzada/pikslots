@@ -5,18 +5,20 @@
 	import { Input } from '$lib/components/ui/input/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
 	import { z } from 'zod';
-	import type { BookingContactFields, StandardContactField } from '@pikslots/shared';
+	import type {
+		BookingContactFields,
+		PublicBookingContact,
+		StandardContactField
+	} from '@pikslots/shared';
+	import type { Snippet } from 'svelte';
 	import type { ContactDetails } from '../booking-flow-state.svelte';
-	import type { PublicBusiness, PublicService, PublicSlot, PublicTeamMember } from '../../types';
+	import type { PublicBusiness } from '../../types';
 	import Checkbox from '$lib/components/ui/checkbox/checkbox.svelte';
 	import { Label } from 'bits-ui';
 	import { toast } from 'svelte-sonner';
-	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import CalendarCheck from '@tabler/icons-svelte/icons/calendar-check';
 	import ArrowRight from '@tabler/icons-svelte/icons/arrow-right';
 	import Loader from '@tabler/icons-svelte/icons/loader-2';
-	import BookingSummaryCard from '../booking-summary-card.svelte';
-	import { registerPublicBookingMutationOptions } from '../../../api/public-booking-page/register.public.booking.mutation';
 
 	type StandardFieldKey = 'firstName' | 'lastName' | 'email' | 'phone' | 'address';
 
@@ -37,10 +39,8 @@
 		fields,
 		brandColor,
 		buttonShape,
-		service,
-		slot,
-		bookingDate,
-		teamMember,
+		submit,
+		summary,
 		onSubmit
 	}: {
 		contact: ContactDetails;
@@ -48,16 +48,18 @@
 		fields: BookingContactFields;
 		brandColor: string;
 		buttonShape: string;
-		service: PublicService;
-		slot: PublicSlot;
-		bookingDate: string;
-		teamMember: PublicTeamMember;
+		/**
+		 * Sends the booking and resolves to its reference, or to `null` when the
+		 * caller already dealt with a failure itself. Any thrown error is shown as a toast.
+		 */
+		submit: (contact: PublicBookingContact, termsAccepted?: boolean) => Promise<string | null>;
+		/** What is being booked, shown beside the form. */
+		summary: Snippet;
 		onSubmit: (bookingReference: string) => void;
 	} = $props();
 
 	let isChecked = $state<boolean>(false);
-	const queryClient = useQueryClient();
-	const registerMutation = createMutation(() => registerPublicBookingMutationOptions());
+	let isPending = $state(false);
 
 	const standardFields = $derived([
 		{
@@ -189,7 +191,6 @@
 	const isValid = $derived(validation.valid);
 	const termsRequired = $derived(businessTermsAndCondition.requireTermsAcceptance);
 	const canSubmit = $derived(isValid && !termsRequired ? true : isValid && isChecked);
-	const isPending = $derived(registerMutation.isPending);
 	const buttonRadius = $derived(
 		buttonShape.trim() === 'pill'
 			? 'rounded-full'
@@ -201,15 +202,10 @@
 	async function handleSubmit() {
 		if (!canSubmit || isPending) return;
 
+		isPending = true;
 		try {
-			const result = await registerMutation.mutateAsync({
-				businessId: business.id,
-				serviceId: service.id,
-				userId: teamMember?.id,
-				bookingDate,
-				bookingStartTime: slot.startTime,
-				bookingEndTime: slot.endTime,
-				contact: {
+			const reference = await submit(
+				{
 					firstName: contact.firstName.trim(),
 					lastName: contact.lastName.trim(),
 					email: contact.email?.trim() || null,
@@ -217,17 +213,19 @@
 					address: contact.address?.trim() || null,
 					customFields: { ...contact.customFields }
 				},
-				termsAccepted: termsRequired ? isChecked : undefined
-			});
+				termsRequired ? isChecked : undefined
+			);
+			if (reference === null) return;
 
 			toast.success(m.public_booking_confirmed_toast());
-			await queryClient.invalidateQueries({ queryKey: ['booking-page-details'] });
-			onSubmit(result.bookingId);
+			onSubmit(reference);
 		} catch (error) {
 			const message =
 				(error as { response?: { data?: { message?: string } } })?.response?.data?.message ??
 				m.public_booking_failed();
 			toast.error(message);
+		} finally {
+			isPending = false;
 		}
 	}
 </script>
@@ -320,6 +318,6 @@
 	</div>
 
 	<aside class="order-first md:sticky md:top-6 md:order-last">
-		<BookingSummaryCard {business} {service} {slot} {teamMember} />
+		{@render summary()}
 	</aside>
 </div>
