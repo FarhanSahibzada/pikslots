@@ -1853,6 +1853,81 @@
         ]
       }
     },
+    "/sessions/user/{userId}": {
+      "get": {
+        "operationId": "users-find-by-user-id",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "description": "User ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sessions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": [
+                      {
+                        "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                        "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                        "role": "Admin",
+                        "os": "macOS",
+                        "browser": "Chrome",
+                        "country": "PK",
+                        "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                        "issuedAt": "2026-10-27T12:00:00.000Z",
+                        "expiresAt": "2026-11-03T12:00:00.000Z",
+                        "isExpired": false
+                      }
+                    ],
+                    "statusCode": 200,
+                    "timestamp": "2026-10-27T12:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to view sessions for this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List all sessions for a user. Platform Owner can view any user; Business Owner/Admin only for users in their own business.",
+        "tags": [
+          "Users"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/sessions/me": {
       "get": {
         "operationId": "sessions-find-current",
@@ -2040,81 +2115,6 @@
           }
         },
         "summary": "Delete a session by ID",
-        "tags": [
-          "Sessions"
-        ],
-        "security": [
-          {
-            "session": []
-          }
-        ]
-      }
-    },
-    "/sessions/user/{userId}": {
-      "get": {
-        "operationId": "sessions-find-by-user-id",
-        "parameters": [
-          {
-            "name": "userId",
-            "required": true,
-            "in": "path",
-            "description": "User ID",
-            "schema": {
-              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Sessions retrieved successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "example": {
-                    "data": [
-                      {
-                        "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
-                        "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
-                        "role": "Admin",
-                        "os": "macOS",
-                        "browser": "Chrome",
-                        "country": "PK",
-                        "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
-                        "issuedAt": "2026-10-27T12:00:00.000Z",
-                        "expiresAt": "2026-11-03T12:00:00.000Z",
-                        "isExpired": false
-                      }
-                    ],
-                    "statusCode": 200,
-                    "timestamp": "2026-10-27T12:00:00.000Z"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Caller is not allowed to view sessions for this user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Infrastructure failure",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "summary": "List all sessions for a user. Platform Owner can view any user; Business Owner/Admin only for users in their own business.",
         "tags": [
           "Sessions"
         ],
@@ -5025,6 +5025,7 @@
                         "seats": 10,
                         "cost": 1500,
                         "isHiddenFromBookingPage": false,
+                        "colorCode": "#0d9488",
                         "businessId": "biz_01j..."
                       }
                     ],
@@ -5436,6 +5437,604 @@
         "summary": "Get all classes belonging to a class group",
         "tags": [
           "Class Group Assignments"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/class-sessions/register": {
+      "post": {
+        "operationId": "class-sessions-register-class-session",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterClassSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Class session created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success",
+                      "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+                      "sessionRef": "CS3KX9M2P"
+                    },
+                    "statusCode": 201,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid times (not UTC, or end not after start)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Class, provider or a guest not found in this business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "More guests than seats. Body has kind \"seats_exceeded\" and details { guests, seats }; raise seats for this session and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "This session has 2 seat(s) but 3 guest(s) were added",
+                    "statusCode": 409,
+                    "kind": "seats_exceeded",
+                    "details": {
+                      "guests": 3,
+                      "seats": 2
+                    },
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a class session with its guests. Overlaps with other sessions or bookings are allowed.",
+        "tags": [
+          "Class Sessions"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/class-sessions/business/{businessId}": {
+      "get": {
+        "operationId": "class-sessions-find-class-sessions-by-business",
+        "parameters": [
+          {
+            "name": "businessId",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+              "type": "string"
+            }
+          },
+          {
+            "name": "startDateTime",
+            "required": true,
+            "in": "query",
+            "description": "Range start (ISO 8601). Sessions ending after it are included.",
+            "schema": {
+              "example": "2026-12-14T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDateTime",
+            "required": true,
+            "in": "query",
+            "description": "Range end (ISO 8601). Sessions starting before it are included.",
+            "schema": {
+              "example": "2026-12-21T00:00:00.000Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": false,
+            "in": "query",
+            "description": "Only sessions run by this team member. Required (as self) for Standard users.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class sessions, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": [
+                      {
+                        "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+                        "sessionRef": "CS3KX9M2P",
+                        "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                        "classId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                        "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                        "title": "Morning Yoga Flow",
+                        "colorCode": "#0d9488",
+                        "cost": 1500,
+                        "durationInMins": 60,
+                        "seats": 10,
+                        "guestCount": 2,
+                        "customerIds": [
+                          "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                          "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a81"
+                        ],
+                        "startTime": "2026-12-16T15:00:00.000Z",
+                        "endTime": "2026-12-16T16:00:00.000Z",
+                        "label": "Confirmed",
+                        "notes": "Bring a mat",
+                        "videoLink": null
+                      }
+                    ],
+                    "statusCode": 200,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List class sessions overlapping a time range. Standard users must pass their own userId.",
+        "tags": [
+          "Class Sessions"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/class-sessions/business/{businessId}/customer/{customerId}": {
+      "get": {
+        "operationId": "class-sessions-find-class-sessions-by-customer",
+        "parameters": [
+          {
+            "name": "businessId",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+              "type": "string"
+            }
+          },
+          {
+            "name": "customerId",
+            "required": true,
+            "in": "path",
+            "description": "Customer ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class sessions, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": [
+                      {
+                        "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+                        "sessionRef": "CS3KX9M2P",
+                        "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                        "classId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                        "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                        "title": "Morning Yoga Flow",
+                        "colorCode": "#0d9488",
+                        "cost": 1500,
+                        "durationInMins": 60,
+                        "seats": 10,
+                        "guestCount": 2,
+                        "customerIds": [
+                          "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                          "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a81"
+                        ],
+                        "startTime": "2026-12-16T15:00:00.000Z",
+                        "endTime": "2026-12-16T16:00:00.000Z",
+                        "label": "Confirmed",
+                        "notes": "Bring a mat",
+                        "videoLink": null
+                      }
+                    ],
+                    "statusCode": 200,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List class sessions a customer is a guest on. Standard users only get sessions they run.",
+        "tags": [
+          "Class Sessions"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/class-sessions/{classSessionId}": {
+      "get": {
+        "operationId": "class-sessions-find-class-session-by-id",
+        "parameters": [
+          {
+            "name": "classSessionId",
+            "required": true,
+            "in": "path",
+            "description": "Class session ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class session with guests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+                      "sessionRef": "CS3KX9M2P",
+                      "businessId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                      "classId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                      "userId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                      "title": "Morning Yoga Flow",
+                      "colorCode": "#0d9488",
+                      "cost": 1500,
+                      "durationInMins": 60,
+                      "seats": 10,
+                      "guestCount": 2,
+                      "customerIds": [
+                        "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                        "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a81"
+                      ],
+                      "startTime": "2026-12-16T15:00:00.000Z",
+                      "endTime": "2026-12-16T16:00:00.000Z",
+                      "label": "Confirmed",
+                      "notes": "Bring a mat",
+                      "videoLink": null,
+                      "guests": [
+                        {
+                          "customerId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                          "firstName": "Alice",
+                          "lastName": "Walker",
+                          "email": "alice@example.com",
+                          "profileImageUrl": null
+                        }
+                      ]
+                    },
+                    "statusCode": 200,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Class session not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a class session with its guests",
+        "tags": [
+          "Class Sessions"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "class-sessions-edit-class-session",
+        "parameters": [
+          {
+            "name": "classSessionId",
+            "required": true,
+            "in": "path",
+            "description": "Class session ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditClassSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Class session updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid times",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Class session, provider or a guest not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "More guests than seats. Body has kind \"seats_exceeded\" and details { guests, seats }; raise seats for this session and retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "message": "This session has 2 seat(s) but 3 guest(s) were added",
+                    "statusCode": 409,
+                    "kind": "seats_exceeded",
+                    "details": {
+                      "guests": 3,
+                      "seats": 2
+                    },
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edit a class session: time, provider, cost, duration, seats, guests, label, notes, video link. The class cannot be changed.",
+        "tags": [
+          "Class Sessions"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "class-sessions-delete-class-session",
+        "parameters": [
+          {
+            "name": "classSessionId",
+            "required": true,
+            "in": "path",
+            "description": "Class session ID",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7f",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class session deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "Wed, 16 Dec 2026 15:00:00 GMT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not allowed to do this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Class session not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete (soft delete) a class session",
+        "tags": [
+          "Class Sessions"
         ],
         "security": [
           {
@@ -7560,6 +8159,22 @@
                           }
                         ]
                       },
+                      "classes": {
+                        "groups": [],
+                        "classes": [
+                          {
+                            "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                            "title": "Morning Yoga",
+                            "description": "Gentle flow for all levels",
+                            "images": [],
+                            "durationInMins": 60,
+                            "seats": 12,
+                            "cost": 2500,
+                            "colorCode": "#0d9488",
+                            "isHiddenFromBookingPage": false
+                          }
+                        ]
+                      },
                       "teamMembers": [
                         {
                           "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e",
@@ -7692,6 +8307,196 @@
           }
         },
         "summary": "Register a public (guest) booking from the booking page",
+        "tags": [
+          "Public Booking"
+        ],
+        "security": []
+      }
+    },
+    "/public-booking-page/{businessSlug}/classes/{classId}": {
+      "get": {
+        "description": "Sessions starting between now + lead time and the end of the scheduling window. Works for classes hidden from the booking page, so their direct link still books. The guest list is never returned, only seats left.",
+        "operationId": "public-booking-get-public-class-sessions",
+        "parameters": [
+          {
+            "name": "businessSlug",
+            "required": true,
+            "in": "path",
+            "description": "Business slug",
+            "schema": {
+              "example": "my-business",
+              "type": "string"
+            }
+          },
+          {
+            "name": "classId",
+            "required": true,
+            "in": "path",
+            "description": "Class id",
+            "schema": {
+              "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Class and sessions retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "class": {
+                        "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a80",
+                        "title": "Morning Yoga",
+                        "description": "Gentle flow for all levels",
+                        "images": [],
+                        "durationInMins": 60,
+                        "seats": 12,
+                        "cost": 2500,
+                        "colorCode": "#0d9488",
+                        "isHiddenFromBookingPage": false
+                      },
+                      "sessions": [
+                        {
+                          "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a81",
+                          "startTime": "2026-06-16T09:00:00.000Z",
+                          "endTime": "2026-06-16T10:00:00.000Z",
+                          "cost": 2500,
+                          "durationInMins": 60,
+                          "seats": 12,
+                          "seatsLeft": 4,
+                          "provider": {
+                            "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e",
+                            "firstName": "John",
+                            "lastName": "Doe",
+                            "avatarUrl": null
+                          }
+                        }
+                      ]
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The business has turned online booking off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Booking page or class not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a class and its bookable sessions",
+        "tags": [
+          "Public Booking"
+        ],
+        "security": []
+      }
+    },
+    "/public-booking/class-sessions/register": {
+      "post": {
+        "description": "Finds or creates the customer from the contact details and adds them as a guest. The guest gets their own booking reference.",
+        "operationId": "public-booking-register-public-class-booking",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPublicClassBookingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Seat booked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success",
+                      "bookingRef": "BK3KX9M2P",
+                      "sessionRef": "CS3KX9M2P"
+                    },
+                    "statusCode": 201,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The business has turned online booking off",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Class session not found, deleted, its class was deleted, or it is outside the booking window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "class_session_full (every seat taken) or already_joined_class_session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Book a seat in a class session from the booking page",
         "tags": [
           "Public Booking"
         ],
@@ -7982,6 +8787,10 @@
     {
       "name": "Class Group Assignments",
       "description": "Which classes belong to which groups."
+    },
+    {
+      "name": "Class Sessions",
+      "description": "Scheduled runs of a class, with a provider, a start time and a guest list."
     },
     {
       "name": "Customers",
@@ -8474,6 +9283,14 @@
           "defaultTimeZone": {
             "type": "string",
             "example": "America/New_York"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ru"
+            ],
+            "default": "en"
           }
         },
         "required": [
@@ -9495,6 +10312,11 @@
             "type": "boolean",
             "example": false
           },
+          "colorCode": {
+            "type": "string",
+            "example": "#0d9488",
+            "description": "Calendar colour (hex). Defaults to #0d9488 on create."
+          },
           "associatedClassGroupIds": {
             "example": [],
             "description": "Class group IDs to associate this class with on creation",
@@ -9554,6 +10376,11 @@
           "isHiddenFromBookingPage": {
             "type": "boolean",
             "example": false
+          },
+          "colorCode": {
+            "type": "string",
+            "example": "#0d9488",
+            "description": "Calendar colour (hex). Defaults to #0d9488 on create."
           },
           "associatedClassGroupIds": {
             "example": [],
@@ -9638,6 +10465,143 @@
           "name",
           "businessId",
           "classIds"
+        ]
+      },
+      "RegisterClassSessionDto": {
+        "type": "object",
+        "properties": {
+          "businessId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b"
+          },
+          "classId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c"
+          },
+          "userId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+            "description": "Team member running the session"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "2026-12-16T15:00:00.000Z",
+            "description": "Start time as ISO 8601 UTC datetime string"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "2026-12-16T16:00:00.000Z",
+            "description": "End time as ISO 8601 UTC datetime string"
+          },
+          "cost": {
+            "type": "number",
+            "example": 1500,
+            "description": "Cost for this session in smallest currency unit"
+          },
+          "durationInMins": {
+            "type": "number",
+            "example": 60,
+            "description": "Duration for this session"
+          },
+          "seats": {
+            "type": "number",
+            "example": 10,
+            "description": "Seats for this session"
+          },
+          "customerIds": {
+            "example": [
+              "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7e"
+            ],
+            "description": "Guests (customer ids). May be empty; must not exceed seats.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "string",
+            "example": "Confirmed"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Bring a mat"
+          },
+          "videoLink": {
+            "type": "string",
+            "example": "https://meet.example.com/yoga"
+          }
+        },
+        "required": [
+          "businessId",
+          "classId",
+          "userId",
+          "startTime",
+          "endTime",
+          "cost",
+          "durationInMins",
+          "seats",
+          "customerIds"
+        ]
+      },
+      "EditClassSessionDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d"
+          },
+          "startTime": {
+            "type": "string",
+            "example": "2026-12-16T15:00:00.000Z"
+          },
+          "endTime": {
+            "type": "string",
+            "example": "2026-12-16T16:00:00.000Z"
+          },
+          "cost": {
+            "type": "number",
+            "example": 1500
+          },
+          "durationInMins": {
+            "type": "number",
+            "example": 60
+          },
+          "seats": {
+            "type": "number",
+            "example": 10
+          },
+          "customerIds": {
+            "example": [],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "label": {
+            "type": "object",
+            "example": "Confirmed",
+            "nullable": true,
+            "description": "Omit to keep, null to clear"
+          },
+          "notes": {
+            "type": "object",
+            "example": "Bring a mat",
+            "nullable": true
+          },
+          "videoLink": {
+            "type": "object",
+            "example": "https://meet.example.com/yoga",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "startTime",
+          "endTime",
+          "cost",
+          "durationInMins",
+          "seats",
+          "customerIds"
         ]
       },
       "RegisterCustomerDto": {
@@ -10288,6 +11252,32 @@
           "contact"
         ]
       },
+      "RegisterPublicClassBookingDto": {
+        "type": "object",
+        "properties": {
+          "businessId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b"
+          },
+          "classSessionId": {
+            "type": "string",
+            "example": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+            "description": "The class session to book a seat in"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/PublicBookingContactDto"
+          },
+          "termsAccepted": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "businessId",
+          "classSessionId",
+          "contact"
+        ]
+      },
       "OnboardingUserDto": {
         "type": "object",
         "properties": {
@@ -10363,6 +11353,14 @@
           "defaultTimeZone": {
             "type": "string",
             "example": "America/New_York"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ru"
+            ],
+            "default": "en"
           }
         },
         "required": [

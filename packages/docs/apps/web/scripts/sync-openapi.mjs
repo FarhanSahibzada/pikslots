@@ -34,6 +34,7 @@ const TAGS = [
   { name: "Classes", description: "Group sessions with a fixed number of seats." },
   { name: "Class Groups", description: "Named groups of classes." },
   { name: "Class Group Assignments", description: "Which classes belong to which groups." },
+  { name: "Class Sessions", description: "Scheduled runs of a class, with a provider, a start time and a guest list." },
   { name: "Customers", description: "The people who book: profiles, search and CSV export." },
   { name: "Bookings", description: "Appointments created by the team from the dashboard." },
   { name: "Public Booking", from: "PublicBookingPage", description: "What the public booking page reads and writes. No session required." },
@@ -65,6 +66,8 @@ const PUBLIC_ROUTES = [
   /^\/users\/available-dates\//,
   /^\/public-booking-page\/[^/]+\/booking-details$/,
   /^\/public-booking\/register$/,
+  /^\/public-booking-page\/[^/]+\/classes\/[^/]+$/,
+  /^\/public-booking\/class-sessions\/register$/,
   /^\/onboarding\/(complete|status)$/,
   /^\/health$/,
 ]
