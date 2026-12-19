@@ -272,6 +272,7 @@ export class BookingController {
         updatedBy: this.securityContext.userId,
         label: dto.label,
         notes: dto.notes,
+        notifyCustomer: dto.notifyCustomer,
       },
     );
 

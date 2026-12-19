@@ -38,6 +38,7 @@
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
 	import type { BookingEvent } from './view.booking.svelte';
+	import type { EditBookingRequest } from '@pikslots/shared';
 
 	let {
 		open = $bindable(false),
@@ -108,6 +109,39 @@
 		`${bookingDate.year}-${String(bookingDate.month).padStart(2, '0')}-${String(bookingDate.day).padStart(2, '0')}`
 	);
 
+	// ── Notify prompt for appointments that have already started ────────────────
+	let notifyPromptOpen = $state(false);
+	let pendingInput = $state<EditBookingRequest | null>(null);
+
+	/**
+	 * Ask before emailing the customer about an appointment that has already
+	 * started. Only asked when the API would send the change email anyway: the
+	 * Changes switch is on, the customer is the same and the time, service or
+	 * team member changed.
+	 */
+	function shouldAskToNotifyCustomer(current: BookingEvent, input: EditBookingRequest): boolean {
+		const hasStarted = current.start.getTime() <= Date.now();
+		const changesOn =
+			businessStore.selectedBusiness?.customerNotifications.notifyBookingChanges ?? true;
+		const sameCustomer = input.customerId === current.customerId;
+		const customerFacingChange =
+			Date.parse(input.bookingStartTime) !== current.start.getTime() ||
+			Date.parse(input.bookingEndTime) !== current.end.getTime() ||
+			input.serviceId !== current.serviceId ||
+			input.userId !== current.userId;
+		return hasStarted && changesOn && sameCustomer && customerFacingChange;
+	}
+
+	function saveWithNotify(notifyCustomer: boolean) {
+		if (!booking || !pendingInput) return;
+		editMutation.mutate({
+			bookingId: booking.id,
+			input: { ...pendingInput, notifyCustomer }
+		});
+		notifyPromptOpen = false;
+		pendingInput = null;
+	}
+
 	// ── Superform ────────────────────────────────────────────────────────────────
 
 	const { form, errors, enhance, submit, reset } = superForm(
@@ -130,19 +164,24 @@
 						return;
 					}
 
-					editMutation.mutate({
-						bookingId: booking.id,
-						input: {
-							bookingDate: bookingDate.toString(),
-							bookingStartTime: form.data.startTime,
-							bookingEndTime: form.data.endTime,
-							serviceId: form.data.serviceId,
-							userId: assigneeUserId,
-							customerId: form.data.customerId,
-							...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
-							...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {})
-						}
-					});
+					const input: EditBookingRequest = {
+						bookingDate: bookingDate.toString(),
+						bookingStartTime: form.data.startTime,
+						bookingEndTime: form.data.endTime,
+						serviceId: form.data.serviceId,
+						userId: assigneeUserId,
+						customerId: form.data.customerId,
+						...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
+						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {})
+					};
+
+					if (shouldAskToNotifyCustomer(booking, input)) {
+						pendingInput = input;
+						notifyPromptOpen = true;
+						return;
+					}
+
+					editMutation.mutate({ bookingId: booking.id, input });
 				}
 			}
 		}
@@ -525,5 +564,31 @@
 				</div>
 			</div>
 		</form>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root
+	bind:open={notifyPromptOpen}
+	onOpenChange={(v) => {
+		if (!v) pendingInput = null;
+	}}
+>
+	<Dialog.Content class="max-w-sm">
+		<Dialog.Header>
+			<Dialog.Title class="text-sm font-semibold">{m.bookings_notify_past_title()}</Dialog.Title>
+			<Dialog.Description class="text-xs text-muted-foreground">
+				{m.bookings_notify_past_description({
+					name: booking?.guests[0]?.name ?? ''
+				})}
+			</Dialog.Description>
+		</Dialog.Header>
+		<Dialog.Footer class="flex justify-end gap-2">
+			<Button variant="outline" size="sm" onclick={() => saveWithNotify(false)}>
+				{m.bookings_notify_past_skip()}
+			</Button>
+			<Button size="sm" onclick={() => saveWithNotify(true)}>
+				{m.bookings_notify_past_send()}
+			</Button>
+		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

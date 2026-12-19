@@ -11080,6 +11080,11 @@
             "type": "string",
             "example": "Preferred morning slot",
             "description": "Optional notes for the booking"
+          },
+          "notifyCustomer": {
+            "type": "boolean",
+            "example": false,
+            "description": "Email the customer about the changes. Defaults to true. The dashboard asks the user when the booking has already started."
           }
         },
         "required": [
