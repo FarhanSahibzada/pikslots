@@ -49,9 +49,16 @@ interface BookingProps {
   };
   label: string | null;          // free text; "confirmed" has meaning
   notes: string | null;
+  customFieldAnswers: {           // given on the public booking page; empty otherwise
+    label: string;                // copies of the field at booking time
+    type: CustomContactFieldType;
+    value: string;                // "true" / "false" for a checkbox or switch
+  }[];
   // + audit fields
 }
 ```
+
+**Custom field answers** belong to the booking they were given for: an appointment keeps them on `customFieldAnswers`, and a class guest keeps them on their seat (`class_session_guests`). Each answer copies the field's label and type, so renaming or removing a field later leaves past answers as they were. A returning customer's new answers are saved on the new booking.
 
 The **label** is free text chosen by the team. One value is special: a booking labelled `confirmed` (in any letter case) triggers the customer's confirmation email when created from the dashboard, and is the only kind the reminder task picks up. Bookings from a public page are always created as `confirmed`.
 
@@ -96,7 +103,13 @@ bookingSetup: {
 
 bookingContactFields: {
   name; email; phone; address: { enabled: boolean; required: boolean };
-  customFields: { label: string; enabled: boolean; required: boolean }[];
+  customFields: {
+    label: string;                // unique without letter case
+    enabled: boolean;
+    required: boolean;
+    type: 'text' | 'textarea' | 'checkbox' | 'switch' | 'select';  // read as 'text' when missing
+    options?: string[];           // select only, in display order, at least one
+  }[];
 }
 
 bookingCustomization: {

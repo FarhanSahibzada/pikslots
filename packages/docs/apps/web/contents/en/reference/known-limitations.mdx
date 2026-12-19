@@ -18,7 +18,7 @@ These settings are saved and returned by the API, and most have a control in the
 | Cancellation policy | `bookingPolicies.cancellationPolicy` | <Badge tone="amber">Not applied</Badge> |
 | Time-off recurrence | `timeoffs.recurrence` (an RRULE string) | <Badge tone="amber">Not applied</Badge> Availability uses only the entry's own start and end. |
 | Reminder timing | A member's `appointmentReminders`; a business's `bookingRemindersTime` | <Badge tone="amber">Not applied</Badge> The reminder is fixed at 10 minutes, in-app only. |
-| Required contact fields | `bookingContactFields` | <Badge tone="brand">Partly</Badge> The booking page enforces them; the API endpoint does not. |
+| Required contact fields | `bookingContactFields` | <Badge tone="brand">Partly</Badge> The API checks custom fields; for name, email, phone and address only the booking page does. |
 | Terms acceptance | `bookingLabelOverrides.termsAndConditions.requireTermsAcceptance` | <Badge tone="brand">Partly</Badge> The page asks; the API doesn't require it. |
 | Languages | `locationDetails.language`, `bookingCustomization.language` | <Badge tone="amber">Not applied</Badge> The dashboard and booking page are English only. |
 | Several booking-setup switches | `bookingSetup`: customer login, rescheduling, cancellations, multiple services | <Badge tone="amber">Not applied</Badge> No corresponding flows exist yet. |
@@ -64,6 +64,7 @@ These settings are saved and returned by the API, and most have a control in the
 ### Data
 
 - **Deletion isn't uniform.** Users, customers, bookings and breaks are soft-deleted. Services, classes, their groups, the join tables, sessions and time off are removed.
+- **Custom field answers given before they moved onto bookings stay on the customer.** Those older answers are in `customers.additional_fields` and aren't shown anywhere; only answers saved on a booking are.
 - **Lists aren't paginated.** Customers, notifications and the audit log return every matching row.
 - **Only queue with retries is team notifications.** Other jobs get one attempt; a failed one stays in Redis for inspection.
 

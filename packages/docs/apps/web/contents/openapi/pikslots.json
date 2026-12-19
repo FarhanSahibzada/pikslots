@@ -6370,6 +6370,85 @@
         ]
       }
     },
+    "/customers/{customerId}/latest-booking-answers": {
+      "get": {
+        "description": "The answers of the most recently made appointment or class seat that has any. `data` is null when the customer has none.",
+        "operationId": "customers-find-latest-booking-answers",
+        "parameters": [
+          {
+            "name": "customerId",
+            "required": true,
+            "in": "path",
+            "description": "Customer ID",
+            "schema": {
+              "example": "cus_01j...",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest answers, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "bookingRef": "BK3KX9M2P",
+                      "title": "Haircut",
+                      "startTime": "2026-12-21T09:00:00.000Z",
+                      "answers": [
+                        {
+                          "label": "Hair type",
+                          "type": "select",
+                          "value": "Wavy"
+                        },
+                        {
+                          "label": "SMS reminders",
+                          "type": "switch",
+                          "value": "true"
+                        }
+                      ]
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller is not authorized to view this customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the custom field answers from a customer's latest booking",
+        "tags": [
+          "Customers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/customers/by-business/{businessId}": {
       "get": {
         "operationId": "customers-find-all-by-business",
@@ -9509,6 +9588,53 @@
           "showPolicyOnBookingPage"
         ]
       },
+      "CustomFieldDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Phone Number"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "required": {
+            "type": "boolean",
+            "example": false
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "textarea",
+              "checkbox",
+              "switch",
+              "select"
+            ],
+            "example": "select",
+            "description": "The component the customer sees on the public booking page"
+          },
+          "options": {
+            "example": [
+              "Small",
+              "Medium",
+              "Large"
+            ],
+            "description": "The choices of a select field, in display order. Ignored for other types.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "label",
+          "enabled",
+          "required",
+          "type"
+        ]
+      },
       "UpdateBusinessBookingSetupDto": {
         "type": "object",
         "properties": {
@@ -9590,7 +9716,7 @@
           "customFields": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/CustomFieldDto"
             }
           }
         },
@@ -11198,9 +11324,10 @@
           "customFields": {
             "type": "object",
             "example": {
-              "Preferred stylist": "Any"
+              "Preferred stylist": "Any",
+              "I agree to the terms": "true"
             },
-            "description": "Enabled custom contact fields keyed by label"
+            "description": "Answers to enabled custom contact fields, keyed by label. Checkbox and switch answers are \"true\" or \"false\"; a select answer must be one of its options."
           }
         },
         "required": [

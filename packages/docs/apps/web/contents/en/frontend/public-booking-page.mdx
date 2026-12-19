@@ -153,19 +153,40 @@ Formatting uses `Intl.DateTimeFormat` with the business's zone and its chosen 12
     "lastName": "Khan",
     "email": "sara@example.com",
     "phone": "+923001234567",
-    "customFields": { "How did you hear about us?": "Instagram" }
+    "customFields": {
+      "How did you hear about us?": "Instagram",
+      "I agree to the salon policy": "true"
+    }
   },
   "termsAccepted": true
 }
 ```
 
-The API finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
+The API first checks the custom field answers against the business's fields (see [Custom contact fields](#custom-contact-fields)), then finds or creates the customer, checks for a conflicting booking, saves the booking with the label `confirmed`, emails a confirmation if an address was given, and queues a notification for the team. The response carries the human-readable reference:
 
 ```json
 { "data": { "message": "success", "bookingId": "BK3KX9M2P" }, "statusCode": 201, "timestamp": "…" }
 ```
 
-A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+A 400 with the kind `invalid_custom_field_answer` means a custom field answer was missing or not allowed; nothing is saved. A 409 means someone took the slot in the meantime. The flow invalidates its availability queries after a booking so the calendar is fresh for "book another".
+
+## Custom contact fields
+
+Besides name, email, phone and address, a business can add its own fields in **Settings → Booking preferences → Booking setup**. Each one has a label, Enabled and Required switches, and a field type that picks the component the customer sees on the contact step:
+
+| Type | Shown as | Required means | Stored answer |
+| --- | --- | --- | --- |
+| `text` | Single-line input (the default) | Not empty | The trimmed text |
+| `textarea` | Multi-line input | Not empty | The trimmed text |
+| `select` | Dropdown of the field's `options`, in their saved order | An option is chosen | The chosen option |
+| `checkbox` | Checkbox with the label beside it | Checked, for example "I agree to the terms" | `"true"` or `"false"` |
+| `switch` | Switch with the label above it | Switched on | `"true"` or `"false"` |
+
+The fields are saved as a list, and the list order is the order they appear on the contact step and in the customer's answers. The business drags a field by its handle to move it, together with its options; the change counts as unsaved until **Save**. The business also adds, edits, removes and drags to reorder the options of a select. Saving needs at least one option, no empty or repeated options, and a unique label on every field, compared without letter case. The API checks the same rules and answers a 400 with the kind `invalid_custom_contact_fields`. Fields saved before field types existed have no `type` and are read as `text`.
+
+Both service and class bookings check the answers on the server with `resolveCustomFieldAnswers` in `packages/domain`. Answers to fields that don't exist or are switched off are dropped, empty text and unchosen selects are left out, and a checkbox or switch with no answer is stored as `"false"`. The result is a list of `{ label, type, value }` in form order, saved on the booking it was given for: on `bookings.custom_field_answers` for an appointment, and on the guest's seat in `class_session_guests` for a class. Each answer copies the field's label and type, so renaming or removing the field later doesn't change past answers. A returning customer's new answers are saved on the new booking, and the customer record is left as it is.
+
+The team sees the answers, read-only, in a **Form answers** row on the appointment's details, and under each guest in a class session. Checkbox and switch answers show as Yes or No. The customer's About tab shows **Answers from latest booking**: the answers of their most recently made booking that has any, with its service or class and date, from `GET /customers/:customerId/latest-booking-answers`.
 
 ## Branding
 
