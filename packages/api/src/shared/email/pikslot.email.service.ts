@@ -38,6 +38,23 @@ export type EmailTemplateContextMap = {
     teamMemberName: string;
     price: number;
     currency: string;
+    signature?: string; // business email signature, may be empty
+  };
+  /** A booking changed or cancelled, sent to the customer. */
+  'booking-customer-update': {
+    firstName: string;
+    intro: string;
+    isClass: boolean;
+    isCancelled: boolean;
+    bookingRef: string;
+    serviceName: string;
+    previousServiceName: string; // empty unless the service changed
+    timeRange: string;
+    previousTimeRange: string; // empty unless the booking was rescheduled
+    teamMemberName: string; // empty hides the row
+    previousTeamMemberName: string; // empty unless the team member changed
+    businessName: string;
+    signature: string; // business email signature, may be empty
   };
   'booking-team-notification': {
     firstName: string;

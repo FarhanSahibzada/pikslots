@@ -6,11 +6,11 @@ import {
   IClassSessionRepository,
   ICustomerRepository,
   IPublicBookingPageRepository,
-  IUserRepository,
   ok,
 } from '@pikslots/domain';
 import type {
   Business,
+  BookingCustomerEvent,
   BookingTeamEvent,
   ClassSession,
   ClassSessionNotFoundError,
@@ -26,13 +26,17 @@ import type {
   RegisterPublicClassBookingResult,
   RegisterPublicClassBookingUseCase,
   Result,
-  UserRepository,
 } from '@pikslots/domain';
 import { bookingWindowRange, formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
-import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
+import type {
+  BookingCustomerNotificationJobData,
+  BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
 
 const sessionNotFound = (
@@ -61,14 +65,17 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
     private readonly publicBookingPageRepository: PublicBookingPageRepository,
     @Inject(ICustomerRepository)
     private readonly customerRepository: CustomerRepository,
-    @Inject(IUserRepository)
-    private readonly userRepository: UserRepository,
-    private readonly emailService: PikslotEmailService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
       void,
       BookingTeamEvent
+    >,
+    @InjectQueue(BOOKING_CUSTOMER_NOTIFICATION_QUEUE)
+    private readonly customerNotificationQueue: Queue<
+      BookingCustomerNotificationJobData,
+      void,
+      BookingCustomerEvent
     >,
   ) {}
 
@@ -160,7 +167,7 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
     );
   }
 
-  /** Confirmation email to the guest and a "new booking" for the team. Failures are logged, not returned. */
+  /** Queues the guest's confirmation email and the team's "new booking". Failures are logged, not returned. */
   private async notify(
     business: Business,
     session: ClassSession,
@@ -175,37 +182,32 @@ export class RegisterPublicClassBookingUseCaseImpl implements RegisterPublicClas
       'yyyy-MM-dd',
     );
 
+    // Only to the address the guest typed, never one already on file.
     const email = command.contact.email?.trim();
     if (email) {
-      const providerResult = await this.userRepository.findById(session.userId);
-      const provider = providerResult.ok ? providerResult.value : null;
-
-      const sent = await this.emailService.sendEmail({
-        to: email,
-        subject: `Your class booking is confirmed — ${bookingRef}`,
-        template: 'booking-confirmation',
-        context: {
-          firstName: command.contact.firstName,
-          isTeamMember: false,
-          isClass: true,
-          guestFullName:
-            `${command.contact.firstName} ${command.contact.lastName}`.trim(),
-          businessName: business.name,
-          serviceName: session.title,
-          bookingRef,
-          bookingDate,
-          startTime: formatIsoInTimezone(session.startTime, timeZone, 'h:mm a'),
-          endTime: formatIsoInTimezone(session.endTime, timeZone, 'h:mm a'),
-          teamMemberName: provider
-            ? `${provider.name.firstName} ${provider.name.lastName}`.trim()
-            : '',
-          price: session.cost / 100,
-          currency: business.locationDetails.currency,
-        },
-      });
-      if (!sent.ok) {
+      try {
+        await this.customerNotificationQueue.add('booking_created', {
+          event: 'booking_created',
+          businessId: business.id,
+          booking: {
+            bookingRef,
+            bookingStartTime: session.startTime,
+            bookingEndTime: session.endTime,
+            serviceTitle: session.title,
+            price: session.cost,
+            userId: session.userId,
+            customerId: customer.id,
+            isClass: true,
+          },
+          recipient: {
+            email,
+            firstName: command.contact.firstName,
+            lastName: command.contact.lastName,
+          },
+        });
+      } catch (cause) {
         this.logger.warn(
-          `failed to send class booking confirmation email to ${email} for booking ${bookingRef}`,
+          `failed to queue the confirmation email for class booking ${bookingRef}: ${String(cause)}`,
         );
       }
     }

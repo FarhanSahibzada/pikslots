@@ -4,6 +4,7 @@ import {
   Booking,
   BookingConflictError,
   BookingNotFoundError,
+  type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
   EditBookingUseCase,
@@ -17,9 +18,14 @@ import {
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
+import {
+  toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
+  type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 
@@ -40,6 +46,12 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       BookingTeamNotificationJobData,
       void,
       BookingTeamEvent
+    >,
+    @InjectQueue(BOOKING_CUSTOMER_NOTIFICATION_QUEUE)
+    private readonly customerNotificationQueue: Queue<
+      BookingCustomerNotificationJobData,
+      void,
+      BookingCustomerEvent
     >,
   ) {}
 
@@ -112,6 +124,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     if (!saved.ok) return err(saved.error);
 
     await this.notifyTeam(updated, found.value);
+    await this.notifyCustomer(updated, found.value);
 
     return ok(updated);
   }
@@ -123,6 +136,26 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       actorUserId: this.securityContext.userId,
       booking: toBookingTeamNotificationSnapshot(booking),
       previous: toBookingTeamNotificationSnapshot(previous),
+    });
+  }
+
+  /**
+   * Only time, service and team member changes reach the customer; label and
+   * notes edits don't. A booking moved to another customer isn't announced to
+   * either of them.
+   */
+  private async notifyCustomer(
+    booking: Booking,
+    previous: Booking,
+  ): Promise<void> {
+    if (booking.customerId !== previous.customerId) return;
+    if (!booking.hasCustomerFacingChangesFrom(previous)) return;
+
+    await this.customerNotificationQueue.add('booking_updated', {
+      event: 'booking_updated',
+      businessId: booking.businessId,
+      booking: toBookingCustomerNotificationSnapshot(booking),
+      previous: toBookingCustomerNotificationSnapshot(previous),
     });
   }
 }

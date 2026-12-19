@@ -6,21 +6,24 @@ import {
   IClassSessionRepository,
   ICustomerRepository,
   IPublicBookingPageRepository,
-  IUserRepository,
   ok,
   type PublicClass,
   type RegisterPublicClassBookingCommand,
 } from '@pikslots/domain';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
-import type { BookingTeamNotificationJobData } from 'src/shared/queue/jobs';
-import { PikslotEmailService } from 'src/shared/email/pikslot.email.service';
+import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
+import type {
+  BookingCustomerNotificationJobData,
+  BookingTeamNotificationJobData,
+} from 'src/shared/queue/jobs';
 import { BusinessRepositoryTestImpl } from '../../business/repository/business.repository.fake.impl';
 import { BUSINESS_TEST_DATA } from '../../business/repository/business.fake.data';
 import { ClassSessionRepositoryTestImpl } from '../../class-session/repository/class.session.repository.fake.impl';
 import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import { CustomerRepositoryTestImpl } from '../../customer/repository/customer.repository.fake.impl';
 import { CUSTOMER_TEST_DATA } from '../../customer/repository/customer.test.data';
-import { UserRepositoryTestImpl } from '../../user/repository/user.repository.fake.impl';
 import { RegisterPublicClassBookingUseCaseImpl } from './register.public.class.booking.usecase.impl';
 
 jest.mock('uuid', () => {
@@ -29,13 +32,6 @@ jest.mock('uuid', () => {
     v7: () => `01932b4a-5f3c-7e1d-b2a8-${String(++n).padStart(12, '0')}`,
   };
 });
-
-interface SentEmail {
-  to: string;
-  subject: string;
-  template: string;
-  context: Record<string, unknown>;
-}
 
 const hoursFromNow = (hours: number): string =>
   new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
@@ -99,7 +95,10 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
   let useCase: RegisterPublicClassBookingUseCaseImpl;
   let classSessionRepository: ClassSessionRepositoryTestImpl;
   let findClassByIdForBusiness: jest.Mock;
-  let emailSend: jest.Mock<Promise<{ ok: boolean }>, [SentEmail]>;
+  let customerNotificationAdd: jest.Mock<
+    Promise<void>,
+    [string, BookingCustomerNotificationJobData]
+  >;
   let teamNotificationAdd: jest.Mock<
     Promise<void>,
     [string, BookingTeamNotificationJobData]
@@ -129,9 +128,9 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     addSession('session-open');
 
     findClassByIdForBusiness = jest.fn().mockResolvedValue(ok(yoga));
-    emailSend = jest
-      .fn<Promise<{ ok: boolean }>, [SentEmail]>()
-      .mockResolvedValue({ ok: true });
+    customerNotificationAdd = jest
+      .fn<Promise<void>, [string, BookingCustomerNotificationJobData]>()
+      .mockResolvedValue(undefined);
     teamNotificationAdd = jest
       .fn<Promise<void>, [string, BookingTeamNotificationJobData]>()
       .mockResolvedValue(undefined);
@@ -149,11 +148,13 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
           useValue: { findClassByIdForBusiness },
         },
         { provide: ICustomerRepository, useClass: CustomerRepositoryTestImpl },
-        { provide: IUserRepository, useClass: UserRepositoryTestImpl },
-        { provide: PikslotEmailService, useValue: { sendEmail: emailSend } },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
           useValue: { add: teamNotificationAdd },
+        },
+        {
+          provide: getQueueToken(BOOKING_CUSTOMER_NOTIFICATION_QUEUE),
+          useValue: { add: customerNotificationAdd },
         },
       ],
     }).compile();
@@ -201,24 +202,40 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     expect(stored.ok && stored.value?.guestCustomerIds).toContain(existing.id);
   });
 
-  it('emails the guest a class confirmation with their booking reference', async () => {
+  it('queues a class confirmation for the guest with their booking reference', async () => {
     const result = await useCase.execute(buildCommand());
     if (!result.ok) throw new Error('expected success');
 
-    expect(emailSend).toHaveBeenCalledTimes(1);
-    const [email] = emailSend.mock.calls[0];
-    expect(email.to).toBe('nadia.ali@example.com');
-    expect(email.template).toBe('booking-confirmation');
-    expect(email.context).toMatchObject({
-      isClass: true,
-      isTeamMember: false,
-      serviceName: 'Morning Yoga',
-      bookingRef: result.value.bookingRef,
-      price: 25,
+    expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+    const [jobName, payload] = customerNotificationAdd.mock.calls[0];
+    expect(jobName).toBe('booking_created');
+    expect(payload).toMatchObject({
+      event: 'booking_created',
+      businessId: 'business-1',
+      booking: {
+        bookingRef: result.value.bookingRef,
+        serviceTitle: 'Morning Yoga',
+        price: 2500,
+        userId: 'user-standard-1',
+        isClass: true,
+      },
+      recipient: {
+        email: 'nadia.ali@example.com',
+        firstName: 'Nadia',
+      },
     });
   });
 
-  it('sends no email when the guest gave none', async () => {
+  it('still books the seat when the confirmation cannot be queued', async () => {
+    customerNotificationAdd.mockRejectedValueOnce(new Error('redis down'));
+
+    const result = await useCase.execute(buildCommand());
+
+    expect(result.ok).toBe(true);
+    expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('queues no confirmation when the guest gave no email', async () => {
     const result = await useCase.execute(
       buildCommand({
         contact: { firstName: 'No', lastName: 'Email', phone: '+1 555 0100' },
@@ -226,7 +243,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     );
 
     expect(result.ok).toBe(true);
-    expect(emailSend).not.toHaveBeenCalled();
+    expect(customerNotificationAdd).not.toHaveBeenCalled();
   });
 
   it('tells the team about the new booking', async () => {
@@ -262,7 +279,7 @@ describe('RegisterPublicClassBookingUseCaseImpl', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.kind).toBe('class_session_full');
-    expect(emailSend).not.toHaveBeenCalled();
+    expect(customerNotificationAdd).not.toHaveBeenCalled();
     expect(teamNotificationAdd).not.toHaveBeenCalled();
   });
 

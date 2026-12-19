@@ -1,8 +1,9 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
+  type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
   type CustomerRepository,
@@ -25,26 +26,22 @@ import {
   type UnauthorizedError,
   type UserRepository,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import { v7 as uuidv7 } from 'uuid';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
 import {
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
+import {
+  toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
+  type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 import { findOrCreatePublicCustomer } from './find.or.create.public.customer';
-import {
-  PikslotEmailService,
-  type EmailTemplateContextMap,
-} from 'src/shared/email/pikslot.email.service';
 
 @Injectable()
 export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUseCase {
-  private readonly logger: Logger = new Logger(
-    RegisterPublicBookingUseCaseImpl.name,
-  );
-
   constructor(
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
@@ -56,12 +53,17 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     private readonly userRepository: UserRepository,
     @Inject(IBusinessRepository)
     private readonly businessRepository: BusinessRepository,
-    private readonly emailService: PikslotEmailService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
       void,
       BookingTeamEvent
+    >,
+    @InjectQueue(BOOKING_CUSTOMER_NOTIFICATION_QUEUE)
+    private readonly customerNotificationQueue: Queue<
+      BookingCustomerNotificationJobData,
+      void,
+      BookingCustomerEvent
     >,
   ) {}
 
@@ -178,40 +180,19 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     const saved = await this.bookingRepository.save(booking);
     if (!saved.ok) return err(saved.error);
 
-    const shared: Omit<
-      EmailTemplateContextMap['booking-confirmation'],
-      'firstName' | 'isTeamMember'
-    > = {
-      businessName: business.name,
-      serviceName: service.title,
-      bookingRef: booking.bookingId,
-      bookingDate: command.bookingDate,
-      startTime: formatIsoInTimezone(
-        booking.bookingStartTime,
-        business.locationDetails.timeZone,
-        'h:mm a',
-      ),
-      endTime: formatIsoInTimezone(
-        booking.bookingEndTime,
-        business.locationDetails.timeZone,
-        'h:mm a',
-      ),
-      teamMemberName: `${user.name.firstName} ${user.name.lastName}`.trim(),
-      guestFullName:
-        `${command.contact.firstName} ${command.contact.lastName}`.trim(),
-      price: booking.serviceSnapshot.cost / 100,
-      currency: business.locationDetails.currency,
-    };
-
-    const customerEmail = command.contact.email;
+    // Only to the address the guest typed, never one already on file.
+    const customerEmail = command.contact.email?.trim();
     if (customerEmail) {
-      await this.sendBookingConfirmationEmail(
-        customerEmail,
-        command.contact.firstName,
-        false,
-        shared,
-        booking.bookingId,
-      );
+      await this.customerNotificationQueue.add('booking_created', {
+        event: 'booking_created',
+        businessId: booking.businessId,
+        booking: toBookingCustomerNotificationSnapshot(booking),
+        recipient: {
+          email: customerEmail,
+          firstName: command.contact.firstName,
+          lastName: command.contact.lastName,
+        },
+      });
     }
 
     await this.teamNotificationQueue.add('booking_created', {
@@ -222,35 +203,5 @@ export class RegisterPublicBookingUseCaseImpl implements RegisterPublicBookingUs
     });
 
     return ok(booking);
-  }
-
-  private async sendBookingConfirmationEmail(
-    to: string,
-    firstName: string,
-    isTeamMember: boolean,
-    shared: Omit<
-      EmailTemplateContextMap['booking-confirmation'],
-      'firstName' | 'isTeamMember'
-    >,
-    bookingId: string,
-  ): Promise<void> {
-    const result = await this.emailService.sendEmail({
-      to,
-      subject: isTeamMember
-        ? `New booking confirmed — ${bookingId}`
-        : `Your booking is confirmed — ${bookingId}`,
-      template: 'booking-confirmation',
-      context: {
-        firstName,
-        isTeamMember,
-        ...shared,
-      },
-    });
-
-    if (!result.ok) {
-      this.logger.warn(
-        `failed to send booking confirmation email to ${to} for booking id ${bookingId}`,
-      );
-    }
   }
 }

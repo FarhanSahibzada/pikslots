@@ -1,35 +1,30 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   Booking,
   BookingConflictError,
+  type BookingCustomerEvent,
   type BookingRepository,
   type BookingTeamEvent,
-  type BusinessRepository,
-  type CustomerRepository,
   err,
   IBookingRepository,
-  IBusinessRepository,
-  ICustomerRepository,
-  IUserRepository,
   InfrastructureError,
   ok,
   RegisterBookingCommand,
   RegisterBookingUseCase,
   Result,
   UnauthorizedError,
-  type UserRepository,
 } from '@pikslots/domain';
-import { formatIsoInTimezone } from '@pikslots/datetime';
 import { Queue } from 'bullmq';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import {
-  PikslotEmailService,
-  type EmailTemplateContextMap,
-} from 'src/shared/email/pikslot.email.service';
-import { BOOKING_TEAM_NOTIFICATION_QUEUE } from 'src/shared/queue/jobs/pikslot.events';
+  BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
+  BOOKING_TEAM_NOTIFICATION_QUEUE,
+} from 'src/shared/queue/jobs/pikslot.events';
 import {
+  toBookingCustomerNotificationSnapshot,
   toBookingTeamNotificationSnapshot,
+  type BookingCustomerNotificationJobData,
   type BookingTeamNotificationJobData,
 } from 'src/shared/queue/jobs';
 import { v7 as uuidv7 } from 'uuid';
@@ -42,24 +37,21 @@ const UNAUTHORIZED_ERROR: UnauthorizedError = {
 
 @Injectable()
 export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
-  private readonly logger: Logger = new Logger(RegisterBookingUseCaseImpl.name);
-
   constructor(
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
-    @Inject(ICustomerRepository)
-    private readonly customerRepository: CustomerRepository,
-    @Inject(IUserRepository)
-    private readonly userRepository: UserRepository,
-    @Inject(IBusinessRepository)
-    private readonly businessRepository: BusinessRepository,
     private readonly securityContext: SecurityContext,
-    private readonly emailService: PikslotEmailService,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
       BookingTeamNotificationJobData,
       void,
       BookingTeamEvent
+    >,
+    @InjectQueue(BOOKING_CUSTOMER_NOTIFICATION_QUEUE)
+    private readonly customerNotificationQueue: Queue<
+      BookingCustomerNotificationJobData,
+      void,
+      BookingCustomerEvent
     >,
   ) {}
 
@@ -119,7 +111,7 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     const saved = await this.bookingRepository.save(booking);
     if (!saved.ok) return err(saved.error);
 
-    await this.sendBookingConfirmationEmails(booking);
+    await this.notifyCustomer(booking);
 
     await this.notifyTeam(booking);
 
@@ -135,97 +127,14 @@ export class RegisterBookingUseCaseImpl implements RegisterBookingUseCase {
     });
   }
 
-  private async sendBookingConfirmationEmails(booking: Booking): Promise<void> {
+  /** Only bookings made as confirmed get a confirmation; the worker checks the business's switch. */
+  private async notifyCustomer(booking: Booking): Promise<void> {
     if (booking.label?.toLowerCase() !== 'confirmed') return;
-    if (!booking.userId) return;
 
-    const [customerResult, userResult, businessResult] = await Promise.all([
-      this.customerRepository.findById(booking.customerId),
-      this.userRepository.findById(booking.userId),
-      this.businessRepository.findById(booking.businessId),
-    ]);
-
-    if (
-      !customerResult.ok ||
-      !userResult.ok ||
-      !businessResult.ok ||
-      !customerResult.value ||
-      !userResult.value ||
-      !businessResult.value
-    ) {
-      this.logger.warn(
-        `failed to load email data for booking id ${booking.bookingId}`,
-      );
-      return;
-    }
-
-    const customer = customerResult.value;
-    const user = userResult.value;
-    const business = businessResult.value;
-
-    const shared: Omit<
-      EmailTemplateContextMap['booking-confirmation'],
-      'firstName' | 'isTeamMember'
-    > = {
-      businessName: business.name,
-      serviceName: booking.serviceSnapshot.title,
-      bookingRef: booking.bookingId,
-      bookingDate: booking.bookingDate,
-      startTime: formatIsoInTimezone(
-        booking.bookingStartTime,
-        business.locationDetails.timeZone,
-        'h:mm a',
-      ),
-      endTime: formatIsoInTimezone(
-        booking.bookingEndTime,
-        business.locationDetails.timeZone,
-        'h:mm a',
-      ),
-      teamMemberName: `${user.name.firstName} ${user.name.lastName}`.trim(),
-      guestFullName:
-        `${customer.name.firstName} ${customer.name.lastName}`.trim(),
-      price: booking.serviceSnapshot.cost / 100,
-      currency: business.locationDetails.currency,
-    };
-
-    if (customer.email) {
-      await this.sendBookingConfirmationEmail(
-        customer.email,
-        customer.name.firstName,
-        false,
-        shared,
-        booking.bookingId,
-      );
-    }
-  }
-
-  private async sendBookingConfirmationEmail(
-    to: string,
-    firstName: string,
-    isTeamMember: boolean,
-    shared: Omit<
-      EmailTemplateContextMap['booking-confirmation'],
-      'firstName' | 'isTeamMember'
-    >,
-    bookingId: string,
-  ): Promise<void> {
-    const result = await this.emailService.sendEmail({
-      to,
-      subject: isTeamMember
-        ? `New booking confirmed — ${bookingId}`
-        : `Your booking is confirmed — ${bookingId}`,
-      template: 'booking-confirmation',
-      context: {
-        firstName,
-        isTeamMember,
-        ...shared,
-      },
+    await this.customerNotificationQueue.add('booking_created', {
+      event: 'booking_created',
+      businessId: booking.businessId,
+      booking: toBookingCustomerNotificationSnapshot(booking),
     });
-
-    if (!result.ok) {
-      this.logger.warn(
-        `failed to send booking confirmation email to ${to} for booking id ${bookingId}`,
-      );
-    }
   }
 }

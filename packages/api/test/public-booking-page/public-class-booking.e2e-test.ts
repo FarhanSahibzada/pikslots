@@ -7,6 +7,7 @@ import type {
 } from '@pikslots/shared';
 
 import { endpointFor } from '../common/endpoint-path';
+import { waitFor } from '../common/wait-for';
 import { errorBody, successBody } from '../common/http-envelope';
 import { setupPublicBookingPageTestContext } from './support/public-booking-page-test-context';
 import {
@@ -181,10 +182,13 @@ describe('Public class booking', () => {
         { booking_ref: body.bookingRef, email: guest.email },
       ]);
 
-      const sent = ctx.sentEmails.mock.calls.map(
-        ([email]) => email as { to: string },
-      );
-      expect(sent.find((email) => email.to === guest.email)).toMatchObject({
+      // sent by the customer notification worker, after the request returns
+      const sentTo = (to: string) =>
+        ctx.sentEmails.mock.calls
+          .map(([email]) => email as { to: string })
+          .find((email) => email.to === to);
+      await waitFor(() => !!sentTo(guest.email));
+      expect(sentTo(guest.email)).toMatchObject({
         template: 'booking-confirmation',
         context: { isClass: true, bookingRef: body.bookingRef },
       });
