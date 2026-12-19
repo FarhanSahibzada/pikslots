@@ -34,7 +34,8 @@ Templates are `.hbs` files in `packages/api/src/shared/email/templates/`, with s
 | `welcome` | `firstName`, `email`, `role`, `acceptUrl` | A Business Owner is invited |
 | `user-invite` | `firstName`, `businessName`, `acceptUrl` | An Admin, Enhanced or Standard member is invited |
 | `otp` | `firstName`, `otp`, `otpExpiryInMins`, optional `intro` | Accepting an invitation; resetting a password |
-| `booking-confirmation` | `firstName`, `isTeamMember`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency` | A booking is confirmed (to the customer) |
+| `booking-confirmation` | `firstName`, `isTeamMember`, optional `isClass`, `guestFullName`, `businessName`, `serviceName`, `bookingRef`, `bookingDate`, `startTime`, `endTime`, `teamMemberName`, `price`, `currency`, optional `signature` | A booking is confirmed (to the customer) |
+| `booking-customer-update` | `firstName`, `intro`, `isClass`, `isCancelled`, `bookingRef`, `serviceName`, `previousServiceName`, `timeRange`, `previousTimeRange`, `teamMemberName`, `previousTeamMemberName`, `businessName`, `signature` | A booking is changed or cancelled (to the customer) |
 | `booking-team-notification` | `firstName`, `heading`, `intro`, `bookingRef`, `serviceName`, `bookingDate`, `timeRange`, `previousTimeRange`, `teamMemberName`, `customerName`, `businessName`, `signature` | A booking is created, changed or cancelled (to the team) |
 
 The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.email.service.ts`.
@@ -47,7 +48,7 @@ The type that ties names to contexts is `EmailTemplateContextMap` in `pikslot.em
 | Resend an invitation | same | During the request | An error is returned |
 | Invitation code | `otp` | During the request | An error is returned |
 | Password reset code | `otp` | During the request | An error is returned |
-| Booking confirmation to the customer | `booking-confirmation` | During the request | Logged; the booking stands |
+| Booking confirmation, change or cancellation to the customer | `booking-confirmation` or `booking-customer-update` | By a queue worker | The job is retried, up to 3 attempts |
 | Booking notification to the team | `booking-team-notification` | By a queue worker | Logged per recipient; the job continues |
 
 Members with the role `No Access` are never emailed an invitation, since they can't sign in.
@@ -56,8 +57,17 @@ Members with the role `No Access` are never emailed an invitation, since they ca
 
 - Dates and times are formatted in the **business's time zone**, not the server's.
 - Prices are stored in the smallest currency unit and divided by 100 for display.
-- Team emails use the business's `notificationCustomization`: `emailSenderName` becomes the From name (falling back to the business name) and `emailSignature` is appended.
-- The confirmation goes out when a booking comes from a public page with an email address, or from the dashboard with the label `confirmed`.
+- Team and customer emails use the business's `notificationCustomization`: `emailSenderName` becomes the From name (falling back to the business name) and `emailSignature` is appended.
+- Customer emails follow **Settings → Notifications → Customer notifications**. Each switch controls one email:
+
+| Switch | Email | Sent when |
+| --- | --- | --- |
+| Confirmations (`notifyBookingConfirmation`) | `booking-confirmation` | A booking or class seat is made from a public page with an email address, or a booking is made from the dashboard with the label `confirmed` |
+| Changes (`notifyBookingChanges`) | `booking-customer-update` | A booking's time, service or team member is edited. Label and notes edits don't count, and nothing is sent when the booking is moved to another customer. |
+| Cancellations (`notifyBookingCancellations`) | `booking-customer-update` | A booking is deleted |
+
+- Public bookings are confirmed to the address the guest typed. Dashboard bookings, changes and cancellations go to the email saved on the customer. A customer with no email is skipped.
+- The change email shows the previous time, service or team member, struck through, next to the new value.
 
 ## Adding a template
 
