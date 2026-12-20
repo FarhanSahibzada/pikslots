@@ -59,6 +59,7 @@ export const PIKSLOT_EVENTS = {
       'audit.log.business.notification.customization.updated',
     BUSINESS_HOURS_UPDATED: 'audit.log.business.hours.updated',
     BUSINESS_LINKS_UPDATED: 'audit.log.business.links.updated',
+    BUSINESS_ANALYTICS_UPDATED: 'audit.log.business.analytics.updated',
     BUSINESS_CONTACT_DETAILS_UPDATED:
       'audit.log.business.contact.details.updated',
     BUSINESS_GALLERY_UPDATED: 'audit.log.business.gallery.updated',

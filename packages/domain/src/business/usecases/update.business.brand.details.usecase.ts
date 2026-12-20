@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BusinessAlreadyExistsError, BusinessNotFoundError } from '../errors';
 import type { Business } from '../business.entity';
 import type { BusinessIndustry } from '../types/';
@@ -19,6 +19,9 @@ export interface UpdateBusinessBrandDetailsUseCase {
   execute(
     command: UpdateBusinessBrandDetailsCommand,
   ): Promise<
-    Result<Business, BusinessNotFoundError | BusinessAlreadyExistsError | InfrastructureError>
+    Result<
+      Business,
+      BusinessNotFoundError | UnauthorizedError | BusinessAlreadyExistsError | InfrastructureError
+    >
   >;
 }

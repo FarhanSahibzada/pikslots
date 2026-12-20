@@ -61,6 +61,12 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
           sql`'{"primaryEmail":"","primaryPhone":{"countryCode":"+1","number":""},"additionalEmails":[],"additionalPhones":[]}'::jsonb`,
         ),
     )
+    // booking page analytics: the business's own Umami website, off while websiteId is empty
+    .addColumn('analytics', 'jsonb', (col) =>
+      col
+        .notNull()
+        .defaultTo(sql`'{"umami":{"websiteId":"","scriptUrl":""}}'::jsonb`),
+    )
     // notifications
     .addColumn('team_notifications', 'jsonb', (col) =>
       col

@@ -1,5 +1,6 @@
 import type {
   BookingContactFields,
+  BusinessAnalytics,
   BookingCustomization,
   BookingLabelOverrides,
   BookingPolicies,
@@ -49,6 +50,8 @@ export interface BusinessDetails {
   businessHours: BusinessHours;
   businessLinks: BusinessLinks;
   contactDetails: BusinessContactDetails;
+  /** Only what the page needs to load the tracker: both fields are empty when analytics are off. */
+  analytics: BusinessAnalytics;
 }
 
 export type ServicesDetails = {

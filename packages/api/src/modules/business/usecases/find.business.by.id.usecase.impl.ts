@@ -16,6 +16,7 @@ import type {
   UnauthorizedError,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import { canViewBusiness } from './business.access';
 
 const UNAUTHORIZED_ERROR: UnauthorizedError = {
   kind: 'unauthorized',
@@ -43,7 +44,7 @@ export class FindBusinessByIdUseCaseImpl implements FindBusinessByIdUseCase {
       | BusinessInactiveError
     >
   > {
-    if (this.securityContext.role === 'No Access')
+    if (!canViewBusiness(this.securityContext, businessId))
       return err(UNAUTHORIZED_ERROR);
 
     const result = await this.businessRepository.findById(businessId);

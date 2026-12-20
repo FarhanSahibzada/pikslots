@@ -8,6 +8,7 @@ import {
 } from '@pikslots/domain';
 import type {
   BusinessNotFoundError,
+  UnauthorizedError,
   BusinessRepository,
   UpdateBusinessBrandDetailsImagesUseCase,
   UpdateBusinessBrandDetailsImagesCommand,
@@ -17,6 +18,11 @@ import {
   IPikslotS3Service,
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
+import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  CANNOT_UPDATE_BUSINESS,
+  canUpdateBusinessSettings,
+} from './business.access';
 
 const BUSINESS_NOT_FOUND = (id: string): BusinessNotFoundError => ({
   kind: 'business_not_found',
@@ -33,6 +39,7 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
     private readonly businessRepository: BusinessRepository,
     @Inject(IPikslotS3Service)
     private readonly s3Service: PikslotS3Service,
+    private readonly securityContext: SecurityContext,
   ) {}
 
   async execute(
@@ -40,9 +47,12 @@ export class UpdateBusinessBrandDetailsImagesUseCaseImpl implements UpdateBusine
   ): Promise<
     Result<
       UpdateBusinessBrandDetailsImagesResult,
-      BusinessNotFoundError | InfrastructureError
+      BusinessNotFoundError | UnauthorizedError | InfrastructureError
     >
   > {
+    if (!canUpdateBusinessSettings(this.securityContext, command.businessId))
+      return err(CANNOT_UPDATE_BUSINESS());
+
     const findResult = await this.businessRepository.findById(
       command.businessId,
     );

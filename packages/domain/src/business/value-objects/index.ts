@@ -6,3 +6,4 @@ export * from './business.links.vo.ts';
 export * from './notifications.vo';
 export * from './contact.vo';
 export * from './custom-contact-fields';
+export * from './analytics.vo';

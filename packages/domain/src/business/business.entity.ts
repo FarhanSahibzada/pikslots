@@ -26,7 +26,10 @@ import type {
 } from './value-objects';
 import type { BusinessLinks } from './value-objects';
 import type { BookingCustomerEvent, BookingTeamEvent } from '../notification';
+import type { UserRole } from '../user/types';
 import type { BusinessContactDetails } from './value-objects';
+import type { BusinessAnalytics } from './value-objects';
+import { DEFAULT_BUSINESS_ANALYTICS } from './value-objects/analytics.vo';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -61,6 +64,8 @@ export interface BusinessProps {
   readonly businessHours: BusinessHours;
   readonly businessLinks: BusinessLinks;
   readonly contactDetails: BusinessContactDetails;
+  /** Web analytics loaded on the public booking page */
+  readonly analytics: BusinessAnalytics;
 
   // subscription
   readonly subscriptionPlan: SubscriptionPlan;
@@ -223,6 +228,9 @@ export class Business {
         additionalEmails: [],
         additionalPhones: [],
       },
+      analytics: {
+        umami: { ...DEFAULT_BUSINESS_ANALYTICS.umami },
+      },
       teamNotifications: {
         notifyBookingConfirmation: true,
         notifyBookingChanges: true,
@@ -259,6 +267,26 @@ export class Business {
    */
   static reconstitute(props: BusinessProps): Business {
     return new Business(props);
+  }
+
+  // ── Permissions ────────────────────────────────────────────────────────────
+
+  /**
+   * Who may change a business's settings: the Platform Owner for any business,
+   * a Business Owner or Admin only for the business they belong to.
+   */
+  static canUpdateSettings(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    return (callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness;
+  }
+
+  /**
+   * Who may read a business's settings: the Platform Owner for any business,
+   * anyone else with access to the app only for the business they belong to.
+   */
+  static canView(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    return callerRole !== 'No Access' && isPartOfSameBusiness;
   }
 
   // ── Identity ───────────────────────────────────────────────────────────────
@@ -338,6 +366,10 @@ export class Business {
 
   get contactDetails(): BusinessContactDetails {
     return this.props.contactDetails;
+  }
+
+  get analytics(): BusinessAnalytics {
+    return this.props.analytics;
   }
 
   // ── Notifications ──────────────────────────────────────────────────────────
@@ -696,6 +728,16 @@ export class Business {
     updatedBy: string;
   }): Business {
     return new Business({ ...this.props, contactDetails, updatedAt: new Date(), updatedBy });
+  }
+
+  updateAnalytics({
+    analytics,
+    updatedBy,
+  }: {
+    analytics: BusinessAnalytics;
+    updatedBy: string;
+  }): Business {
+    return new Business({ ...this.props, analytics, updatedAt: new Date(), updatedBy });
   }
 
   updateTeamNotifications(value: BusinessTeamNotifications & { updatedBy: string }): Business {

@@ -18,7 +18,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_LOCATION}`, () => {
   it('updates location and persists it for real', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_LOCATION, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({
         address: '1 Test Street',
         city: 'Testville',

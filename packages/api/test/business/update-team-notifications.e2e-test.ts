@@ -20,7 +20,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_TEAM_NOTIFICATIONS}`, () => {
       .patch(
         endpointFor(BUSINESS_ENDPOINTS.UPDATE_TEAM_NOTIFICATIONS, businessId),
       )
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({
         notifyBookingConfirmation: true,
         notifyBookingChanges: true,

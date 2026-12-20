@@ -1,5 +1,6 @@
 import type {
   BookingContactFields,
+  BusinessAnalytics,
   BookingCustomization,
   BookingLabelOverrides,
   BookingPolicies,
@@ -31,6 +32,8 @@ export interface BusinessDetails {
   businessHours: BusinessHours;
   businessLinks: BusinessLinks;
   contactDetails: BusinessContactDetails;
+  /** Both fields are empty when analytics are off; `scriptUrl` is the script to load. */
+  analytics: BusinessAnalytics;
 }
 export interface Service {
   id: string;

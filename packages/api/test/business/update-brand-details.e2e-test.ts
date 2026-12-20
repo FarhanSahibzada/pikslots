@@ -29,7 +29,13 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS, business.id))
       .set(
-        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+        authHeader(
+          await tokenFor(
+            ctx.sessionCacheService,
+            'Business Owner',
+            business.id,
+          ),
+        ),
       )
       .send(payload({ slug: newSlug }))
       .expect(200);
@@ -46,7 +52,13 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS, business.id))
       .set(
-        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+        authHeader(
+          await tokenFor(
+            ctx.sessionCacheService,
+            'Business Owner',
+            business.id,
+          ),
+        ),
       )
       .send(payload({ slug: takenSlug }))
       .expect(409);
@@ -58,7 +70,13 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS, business.id))
       .set(
-        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+        authHeader(
+          await tokenFor(
+            ctx.sessionCacheService,
+            'Business Owner',
+            business.id,
+          ),
+        ),
       )
       .send(payload({ industry: 'not-a-real-industry' }))
       .expect(400);

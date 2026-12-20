@@ -14,6 +14,7 @@ import {
 } from 'src/shared/s3/s3.service';
 import { UpdateBusinessBrandDetailsImagesUseCaseImpl } from './update.business.brand.details.images.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 function buildCommand(
   overrides: Partial<UpdateBusinessBrandDetailsImagesCommand> = {},
@@ -29,6 +30,7 @@ function buildCommand(
 describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
   let useCase: UpdateBusinessBrandDetailsImagesUseCaseImpl;
   let repository: BusinessRepositoryTestImpl;
+  let securityContext: SecurityContext;
   let s3Service: jest.Mocked<PikslotS3Service>;
   let originalData: Business[];
 
@@ -37,6 +39,12 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     BUSINESS_TEST_DATA.length = 0;
     BUSINESS_TEST_DATA.push(...originalData);
 
+    securityContext = {
+      userId: 'user-business-owner-1',
+      role: 'Business Owner',
+      businessId: 'business-1',
+    };
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         UpdateBusinessBrandDetailsImagesUseCaseImpl,
@@ -44,6 +52,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
           provide: IBusinessRepository,
           useClass: BusinessRepositoryTestImpl,
         },
+        { provide: SecurityContext, useValue: securityContext },
         {
           provide: IPikslotS3Service,
           useValue: { deleteFile: jest.fn().mockResolvedValue(undefined) },
@@ -56,7 +65,54 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     s3Service = moduleRef.get(IPikslotS3Service);
   });
 
+  describe('authorization', () => {
+    it.each([
+      ['an Admin of another business', 'Admin', 'business-999'],
+      [
+        'a Business Owner of another business',
+        'Business Owner',
+        'business-999',
+      ],
+      ['an Enhanced member of the business', 'Enhanced', 'business-1'],
+      ['a Standard member of the business', 'Standard', 'business-1'],
+    ])(
+      'refuses %s without touching the business',
+      async (_, role, businessId) => {
+        Object.assign(securityContext, { role, businessId });
+        const findByIdSpy = jest.spyOn(repository, 'findById');
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(buildCommand());
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+        expect(findByIdSpy).not.toHaveBeenCalled();
+        expect(updateSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['a Business Owner of the business', 'Business Owner', 'business-1'],
+      ['an Admin of the business', 'Admin', 'business-1'],
+      ['the Platform Owner', 'Platform Owner', null],
+    ])('allows %s', async (_, role, businessId) => {
+      Object.assign(securityContext, { role, businessId });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('not found', () => {
+    // Only the Platform Owner can reach a business that is not their own.
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: null,
+      });
+    });
+
     it('returns business_not_found when the business does not exist', async () => {
       const updateSpy = jest.spyOn(repository, 'update');
 
@@ -204,6 +260,7 @@ describe('UpdateBusinessBrandDetailsImagesUseCaseImpl', () => {
     it('does not attempt to delete when there was no old image to begin with', async () => {
       // business-2's fixture has empty bannerImageUrl/brandLogoUrl
       // (Business.create()'s default)
+      Object.assign(securityContext, { businessId: 'business-2' });
       const result = await useCase.execute(
         buildCommand({
           businessId: 'business-2',

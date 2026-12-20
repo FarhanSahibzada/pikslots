@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BusinessNotFoundError } from '../errors';
 import type { Business } from '../business.entity';
 
@@ -12,5 +12,5 @@ export const IUpdateBusinessGeneralUseCase = Symbol('IUpdateBusinessGeneralUseCa
 export interface UpdateBusinessGeneralUseCase {
   execute(
     command: UpdateBusinessGeneralCommand,
-  ): Promise<Result<Business, BusinessNotFoundError | InfrastructureError>>;
+  ): Promise<Result<Business, BusinessNotFoundError | UnauthorizedError | InfrastructureError>>;
 }

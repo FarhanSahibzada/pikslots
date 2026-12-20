@@ -14,6 +14,7 @@ import {
 } from 'src/shared/s3/s3.service';
 import { UpdateBusinessGalleryPhotosUseCaseImpl } from './update.business.gallery.photos.usecase.impl';
 import { BUSINESS_TEST_DATA } from '../repository/business.fake.data';
+import { SecurityContext } from 'src/shared/security/context/security.context';
 
 const OLD_PHOTO_1 = 'https://cdn.example.com/business-1/gallery-1.jpg';
 const OLD_PHOTO_2 = 'https://cdn.example.com/business-1/gallery-2.jpg';
@@ -31,6 +32,7 @@ function buildCommand(
 describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
   let useCase: UpdateBusinessGalleryPhotosUseCaseImpl;
   let repository: BusinessRepositoryTestImpl;
+  let securityContext: SecurityContext;
   let s3Service: jest.Mocked<PikslotS3Service>;
   let originalData: Business[];
 
@@ -39,6 +41,12 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
     BUSINESS_TEST_DATA.length = 0;
     BUSINESS_TEST_DATA.push(...originalData);
 
+    securityContext = {
+      userId: 'user-business-owner-1',
+      role: 'Business Owner',
+      businessId: 'business-1',
+    };
+
     const moduleRef: TestingModule = await Test.createTestingModule({
       providers: [
         UpdateBusinessGalleryPhotosUseCaseImpl,
@@ -46,6 +54,7 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
           provide: IBusinessRepository,
           useClass: BusinessRepositoryTestImpl,
         },
+        { provide: SecurityContext, useValue: securityContext },
         {
           provide: IPikslotS3Service,
           useValue: {
@@ -65,7 +74,54 @@ describe('UpdateBusinessGalleryPhotosUseCaseImpl', () => {
   // SecurityContext dependency at all, so there is no role or ownership
   // check whatsoever on this write path.
 
+  describe('authorization', () => {
+    it.each([
+      ['an Admin of another business', 'Admin', 'business-999'],
+      [
+        'a Business Owner of another business',
+        'Business Owner',
+        'business-999',
+      ],
+      ['an Enhanced member of the business', 'Enhanced', 'business-1'],
+      ['a Standard member of the business', 'Standard', 'business-1'],
+    ])(
+      'refuses %s without touching the business',
+      async (_, role, businessId) => {
+        Object.assign(securityContext, { role, businessId });
+        const findByIdSpy = jest.spyOn(repository, 'findById');
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(buildCommand());
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+        expect(findByIdSpy).not.toHaveBeenCalled();
+        expect(updateSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['a Business Owner of the business', 'Business Owner', 'business-1'],
+      ['an Admin of the business', 'Admin', 'business-1'],
+      ['the Platform Owner', 'Platform Owner', null],
+    ])('allows %s', async (_, role, businessId) => {
+      Object.assign(securityContext, { role, businessId });
+
+      const result = await useCase.execute(buildCommand());
+
+      expect(result.ok).toBe(true);
+    });
+  });
+
   describe('not found', () => {
+    // Only the Platform Owner can reach a business that is not their own.
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: null,
+      });
+    });
+
     it('returns business_not_found when the business does not exist', async () => {
       const updateSpy = jest.spyOn(repository, 'update');
 

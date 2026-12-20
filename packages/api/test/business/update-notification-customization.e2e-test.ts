@@ -23,7 +23,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_NOTIFICATION_CUSTOMIZATION}`, () => 
           businessId,
         ),
       )
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({
         emailSenderName: 'E2E Sender',
         emailSignature: 'Thanks,\nE2E Team',

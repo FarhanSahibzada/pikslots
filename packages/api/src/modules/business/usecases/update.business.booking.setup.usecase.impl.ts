@@ -10,12 +10,17 @@ import {
 } from '@pikslots/domain';
 import type {
   BusinessNotFoundError,
+  UnauthorizedError,
   BusinessRepository,
   InvalidCustomContactFieldsError,
   UpdateBusinessBookingSetupCommand,
   UpdateBusinessBookingSetupUseCase,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  CANNOT_UPDATE_BUSINESS,
+  canUpdateBusinessSettings,
+} from './business.access';
 
 const BUSINESS_NOT_FOUND = (id: string): BusinessNotFoundError => ({
   kind: 'business_not_found',
@@ -39,10 +44,14 @@ export class UpdateBusinessBookingSetupUseCaseImpl implements UpdateBusinessBook
     Result<
       Business,
       | BusinessNotFoundError
+      | UnauthorizedError
       | InvalidCustomContactFieldsError
       | InfrastructureError
     >
   > {
+    if (!canUpdateBusinessSettings(this.securityContext, command.id))
+      return err(CANNOT_UPDATE_BUSINESS());
+
     const customFields = validateCustomContactFields(command.customFields);
     if (!customFields.ok) return err(customFields.error);
 

@@ -18,7 +18,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_GENERAL}`, () => {
   it('updates the general language setting and persists it for real', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_GENERAL, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({ language: 'fr' })
       .expect(200);
 

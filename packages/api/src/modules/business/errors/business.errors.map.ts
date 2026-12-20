@@ -6,6 +6,7 @@ import {
   type BusinessSuspendedError,
   type InfrastructureError,
   type InvalidCustomContactFieldsError,
+  type InvalidAnalyticsSettingsError,
   type UnauthorizedError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
@@ -16,6 +17,7 @@ type BusinessError =
   | BusinessSuspendedError
   | BusinessInactiveError
   | InvalidCustomContactFieldsError
+  | InvalidAnalyticsSettingsError
   | UnauthorizedError
   | InfrastructureError;
 
@@ -32,6 +34,8 @@ const businessErrorMap: Record<
   business_inactive: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.FORBIDDEN),
   invalid_custom_contact_fields: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
+  invalid_analytics_settings: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),

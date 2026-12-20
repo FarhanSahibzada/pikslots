@@ -1,3 +1,4 @@
+import { publicBusinessAnalytics } from '@pikslots/domain';
 import type {
   PublicBookingPage,
   PublicClass,
@@ -6,9 +7,14 @@ import type {
 import type { PikslotS3Service } from 'src/shared/s3/s3.service';
 
 export class PublicBookingPageResponseMapper {
+  /**
+   * `umamiScriptHosts` are the hosts a tracker script may load from. A business whose
+   * saved script is not on one of them gets no analytics on its page.
+   */
   static async toBookingPageResponse(
     s3Service: PikslotS3Service,
     publicBookingPageData: PublicBookingPage,
+    umamiScriptHosts: readonly string[],
   ): Promise<PublicBookingPage> {
     const b = publicBookingPageData.business;
     const s = publicBookingPageData.services;
@@ -89,6 +95,7 @@ export class PublicBookingPageResponseMapper {
         ...b,
         brandDetail,
         brandApperanceDetails,
+        analytics: publicBusinessAnalytics(b.analytics, umamiScriptHosts),
       },
       services: {
         groups: groupsWithSignedAvatars,
