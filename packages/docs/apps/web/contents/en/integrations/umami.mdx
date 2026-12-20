@@ -1,0 +1,85 @@
+---
+title: Umami analytics
+description: Count visits to a booking page and see each booking step in your own Umami, with two values pasted into Pikslots.
+---
+
+[Umami](https://umami.is) is open-source, privacy-friendly web analytics. Connect it and every visit to a business's booking page, plus each step of a booking, shows up in that business's own Umami account. Pikslots never sees the numbers, and nothing that identifies a customer is sent.
+
+You need two things from Umami: the **Website ID** of the booking page, and, only if you host Umami yourself, the address of its **script**.
+
+## Connect Umami
+
+<Steps>
+  <Step title="Add the booking page to Umami">
+
+In Umami, open **Settings → Websites** and choose **Add website**. Give it a name, and use the booking page's address as its domain, for example `acme-studio.pikslots.com`. The **Instructions** tab of the integration in Pikslots shows the exact address.
+
+  </Step>
+  <Step title="Copy its Website ID">
+
+Edit the website you just added. Its **Website ID** is a UUID such as `94db1cb1-74f4-4a40-ad6c-962362670409`. Copy it.
+
+  </Step>
+  <Step title="Connect it in Pikslots">
+
+In the dashboard, open **Integrations**, choose **Umami** and click **Connect**. Paste the Website ID.
+
+If you host Umami yourself, tick **I host Umami myself** and paste the address of your Umami script, for example `https://analytics.example.com/script.js`. Leave it unticked for Umami Cloud.
+
+Click **Connect**. The card now shows **Connected**.
+
+  </Step>
+  <Step title="Check that it works">
+
+Open the booking page in a new window. The visit appears in Umami under **Realtime** within a few seconds, and the booking steps under **Events**.
+
+  </Step>
+</Steps>
+
+Business Owners and Admins can connect, change and disconnect Umami for their own business. **Disconnect** stops the booking page sending anything; what is already in Umami stays there.
+
+## What gets tracked
+
+Umami records page views on its own, including the team member pages (`/{username}`) and class pages (`/class/{classId}`). The booking flows add these events:
+
+| Event | When | Data |
+| --- | --- | --- |
+| `booking_start` | The booking flow opens | `from`: `service`, `team_member`, `book_button` or `class` |
+| `service_selected` | A service is picked | `service`: its title |
+| `team_member_selected` | A team member, or "any", is picked | `choice`: `specific` or `any` |
+| `time_selected` | A date and time are picked | `service` |
+| `booking_completed` | An appointment is booked | `service`, and `revenue` and `currency` for paid services |
+| `booking_failed` | Booking an appointment failed | `service` |
+| `class_session_selected` | A class session is picked | `class`: its title |
+| `class_booking_completed` | A class seat is booked | `class`, and `revenue` and `currency` for paid classes |
+| `class_booking_failed` | Booking a class seat failed | `class`, and the error `reason` |
+
+`revenue` and `currency` feed Umami's revenue report. With these events you can build a funnel in Umami from `booking_start` to `booking_completed` and see where people drop off.
+
+<Callout title="No customer data">
+Names, emails, phone numbers and answers to custom fields are never sent to Umami. The events carry only service and class titles, prices, and which kind of choice was made.
+</Callout>
+
+## Self-hosted Umami
+
+A booking page is served from the platform's own domain, and a script on it could act for any visitor who is signed in to the dashboard. So Pikslots only loads tracker scripts from hosts the platform allows, listed in `UMAMI_SCRIPT_HOSTS` on the API:
+
+```bash title=".env"
+UMAMI_SCRIPT_HOSTS=cloud.umami.is,analytics.example.com
+```
+
+The default is `cloud.umami.is`. A script URL must be `https` and on one of these hosts, or Pikslots refuses it when it is saved. The check runs again each time a booking page loads, so removing a host from the list turns analytics off for every business that used it. See [Configuration](/docs/get-started/configuration).
+
+## Troubleshooting
+
+<Callout type="warning" title="Visits don't show up">
+Tracker blockers and privacy extensions stop the Umami script, so those visits are never counted. To test, use a browser or window without them. Umami's guide to [bypassing ad blockers](https://umami.is/docs/bypass-ad-blockers) explains how to serve the script under a name block lists don't match.
+</Callout>
+
+- **"Script URL must be an https link on …" when connecting.** The script's host isn't in `UMAMI_SCRIPT_HOSTS`. Ask whoever runs your Pikslots to add it, or use Umami Cloud.
+- **"This doesn't look like a Website ID".** Paste the Website ID from the website's settings in Umami, not its name or share link.
+- **Nothing arrives during local development.** Browsers can block requests from `localhost` pages to some hosts. If a request to your Umami fails in one browser, try another before looking for a bug.
+
+## For developers
+
+How the script is loaded and the events are sent is described in [Public booking page → Analytics](/docs/frontend/public-booking-page#analytics). The setting is the `analytics` column on `businesses` ([Database schema](/docs/reference/database-schema)), saved through `PATCH /businesses/:id/analytics`.

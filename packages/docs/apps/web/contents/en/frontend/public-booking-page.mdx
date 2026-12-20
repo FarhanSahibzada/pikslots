@@ -19,7 +19,8 @@ One request fetches everything needed to render the page:
     locationDetails,                          // address, currency, timeZone
     bookingPolicies, bookingSetup,            // rules and which sections are shown
     bookingContactFields, bookingCustomization, bookingLabelOverrides,
-    businessHours, businessLinks, contactDetails
+    businessHours, businessLinks, contactDetails,
+    analytics                                 // { umami: { websiteId, scriptUrl } }, both empty when off
   },
   services: {
     groups: [{ id, name, services: Service[] }],
@@ -206,6 +207,8 @@ Components use them through Tailwind's variable syntax:
 
 The booking page's theme is independent of the dashboard's `themeStore`.
 
+Links the business types in (its website and socials, the terms link, the redirect after booking) go through `safeExternalUrl()` from `@pikslots/shared` before they reach an `href` or `window.location`. Only http and https links survive, and a link without a scheme gets https, so a `javascript:` link can never run on the page.
+
 ## What the business controls
 
 Most of the page's behaviour is data, set in **Settings → Booking preferences**:
@@ -219,6 +222,26 @@ Most of the page's behaviour is data, set in **Settings → Booking preferences*
 | `bookingPolicies` | Schedule window, lead time, cancellation policy, and the policy text shown in a dialog |
 
 Not every stored setting is acted on yet. [Known limitations](/docs/reference/known-limitations) lists the ones that are saved but have no effect.
+
+## Analytics
+
+A business can count visits to its booking page in its own [Umami](https://umami.is) account, under **Integrations → Umami analytics**. How a business sets it up is in [Umami analytics](/docs/integrations/umami); this section covers how it works. It enters its Umami website ID, and the script URL if it hosts Umami itself (empty means Umami Cloud).
+
+The API accepts a script only if it is https on a host listed in `UMAMI_SCRIPT_HOSTS` (default `cloud.umami.is`). The booking page runs on the platform's domain and can call the API with a visitor's session, so a script from anywhere else could act as that visitor. The check is repeated every time the page details are served: if a host is later removed from the list, the page gets an empty `analytics` and loads nothing.
+
+`loadUmami()` in `utils/analytics.ts` adds the script once per page load whenever the business has a website set, in development too, so give a local business a separate dev website in Umami. Visitors with a tracker blocker load nothing, and every event call is then a no-op. Umami records page views itself, including moves to `/{username}` and `/class/{classId}`. The booking flows also send these events:
+
+| Event | When | Data |
+| --- | --- | --- |
+| `booking_start` | The booking flow opens | `from`: `service`, `team_member`, `book_button` or `class` |
+| `service_selected` | A service is picked | `service` (its title) |
+| `team_member_selected` | A team member or "any" is picked | `choice`: `specific` or `any` |
+| `time_selected` | A date and time are picked | `service` |
+| `booking_completed` / `booking_failed` | An appointment is booked, or booking it fails | `service`, plus `revenue` and `currency` for paid services |
+| `class_session_selected` | A class session is picked | `class` (its title) |
+| `class_booking_completed` / `class_booking_failed` | A class seat is booked, or booking it fails | `class`, plus `revenue` and `currency`, or the error `reason` |
+
+No customer details are sent: no names, emails, phone numbers or custom field answers.
 
 ## Trying it locally
 

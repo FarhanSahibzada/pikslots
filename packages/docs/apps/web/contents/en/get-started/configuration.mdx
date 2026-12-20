@@ -28,6 +28,7 @@ The API validates the file at startup against a class in `packages/api/src/share
 | `BACKEND_PUBLIC_URL` | yes | | Public origin of the API. |
 | `FRONTEND_PUBLIC_URL` | yes | | Public origin of the dashboard. Invite links are built from it. |
 | `CORS_ORIGINS` | yes | | Comma-separated origins allowed to call the API with credentials. `*` is a wildcard: `http://*.localhost:5173` allows every tenant subdomain. |
+| `UMAMI_SCRIPT_HOSTS` | no | `cloud.umami.is` | Comma-separated hosts a business may load its Umami script from on its booking page. Booking pages run on your own domain and can call the API with a visitor's session, so any other script host is refused. Add your own Umami host to let businesses use it. |
 | `ENABLE_API_DOCS` | no | `false` | Serve Swagger UI at `/api` and the OpenAPI document at `/api-json`. |
 
 ### Tokens

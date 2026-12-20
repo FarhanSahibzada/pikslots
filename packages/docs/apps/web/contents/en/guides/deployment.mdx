@@ -99,6 +99,7 @@ The API takes its configuration from environment variables; [Configuration](/doc
 | `BACKEND_PUBLIC_URL` | `https://api.example.com` |
 | `FRONTEND_PUBLIC_URL` | `https://app.example.com`. Invitation links are built from it. |
 | `CORS_ORIGINS` | `https://app.example.com,https://*.example.com` |
+| `UMAMI_SCRIPT_HOSTS` | Optional. `cloud.umami.is` by default; add your own Umami host, e.g. `cloud.umami.is,analytics.example.com` |
 | `INVITE_JWT_SECRET` | A long random value |
 | `JWT_SECRET`, `JWT_REFRESH_SECRET` | Any non-empty values; required at startup but unused |
 | `ENABLE_API_DOCS` | `false`, unless you want Swagger UI public |
