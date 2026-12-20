@@ -3,6 +3,7 @@ import type { FullName, InfrastructureError } from '../../shared';
 import type { CustomerAlreadyExistsError, CustomerNotFoundError } from '../errors';
 import type { Customer } from '../customer.entity';
 import type { CustomFieldAnswer } from '../../business/value-objects/booking.vo';
+import type { CustomerImport } from '../customer.import.entity';
 
 /** The custom field answers of a customer's most recently made booking that has any. */
 export interface LatestBookingAnswers {
@@ -15,12 +16,43 @@ export interface LatestBookingAnswers {
   answers: CustomFieldAnswer[];
 }
 
+/**
+ * Contact values that are unique per business (one partial unique index each),
+ * compared column by column. Emails are lower-cased.
+ */
+export interface CustomerContactValues {
+  emails: string[];
+  additionalEmails: string[];
+  primaryPhones: string[];
+  additionalPhones: string[];
+}
+
 export interface CustomerRepository {
   save(customer: Customer): Promise<Result<void, CustomerAlreadyExistsError | InfrastructureError>>;
   findById(
     id: string,
   ): Promise<Result<Customer | null, CustomerNotFoundError | InfrastructureError>>;
   findAllByBusiness(businessId: string): Promise<Result<Customer[], InfrastructureError>>;
+  /**
+   * The business's active customers, read page by page so a large business
+   * never sits in memory at once. Iteration throws on a database failure.
+   */
+  streamAllByBusiness(businessId: string): AsyncIterable<Customer>;
+  /** Which of the given values already belong to an active customer of the business. */
+  findContactConflicts(
+    businessId: string,
+    values: CustomerContactValues,
+  ): Promise<Result<CustomerContactValues, InfrastructureError>>;
+  /**
+   * Inserts one import chunk and saves the import's progress in the same
+   * transaction. A customer that collides with a unique contact (a concurrent
+   * insert) is left out instead of failing the chunk. `progress` receives the
+   * ids that were inserted and returns the import to save.
+   */
+  saveImportChunk(
+    customers: Customer[],
+    progress: (insertedIds: Set<string>) => CustomerImport,
+  ): Promise<Result<CustomerImport, InfrastructureError>>;
   debounceCustomerSearchByBusiness(
     businessId: string,
     searchString: string,
