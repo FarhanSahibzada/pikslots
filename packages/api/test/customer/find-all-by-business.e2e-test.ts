@@ -33,6 +33,31 @@ describe(`GET ${CUSTOMER_ENDPOINTS.FIND_ALL_BY_BUSINESS}`, () => {
     expect(ids).not.toContain(removed.id);
   });
 
+  it('lists customers alphabetically by first then last name, ignoring case', async () => {
+    const businessId = await createOwningBusiness(ctx);
+
+    for (const [firstName, lastName] of [
+      ['zara', 'Khan'],
+      ['Adam', 'Smith'],
+      ['bella', 'Young'],
+      ['Adam', 'Baker'],
+    ])
+      await createCustomer(ctx, businessId, { firstName, lastName });
+
+    const response = await findAllCustomersByBusiness(ctx, businessId, 'Admin');
+    expect(response.status).toBe(200);
+
+    const names = successBody<Array<{ firstName: string; lastName: string }>>(
+      response,
+    ).data.map((c) => `${c.firstName} ${c.lastName}`);
+    expect(names).toEqual([
+      'Adam Baker',
+      'Adam Smith',
+      'bella Young',
+      'zara Khan',
+    ]);
+  });
+
   it('returns an empty list for a business with no customers', async () => {
     const businessId = await createOwningBusiness(ctx);
 

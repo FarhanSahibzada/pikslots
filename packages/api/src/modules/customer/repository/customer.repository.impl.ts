@@ -57,6 +57,10 @@ export class CustomerRepositoryImpl implements CustomerRepository {
         .select(['id', 'first_name', 'last_name', 'email', 'profile_image_url'])
         .where('business_id', '=', businessId)
         .where('is_deleted', '=', false)
+        // Alphabetical, ignoring case; id keeps customers with the same name in a stable order.
+        .orderBy(sql`lower(first_name)`)
+        .orderBy(sql`lower(last_name)`)
+        .orderBy('id')
         .execute();
 
       return ok(
