@@ -69,3 +69,18 @@ describe('Booking.hasCustomerFacingChangesFrom', () => {
     expect(edit(booking, changes).hasCustomerFacingChangesFrom(booking)).toBe(true);
   });
 });
+
+describe('Booking.update service snapshot', () => {
+  const beardTrim = { title: 'Beard trim', durationInMins: 20, cost: 1200, colorCode: '#ff0000' };
+
+  it('replaces the snapshot when a new one is given', () => {
+    const booking = buildBooking();
+    const updated = edit(booking, { serviceId: 'service_2', serviceSnapshot: beardTrim });
+    expect(updated.serviceSnapshot).toEqual(beardTrim);
+  });
+
+  it('keeps the old snapshot when none is given', () => {
+    const booking = buildBooking();
+    expect(edit(booking).serviceSnapshot).toEqual(booking.serviceSnapshot);
+  });
+});

@@ -60,6 +60,61 @@ describe(`PATCH ${BOOKING_ENDPOINTS.EDIT}`, () => {
     expect(row.booking_start_time).toEqual(
       new Date('2026-09-01T13:00:00.000Z'),
     );
+
+    const otherService = await ctx.db
+      .selectFrom('services')
+      .selectAll()
+      .where('id', '=', otherServiceId)
+      .executeTakeFirstOrThrow();
+    expect(row.service_snapshot).toEqual({
+      title: otherService.title,
+      durationInMins: otherService.duration_in_mins,
+      cost: otherService.cost,
+      colorCode: otherService.color_code,
+    });
+  });
+
+  it('returns 404 and leaves the booking unchanged when moved to an unknown service', async () => {
+    const businessId = await createOwningBusiness(ctx);
+    const { id: userId } = await createStaffUser(ctx, businessId, 'Standard');
+    const customerId = await createCustomerForBusiness(ctx, businessId);
+    const serviceId = await createServiceForBusiness(ctx, businessId);
+    const token = await tokenForRole(ctx, 'Standard', businessId, userId);
+    const registerPayload = registerBookingPayload(
+      businessId,
+      serviceId,
+      userId,
+      customerId,
+      {
+        bookingStartTime: '2026-09-02T09:00:00.000Z',
+        bookingEndTime: '2026-09-02T09:30:00.000Z',
+      },
+    );
+    const created = await createBooking(ctx, registerPayload, token);
+
+    const response = await editBooking(
+      ctx,
+      created.id,
+      editBookingPayload({
+        bookingDate: registerPayload.bookingDate,
+        bookingStartTime: registerPayload.bookingStartTime,
+        bookingEndTime: registerPayload.bookingEndTime,
+        serviceId: randomUUID(),
+        customerId,
+        userId,
+      }),
+      token,
+    );
+
+    expect(response.status).toBe(404);
+    expect(errorBody(response).statusCode).toBe(404);
+
+    const row = await ctx.db
+      .selectFrom('bookings')
+      .select('service_id')
+      .where('id', '=', created.id)
+      .executeTakeFirstOrThrow();
+    expect(row.service_id).toBe(serviceId);
   });
 
   it("allows an Admin in the same business to edit another user's booking", async () => {

@@ -1,12 +1,13 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BookingNotFoundError, BookingConflictError } from '../errors';
 import type { Booking } from '../booking.entity';
+import type { ServiceNotFoundError } from '../../service';
 
 export interface EditBookingUseCaseCommand {
   bookingId: string;
   bookingDate: string;
-  bookingStartTime: string; /** ISO 8601 UTC datetime string */
-  bookingEndTime: string; /** ISO 8601 UTC datetime string */
+  bookingStartTime: string /** ISO 8601 UTC datetime string */;
+  bookingEndTime: string /** ISO 8601 UTC datetime string */;
   serviceId: string;
   customerId: string;
   userId: string;
@@ -25,7 +26,11 @@ export interface EditBookingUseCase {
   ): Promise<
     Result<
       Booking,
-      BookingNotFoundError | BookingConflictError | UnauthorizedError | InfrastructureError
+      | BookingNotFoundError
+      | BookingConflictError
+      | ServiceNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
     >
   >;
 }

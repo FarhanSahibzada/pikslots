@@ -7,10 +7,13 @@ import {
   err,
   IBookingRepository,
   InfrastructureError,
+  IServiceRepository,
+  ServiceNotFoundError,
   UnauthorizedError,
 } from '@pikslots/domain';
 import { BOOKING_TEST_DATA } from '../repository/booking.test.data';
 import { BookingRepositoryTestImpl } from '../repository/booking.repository.fake.impl';
+import { ServiceRepositoryTestImpl } from '../../service/repository/service.repository.fake.impl';
 import { EditBookingUseCaseImpl } from './edit.booking.usecase.impl';
 import { SecurityContext } from 'src/shared/security/context/security.context';
 import type {
@@ -47,6 +50,7 @@ describe('EditBookingUseCaseImpl', () => {
   let customerNotificationAdd: jest.Mock;
   let useCase: EditBookingUseCaseImpl;
   let repository: BookingRepositoryTestImpl;
+  let serviceRepository: ServiceRepositoryTestImpl;
   let securityContext: SecurityContext;
   let originalData: typeof BOOKING_TEST_DATA;
 
@@ -68,6 +72,7 @@ describe('EditBookingUseCaseImpl', () => {
       providers: [
         EditBookingUseCaseImpl,
         { provide: IBookingRepository, useClass: BookingRepositoryTestImpl },
+        { provide: IServiceRepository, useClass: ServiceRepositoryTestImpl },
         { provide: SecurityContext, useValue: securityContext },
         {
           provide: getQueueToken(BOOKING_TEAM_NOTIFICATION_QUEUE),
@@ -82,6 +87,7 @@ describe('EditBookingUseCaseImpl', () => {
 
     useCase = moduleRef.get(EditBookingUseCaseImpl);
     repository = moduleRef.get(IBookingRepository);
+    serviceRepository = moduleRef.get(IServiceRepository);
   });
 
   describe('authorization', () => {
@@ -434,7 +440,7 @@ describe('EditBookingUseCaseImpl', () => {
         bookingDate: '2024-08-13',
         bookingStartTime: '2024-08-13T09:00:00.000Z',
         bookingEndTime: '2024-08-13T09:45:00.000Z',
-        serviceId: 'service-color-1',
+        serviceId: 'service-massage-1',
         customerId: 'customer-9',
         userId: 'user-standard-1',
         updatedBy: 'user-standard-1',
@@ -465,7 +471,7 @@ describe('EditBookingUseCaseImpl', () => {
         bookingDate: '2024-08-14',
         bookingStartTime: '2024-08-14T13:00:00.000Z',
         bookingEndTime: '2024-08-14T13:30:00.000Z',
-        serviceId: 'service-color-1',
+        serviceId: 'service-massage-1',
         customerId: 'customer-9',
         userId: 'user-standard-1',
         updatedBy: 'user-standard-1',
@@ -537,6 +543,124 @@ describe('EditBookingUseCaseImpl', () => {
     it('does not enqueue when the edit is rejected', async () => {
       await useCase.execute(buildCommand({ bookingId: 'does-not-exist' }));
       expect(teamNotificationAdd).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('service snapshot', () => {
+    const massageSnapshot = {
+      title: 'Deep Tissue Massage',
+      durationInMins: 60,
+      cost: 90,
+      colorCode: '#2A9D8F',
+    };
+
+    it('rebuilds the snapshot from the new service when the service changes', async () => {
+      const findServiceSpy = jest.spyOn(serviceRepository, 'findById');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          serviceId: 'service-massage-1',
+        }),
+      );
+
+      expect(findServiceSpy).toHaveBeenCalledWith('service-massage-1');
+      expect(result.ok && result.value.serviceSnapshot).toEqual(
+        massageSnapshot,
+      );
+      const persisted = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
+      expect(persisted?.serviceSnapshot).toEqual(massageSnapshot);
+    });
+
+    it('sends the new service name and price in the team and customer notifications', async () => {
+      await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          serviceId: 'service-massage-1',
+        }),
+      );
+
+      const [, teamPayload] = teamNotificationAdd.mock.calls[0] as [
+        string,
+        BookingTeamNotificationJobData,
+      ];
+      expect(teamPayload.booking.serviceTitle).toBe('Deep Tissue Massage');
+      expect(teamPayload.previous?.serviceTitle).toBe('Haircut');
+
+      const [, customerPayload] = customerNotificationAdd.mock.calls[0] as [
+        string,
+        BookingCustomerNotificationJobData,
+      ];
+      expect(customerPayload.booking.serviceTitle).toBe('Deep Tissue Massage');
+      expect(customerPayload.booking.price).toBe(90);
+      expect(customerPayload.previous?.serviceTitle).toBe('Haircut');
+      expect(customerPayload.previous?.price).toBe(25);
+    });
+
+    it('keeps the snapshot and does not load the service when the service is unchanged', async () => {
+      const findServiceSpy = jest.spyOn(serviceRepository, 'findById');
+      const before = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          serviceId: 'service-haircut-1',
+        }),
+      );
+
+      expect(findServiceSpy).not.toHaveBeenCalled();
+      expect(result.ok && result.value.serviceSnapshot).toEqual(
+        before?.serviceSnapshot,
+      );
+    });
+
+    it.each([
+      ['does not exist', 'service-does-not-exist'],
+      ['belongs to another business', 'service-business-2-1'],
+      ['was deleted', 'service-deleted-1'],
+    ])(
+      'returns ServiceNotFoundError and saves nothing when the new service %s',
+      async (_, serviceId) => {
+        const updateSpy = jest.spyOn(repository, 'update');
+
+        const result = await useCase.execute(
+          buildCommand({ bookingId: 'booking-1', serviceId }),
+        );
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          const error = result.error as ServiceNotFoundError;
+          expect(error.kind).toBe('service_not_found');
+          expect(error.value).toBe(serviceId);
+        }
+        expect(updateSpy).not.toHaveBeenCalled();
+        expect(teamNotificationAdd).not.toHaveBeenCalled();
+        expect(customerNotificationAdd).not.toHaveBeenCalled();
+      },
+    );
+
+    it('propagates an InfrastructureError from loading the new service', async () => {
+      const infraError: InfrastructureError = {
+        kind: 'infrastructure',
+        message: 'DB down',
+        cause: new Error('DB down'),
+        timestamp: new Date(),
+      };
+      jest
+        .spyOn(serviceRepository, 'findById')
+        .mockResolvedValueOnce(err(infraError));
+      const updateSpy = jest.spyOn(repository, 'update');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          serviceId: 'service-massage-1',
+        }),
+      );
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toBe(infraError);
+      expect(updateSpy).not.toHaveBeenCalled();
     });
   });
 

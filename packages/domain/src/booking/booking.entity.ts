@@ -135,6 +135,8 @@ export class Booking {
     updatedBy: string;
     label?: string | null;
     notes?: string | null;
+    /** The new service's details, when the service changed. Left out, the old snapshot is kept. */
+    serviceSnapshot?: ServiceSnapshot;
   }): Booking {
     Booking.assertUtcDatetime(input.bookingStartTime, 'bookingStartTime');
     Booking.assertUtcDatetime(input.bookingEndTime, 'bookingEndTime');
@@ -144,6 +146,7 @@ export class Booking {
       bookingStartTime: input.bookingStartTime,
       bookingEndTime: input.bookingEndTime,
       serviceId: input.serviceId,
+      serviceSnapshot: input.serviceSnapshot ?? this.props.serviceSnapshot,
       customerId: input.customerId,
       userId: input.userId,
       label: input.label !== undefined ? input.label : this.props.label,

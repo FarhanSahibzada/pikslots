@@ -12,8 +12,12 @@ import {
   err,
   IBookingRepository,
   InfrastructureError,
+  IServiceRepository,
   ok,
   Result,
+  type ServiceNotFoundError,
+  type ServiceRepository,
+  type ServiceSnapshot,
   UnauthorizedError,
 } from '@pikslots/domain';
 import { Queue } from 'bullmq';
@@ -40,6 +44,8 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
   constructor(
     @Inject(IBookingRepository)
     private readonly bookingRepository: BookingRepository,
+    @Inject(IServiceRepository)
+    private readonly serviceRepository: ServiceRepository,
     private readonly securityContext: SecurityContext,
     @InjectQueue(BOOKING_TEAM_NOTIFICATION_QUEUE)
     private readonly teamNotificationQueue: Queue<
@@ -62,6 +68,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       Booking,
       | BookingNotFoundError
       | BookingConflictError
+      | ServiceNotFoundError
       | UnauthorizedError
       | InfrastructureError
     >
@@ -87,6 +94,16 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
 
     if (!Booking.canEditBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
+
+    let serviceSnapshot: ServiceSnapshot | undefined;
+    if (command.serviceId !== found.value.serviceId) {
+      const snapshot = await this.snapshotOfService(
+        command.serviceId,
+        found.value.businessId,
+      );
+      if (!snapshot.ok) return err(snapshot.error);
+      serviceSnapshot = snapshot.value;
+    }
 
     const conflict = await this.bookingRepository.hasConflict(
       found.value.businessId,
@@ -117,6 +134,7 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       updatedBy: command.updatedBy,
       label: command.label ?? null,
       notes: command.notes ?? null,
+      serviceSnapshot,
     });
 
     const saved = await this.bookingRepository.update(updated);
@@ -128,6 +146,39 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       await this.notifyCustomer(updated, found.value);
 
     return ok(updated);
+  }
+
+  /**
+   * Builds the booking's copy of a service's details from the service as it is
+   * now. Only called when the booking moves to another service, so editing a
+   * service later never rewrites the bookings already made for it.
+   */
+  private async snapshotOfService(
+    serviceId: string,
+    businessId: string,
+  ): Promise<
+    Result<ServiceSnapshot, ServiceNotFoundError | InfrastructureError>
+  > {
+    const found = await this.serviceRepository.findById(serviceId);
+    if (!found.ok) return err(found.error);
+
+    const service = found.value;
+    if (!service || service.businessId !== businessId) {
+      return err<ServiceNotFoundError>({
+        kind: 'service_not_found',
+        by: 'id',
+        value: serviceId,
+        message: `Service not found by id: ${serviceId}`,
+        timestamp: new Date(),
+      });
+    }
+
+    return ok({
+      title: service.title,
+      durationInMins: service.durationInMins,
+      cost: service.cost,
+      colorCode: service.colorCode,
+    });
   }
 
   private async notifyTeam(booking: Booking, previous: Booking): Promise<void> {
