@@ -16,6 +16,7 @@ export const site = {
     docs: DOCS_URL,
     docsArchitecture: `${DOCS_URL}/docs/architecture/overview`,
     docsDeployment: `${DOCS_URL}/docs/guides/deployment`,
+    docsUmami: `${DOCS_URL}/docs/integrations/umami`,
     apiReference: `${DOCS_URL}/reference`,
     issues: `${GITHUB_REPO}/issues`,
     license: 'https://opensource.org/licenses/MIT',

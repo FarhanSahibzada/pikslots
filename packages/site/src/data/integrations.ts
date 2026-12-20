@@ -6,7 +6,11 @@
  * To add one: put its logo in src/assets/integrations/ as an SVG, add an entry below, then its
  * `name` and `text` to each locale file. Set `available: true` once it ships, which removes the
  * "Coming soon" badge.
+ *
+ * An available integration can also have `demo` (a recording in src/assets/<demo>/, played by
+ * FlowDemo) and `docs` (its page in the documentation). The card then opens a dialog with both.
  */
+import { site } from '@/config/site';
 import type { T } from '@/i18n';
 
 /** Brand logos, inlined at build time. */
@@ -31,6 +35,10 @@ interface Entry {
   /** Colour for single-colour logos, which are drawn in `currentColor`. */
   color?: string;
   available?: boolean;
+  /** Folder in src/assets holding a recording of the integration, e.g. "umami-demo". */
+  demo?: string;
+  /** Its page in the documentation. */
+  docs?: string;
 }
 
 const categories: { id: string; items: Entry[] }[] = [
@@ -63,7 +71,14 @@ const categories: { id: string; items: Entry[] }[] = [
     items: [
       { id: 'googleAnalytics', logo: 'google-analytics' },
       { id: 'yandexMetrica', logo: 'yandex' },
-      { id: 'umami', logo: 'umami', color: '#000000' },
+      {
+        id: 'umami',
+        logo: 'umami',
+        color: '#000000',
+        available: true,
+        demo: 'umami-demo',
+        docs: site.links.docsUmami,
+      },
       { id: 'plausible', logo: 'plausible' },
     ],
   },
@@ -94,6 +109,8 @@ export interface Integration {
   icon?: string;
   color?: string;
   available: boolean;
+  demo?: string;
+  docs?: string;
 }
 
 export interface IntegrationCategory {
@@ -116,5 +133,7 @@ export const getIntegrations = (t: T): IntegrationCategory[] =>
       icon: item.icon,
       color: item.color,
       available: item.available ?? false,
+      demo: item.demo,
+      docs: item.docs,
     })),
   }));
