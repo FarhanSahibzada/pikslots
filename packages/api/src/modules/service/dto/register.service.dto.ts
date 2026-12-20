@@ -10,6 +10,7 @@ import {
   MaxLength,
   MinLength,
   IsBoolean,
+  IsOptional,
 } from 'class-validator';
 import {
   PikSlotsOptionalStringValidation,
@@ -26,9 +27,13 @@ export class RegisterServiceDto implements RegisterServiceInput {
   @MaxLength(255)
   title: string;
 
-  @ApiProperty({ example: 'A professional haircut service' })
+  @ApiProperty({
+    example: 'A professional haircut service',
+    required: false,
+    description: 'Optional. Saved as an empty string when left out.',
+  })
   @IsString()
-  @MinLength(1)
+  @IsOptional()
   description: string;
 
   @ApiProperty({

@@ -51,6 +51,37 @@ describe(`POST ${SERVICE_ENDPOINTS.REGISTER}`, () => {
     expect(row.is_deleted).toBe(false);
   });
 
+  it.each([
+    ['an empty description', { description: '' }],
+    ['no description', { description: undefined }],
+  ])('persists a service with %s as an empty string', async (_, override) => {
+    const businessId = await createBusiness(ctx);
+    const payload = {
+      ...(await registerPayload(ctx, { businessId })),
+      ...override,
+    };
+
+    await request(ctx.app.getHttpServer())
+      .post(SERVICE_ENDPOINTS.REGISTER)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(201);
+
+    const row = await ctx.db
+      .selectFrom('services')
+      .selectAll()
+      .where('business_id', '=', businessId)
+      .where('title', '=', payload.title)
+      .executeTakeFirstOrThrow();
+    ctx.createdServiceIds.push(row.id);
+
+    expect(row.description).toBe('');
+  });
+
   it('allows a Platform Owner to register a service for any business', async () => {
     const businessId = await createBusiness(ctx);
     const payload = await registerPayload(ctx, { businessId });

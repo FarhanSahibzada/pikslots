@@ -78,7 +78,7 @@ export class ServiceController {
     const result =
       await this.serviceUseCasesFactory.registerServiceUseCase.execute({
         title: dto.title,
-        description: dto.description,
+        description: dto.description ?? '',
         serviceAvatar: dto.serviceAvatar,
         durationInMins: dto.durationInMins,
         bufferTimeInMins: dto.bufferTimeInMins,

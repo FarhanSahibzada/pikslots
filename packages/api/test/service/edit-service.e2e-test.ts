@@ -50,6 +50,30 @@ describe(`PATCH ${SERVICE_ENDPOINTS.UPDATE}`, () => {
     expect(row.color_code).toBe(payload.colorCode);
   });
 
+  it('clears the description when it is sent empty', async () => {
+    const businessId = await createBusiness(ctx);
+    const serviceId = await createService(ctx, { businessId });
+
+    const payload = await editServicePayload(ctx, businessId, {
+      description: '',
+    });
+
+    const url = SERVICE_ENDPOINTS.UPDATE.replace(':serviceId', serviceId);
+
+    await request(ctx.app.getHttpServer())
+      .patch(url)
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
+      )
+      .send(payload)
+      .expect(200);
+
+    const row = await findServiceById(ctx, serviceId);
+    expect(row.description).toBe('');
+  });
+
   it('returns 404 for an unknown service id', async () => {
     const businessId = await createBusiness(ctx);
 
