@@ -3,6 +3,7 @@
 	import * as Tabs from '$lib/components/ui/tabs/index.js';
 	import * as Avatar from '$lib/components/ui/avatar/index.js';
 	import { Button } from '$lib/components/ui/button/index.js';
+	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
 	import { Badge } from '$lib/components/ui/badge/index.js';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { toast } from 'svelte-sonner';
@@ -71,6 +72,7 @@
 	} = $props();
 
 	let editDialogOpen = $state(false);
+	let confirmDeleteOpen = $state(false);
 
 	const businessTimezone = $derived(
 		businessStore.selectedBusiness?.locationDetails?.timeZone || 'UTC'
@@ -85,6 +87,7 @@
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-user'] });
 			queryClient.invalidateQueries({ queryKey: ['bookings-by-business-for-customer'] });
 			toast.success(m.bookings_deleted());
+			confirmDeleteOpen = false;
 			open = false;
 			deleteMutation.reset();
 		}
@@ -96,7 +99,25 @@
 			} else {
 				toast.error(m.bookings_delete_failed());
 			}
+			deleteMutation.reset();
 		}
+	});
+
+	// Names the booking, and warns when the customer will get a cancellation email
+	const deleteDescription = $derived.by(() => {
+		if (!booking) return '';
+		const description = m.bookings_delete_description({
+			service: booking.serviceSnapshot.title,
+			date: formatDate(booking.start),
+			time: formatTime(booking.start),
+			customer: booking.guests.length
+				? booking.guests.map((guest) => guest.name).join(', ')
+				: m.bookings_no_customer()
+		});
+		const emailsCustomer =
+			booking.guests.length > 0 &&
+			businessStore.selectedBusiness?.customerNotifications?.notifyBookingCancellations;
+		return emailsCustomer ? `${description} ${m.bookings_delete_email_notice()}` : description;
 	});
 
 	function onDelete() {
@@ -272,7 +293,7 @@
 				<Button
 					variant="ghost"
 					class="text-destructive hover:bg-destructive/10 hover:text-destructive"
-					onclick={onDelete}
+					onclick={() => (confirmDeleteOpen = true)}
 					disabled={deleteMutation.isPending}
 				>
 					{#if deleteMutation.isPending}
@@ -294,5 +315,13 @@
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>
+
+<ConfirmDialog
+	bind:open={confirmDeleteOpen}
+	title={m.bookings_delete_title()}
+	description={deleteDescription}
+	loading={deleteMutation.isPending}
+	onConfirm={onDelete}
+/>
 
 <EditBookingDialog bind:open={editDialogOpen} {booking} {selectedUserRole} {selectedUserId} />
