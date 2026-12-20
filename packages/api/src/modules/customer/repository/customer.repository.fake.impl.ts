@@ -1,6 +1,8 @@
 import {
   Customer,
   CustomerAlreadyExistsError,
+  CustomerContactValues,
+  CustomerImport,
   CustomerNotFoundError,
   CustomerRepository,
   LatestBookingAnswers,
@@ -11,6 +13,20 @@ import {
   Result,
 } from '@pikslots/domain';
 import { CUSTOMER_TEST_DATA } from './customer.test.data';
+import { CUSTOMER_IMPORT_TEST_DATA } from './customer.import.repository.fake.impl';
+
+const lower = (value: string | null) => value?.toLowerCase() ?? null;
+
+/** Mirrors the four partial unique contact indexes of the customers table. */
+function collides(a: Customer, b: Customer): boolean {
+  if (a.businessId !== b.businessId || b.isDeleted) return false;
+  return (
+    (a.email !== null && a.email === b.email) ||
+    (a.additionalEmail !== null && a.additionalEmail === b.additionalEmail) ||
+    (a.primaryPhone !== null && a.primaryPhone === b.primaryPhone) ||
+    (a.additionalPhone !== null && a.additionalPhone === b.additionalPhone)
+  );
+}
 import { BOOKING_TEST_DATA } from '../../booking/repository/booking.test.data';
 import { CLASS_SESSION_TEST_DATA } from '../../class-session/repository/class.session.test.data';
 import {
@@ -111,6 +127,65 @@ export class CustomerRepositoryTestImpl implements CustomerRepository {
 
     return ok(customers);
   }
+  async *streamAllByBusiness(businessId: string): AsyncIterable<Customer> {
+    await Promise.resolve();
+    for (const customer of [...CUSTOMER_TEST_DATA].sort((a, b) =>
+      a.id.localeCompare(b.id),
+    )) {
+      if (customer.businessId === businessId && !customer.isDeleted)
+        yield customer;
+    }
+  }
+
+  async findContactConflicts(
+    businessId: string,
+    values: CustomerContactValues,
+  ): Promise<Result<CustomerContactValues, InfrastructureError>> {
+    await Promise.resolve();
+    const active = CUSTOMER_TEST_DATA.filter(
+      (c) => c.businessId === businessId && !c.isDeleted,
+    );
+    const existing = (pick: (c: Customer) => string | null) =>
+      new Set(active.map(pick).filter((v): v is string => v !== null));
+
+    const emails = existing((c) => lower(c.email));
+    const additionalEmails = existing((c) => lower(c.additionalEmail));
+    const primaryPhones = existing((c) => c.primaryPhone);
+    const additionalPhones = existing((c) => c.additionalPhone);
+
+    return ok({
+      emails: values.emails.filter((v) => emails.has(v)),
+      additionalEmails: values.additionalEmails.filter((v) =>
+        additionalEmails.has(v),
+      ),
+      primaryPhones: values.primaryPhones.filter((v) => primaryPhones.has(v)),
+      additionalPhones: values.additionalPhones.filter((v) =>
+        additionalPhones.has(v),
+      ),
+    });
+  }
+
+  async saveImportChunk(
+    customers: Customer[],
+    progress: (insertedIds: Set<string>) => CustomerImport,
+  ): Promise<Result<CustomerImport, InfrastructureError>> {
+    await Promise.resolve();
+    const inserted = new Set<string>();
+    for (const customer of customers) {
+      if (CUSTOMER_TEST_DATA.some((existing) => collides(customer, existing)))
+        continue;
+      CUSTOMER_TEST_DATA.push(customer);
+      inserted.add(customer.id);
+    }
+
+    const customerImport = progress(inserted);
+    const index = CUSTOMER_IMPORT_TEST_DATA.findIndex(
+      (item) => item.id === customerImport.id,
+    );
+    if (index !== -1) CUSTOMER_IMPORT_TEST_DATA[index] = customerImport;
+    return ok(customerImport);
+  }
+
   async update(
     customer: Customer,
   ): Promise<Result<void, CustomerNotFoundError | InfrastructureError>> {

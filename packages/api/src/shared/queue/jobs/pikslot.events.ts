@@ -3,6 +3,7 @@ export const BOOKING_TEAM_NOTIFICATION_QUEUE =
   'booking.team.notification' as const;
 export const BOOKING_CUSTOMER_NOTIFICATION_QUEUE =
   'booking.customer.notification' as const;
+export const CUSTOMER_IMPORT_QUEUE = 'customer.import' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {
@@ -76,6 +77,8 @@ export const PIKSLOT_EVENTS = {
     CUSTOMER_CREATED: 'audit.log.customer.created',
     CUSTOMER_UPDATED: 'audit.log.customer.updated',
     CUSTOMER_DELETED: 'audit.log.customer.deleted',
+    CUSTOMER_IMPORT_STARTED: 'audit.log.customer.import.started',
+    CUSTOMER_IMPORT_FINISHED: 'audit.log.customer.import.finished',
     TIMEOFF_CREATED: 'audit.log.timeoff.created',
     TIMEOFF_UPDATED: 'audit.log.timeoff.updated',
     TIMEOFF_DELETED: 'audit.log.timeoff.deleted',

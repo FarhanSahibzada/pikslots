@@ -11,6 +11,7 @@ import { RegisterCustomerDto } from '../dto/register.customer.dto';
 import { EditCustomerDto } from '../dto/edit.customer.dto';
 import { UpdateCustomerProfileImageDto } from '../dto/update.customer.profile.image.dto';
 import { DebounceCustomerSearchDto } from '../dto/debounce.customer.search.dto';
+import { CreateCustomerImportDto } from '../dto/create.customer.import.dto';
 
 export const RegisterCustomerDocs = () =>
   applyDecorators(
@@ -319,7 +320,11 @@ export const DebounceCustomerSearchDocs = () =>
 
 export const ExportCustomersByBusinessDocs = () =>
   applyDecorators(
-    ApiOperation({ summary: 'Export all customers for a business as CSV' }),
+    ApiOperation({
+      summary: 'Export all customers for a business as CSV',
+      description:
+        'Platform Owner, or Business Owner of the business. The file is streamed, so it works for any number of customers.',
+    }),
     ApiParam({
       name: 'businessId',
       description: 'Business ID',
@@ -334,10 +339,16 @@ export const ExportCustomersByBusinessDocs = () =>
           schema: {
             type: 'string',
             example:
-              'Customer ID,First Name,Last Name,Email,Additional Email,Primary Phone,Additional Phone,Company,Address,City,State,Zip Code,Country,Notes,Created At',
+              'Customer ID,First Name,Last Name,Email,Additional Email,Primary Phone,Additional Phone,Company,Address,City,State,Zip Code,Country,Notes,Website,Instagram,Facebook,Tiktok,X,Youtube,LinkedIn,Additional Fields,Created At',
           },
         },
       },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description:
+        'Only a Platform Owner or Business Owner may import or export customers',
+      type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
@@ -390,6 +401,144 @@ export const FindLatestBookingAnswersDocs = () =>
     ApiResponse({
       status: HttpStatus.UNAUTHORIZED,
       description: 'Caller is not authorized to view this customer',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+const IMPORT_EXAMPLE = {
+  id: '01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b',
+  businessId: '01932b4a-5f3c-7e1d-b2a8-000000000001',
+  status: 'processing',
+  fileName: 'customers.csv',
+  totalRows: 12000,
+  processedRows: 4500,
+  created: 4380,
+  skipped: 100,
+  failed: 20,
+  issues: [
+    { row: 7, kind: 'failed', errors: ['Email is not a valid email address'] },
+    { row: 12, kind: 'skipped', errors: ['Same Email as row 3'] },
+  ],
+  issuesTruncated: false,
+  error: null,
+  createdAt: '2026-12-20T10:00:00.000Z',
+  finishedAt: null,
+};
+
+export const CreateCustomerImportDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Create a customer CSV import and get its upload URL',
+      description:
+        'Platform Owner, or Business Owner of the business. Step 1 of 3. Returns a presigned PUT URL valid for one hour. Upload the CSV to it with `Content-Type: text/csv`, then call the start endpoint. A business can have one import in progress at a time.',
+    }),
+    ApiParam({ name: 'businessId', description: 'Business ID' }),
+    ApiBody({ type: CreateCustomerImportDto }),
+    ApiResponse({
+      status: HttpStatus.CREATED,
+      description: 'Import created',
+      schema: {
+        example: {
+          data: {
+            importId: IMPORT_EXAMPLE.id,
+            uploadUrl: 'https://storage.example.com/…',
+          },
+          statusCode: 201,
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Not a .csv file, empty, or larger than 20 MB',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description:
+        'Only a Platform Owner or Business Owner may import or export customers',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller may not add customers to this business',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'Another import is in progress for this business',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const StartCustomerImportDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Start processing an uploaded customer CSV',
+      description:
+        'Platform Owner, or Business Owner of the business. Step 2 of 3. Checks the uploaded file and queues it for the background import job. Only the person who created the import, or a Platform Owner, can start it.',
+    }),
+    ApiParam({ name: 'importId', description: 'Customer import ID' }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Import queued',
+      schema: { example: { data: { message: 'success' }, statusCode: 200 } },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description:
+        'The file was not uploaded, is empty or is too large; the import is marked failed',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description:
+        'Only a Platform Owner or Business Owner may import or export customers',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller may not start this import',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Import not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.CONFLICT,
+      description: 'Already started, or the upload expired',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const FindCustomerImportDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Get the progress and result of a customer import',
+      description:
+        'Platform Owner, or Business Owner of the business. Step 3 of 3. Poll while status is `queued` or `processing`. `issues` lists skipped and failed rows with reasons; only the first 1,000 are kept (`issuesTruncated`).',
+    }),
+    ApiParam({ name: 'importId', description: 'Customer import ID' }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'The import',
+      schema: { example: { data: IMPORT_EXAMPLE, statusCode: 200 } },
+    }),
+    ApiResponse({
+      status: HttpStatus.FORBIDDEN,
+      description:
+        'Only a Platform Owner or Business Owner may import or export customers',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.UNAUTHORIZED,
+      description: 'Caller may not view this business customers',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Import not found',
       type: PikslotsBaseErrorResponse,
     }),
   );

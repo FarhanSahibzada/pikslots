@@ -5,6 +5,8 @@ import {
   CreateBucketCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
+  NotFound,
   PutBucketCorsCommand,
   PutObjectCommand,
   S3Client,
@@ -21,6 +23,10 @@ export interface PikslotS3Service {
   }): Promise<string>;
   getPresignedDownloadUrl(key: string): Promise<string>;
   deleteFile(key: string): Promise<void>;
+  /** Size in bytes of the object, or null when there is no object at the key. */
+  getObjectSize(key: string): Promise<number | null>;
+  /** The object's body decoded as UTF-8. Invalid UTF-8 throws. */
+  getObjectText(key: string): Promise<string>;
   extractKeyFromUrl(value: string): string;
 }
 
@@ -80,6 +86,37 @@ export class PikslotS3ServiceImplementation
     }
 
     return path.replace(/^\//, '');
+  }
+
+  async getObjectSize(key: string): Promise<number | null> {
+    try {
+      const head = await this.s3.send(
+        new HeadObjectCommand({
+          Bucket: this.configService.get('S3_BUCKET_NAME', { infer: true }),
+          Key: key,
+        }),
+      );
+      return head.ContentLength ?? 0;
+    } catch (error) {
+      if (
+        error instanceof NotFound ||
+        (error as { name?: string })?.name === 'NotFound'
+      )
+        return null;
+      throw error;
+    }
+  }
+
+  async getObjectText(key: string): Promise<string> {
+    const object = await this.s3.send(
+      new GetObjectCommand({
+        Bucket: this.configService.get('S3_BUCKET_NAME', { infer: true }),
+        Key: key,
+      }),
+    );
+    if (!object.Body) return '';
+    const bytes = await object.Body.transformToByteArray();
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
   }
 
   async deleteFile(key: string): Promise<void> {
