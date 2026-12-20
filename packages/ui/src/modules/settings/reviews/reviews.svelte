@@ -25,16 +25,19 @@
 
 	<div class="flex flex-col px-6 py-4">
 		<Tabs.Root value="reviews" class="flex flex-col">
-			<Tabs.List class="h-auto justify-start rounded-none border-b bg-transparent pb-0">
+			<Tabs.List
+				variant="line"
+				class="h-auto justify-start rounded-none border-b bg-transparent pb-0"
+			>
 				<Tabs.Trigger
 					value="reviews"
-					class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+					class="cursor-pointer rounded-none px-3 text-muted-foreground"
 				>
 					{m.reviews_title()}
 				</Tabs.Trigger>
 				<Tabs.Trigger
 					value="preferences"
-					class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground data-[state=active]:border-b-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+					class="cursor-pointer rounded-none px-3 text-muted-foreground"
 				>
 					{m.reviews_preferences()}
 				</Tabs.Trigger>

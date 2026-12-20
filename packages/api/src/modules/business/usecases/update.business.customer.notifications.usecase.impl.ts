@@ -9,11 +9,16 @@ import {
 } from '@pikslots/domain';
 import type {
   BusinessNotFoundError,
+  UnauthorizedError,
   BusinessRepository,
   UpdateBusinessCustomerNotificationsCommand,
   UpdateBusinessCustomerNotificationsUseCase,
 } from '@pikslots/domain';
 import { SecurityContext } from 'src/shared/security/context/security.context';
+import {
+  CANNOT_UPDATE_BUSINESS,
+  canUpdateBusinessSettings,
+} from './business.access';
 
 const BUSINESS_NOT_FOUND = (id: string): BusinessNotFoundError => ({
   kind: 'business_not_found',
@@ -33,7 +38,15 @@ export class UpdateBusinessCustomerNotificationsUseCaseImpl implements UpdateBus
 
   async execute(
     command: UpdateBusinessCustomerNotificationsCommand,
-  ): Promise<Result<Business, BusinessNotFoundError | InfrastructureError>> {
+  ): Promise<
+    Result<
+      Business,
+      BusinessNotFoundError | UnauthorizedError | InfrastructureError
+    >
+  > {
+    if (!canUpdateBusinessSettings(this.securityContext, command.id))
+      return err(CANNOT_UPDATE_BUSINESS());
+
     const findResult = await this.businessRepository.findById(command.id);
     if (!findResult.ok) return err(findResult.error as InfrastructureError);
 

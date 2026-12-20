@@ -51,6 +51,7 @@ export class BusinessResponseMapper {
       businessHours: b.businessHours,
       businessLinks: b.businessLinks,
       contactDetails: b.contactDetails,
+      analytics: b.analytics,
       teamNotifications: b.teamNotifications,
       customerNotifications: b.customerNotifications,
       notificationCustomization: b.notificationCustomization,

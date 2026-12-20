@@ -15,6 +15,7 @@
 	import Mail from '@tabler/icons-svelte/icons/mail';
 	import Phone from '@tabler/icons-svelte/icons/phone';
 	import MapPin from '@tabler/icons-svelte/icons/map-pin';
+	import { safeExternalUrl } from '@pikslots/shared';
 
 	let {
 		business,
@@ -30,6 +31,13 @@
 	let hoursExpanded = $state(true);
 	let contactDialogOpen = $state(false);
 	let LocationDialogOpen = $state(false);
+
+	/** Links the business typed in, kept only when they are real http(s) links. */
+	const links = $derived({
+		website: safeExternalUrl(business.businessLinks.Website),
+		instagram: safeExternalUrl(business.businessLinks.Instagram),
+		facebook: safeExternalUrl(business.businessLinks.Facebook)
+	});
 
 	const status = $derived(
 		getBusinessHoursStatus(business.businessHours, business.locationDetails.timeZone)
@@ -192,11 +200,12 @@
 	{/if}
 
 	<!-- Links -->
-	{#if business.businessLinks.Website || business.businessLinks.Instagram || business.businessLinks.Facebook}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- external links the business entered, checked by safeExternalUrl() -->
+	{#if links.website || links.instagram || links.facebook}
 		<div class="mt-6 flex flex-wrap items-center gap-2 border-t pt-5">
-			{#if business.businessLinks.Website}
+			{#if links.website}
 				<a
-					href={business.businessLinks.Website}
+					href={links.website}
 					target="_blank"
 					rel="noopener noreferrer"
 					title={m.public_website()}
@@ -205,9 +214,9 @@
 					<Chrome size={18} />
 				</a>
 			{/if}
-			{#if business.businessLinks.Instagram}
+			{#if links.instagram}
 				<a
-					href={business.businessLinks.Instagram}
+					href={links.instagram}
 					target="_blank"
 					rel="noopener noreferrer"
 					title="Instagram"
@@ -216,9 +225,9 @@
 					<Instagram size={18} />
 				</a>
 			{/if}
-			{#if business.businessLinks.Facebook}
+			{#if links.facebook}
 				<a
-					href={business.businessLinks.Facebook}
+					href={links.facebook}
 					target="_blank"
 					rel="noopener noreferrer"
 					title="Facebook"
@@ -229,6 +238,7 @@
 			{/if}
 		</div>
 	{/if}
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 </div>
 
 <ContactUsDialog bind:open={contactDialogOpen} {business} />

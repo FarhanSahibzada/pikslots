@@ -5,5 +5,6 @@
   { "slug": "backend", "title": "Backend" },
   { "slug": "frontend", "title": "Frontend" },
   { "slug": "guides", "title": "Guides" },
+  { "slug": "integrations", "title": "Integrations" },
   { "slug": "reference", "title": "Reference" }
 ]

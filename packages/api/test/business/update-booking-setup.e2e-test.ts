@@ -46,7 +46,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BOOKING_SETUP}`, () => {
   it('updates booking setup and persists it for real', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_BOOKING_SETUP, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({
         bookAppointmentSectionVisible: true,
         bookClassSectionVisible: true,
@@ -92,7 +96,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BOOKING_SETUP}`, () => {
   const patch = async (customFields: unknown[]) =>
     request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_BOOKING_SETUP, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({ ...BASE_SETUP, customFields });
 
   it('saves every custom field type with select options', async () => {

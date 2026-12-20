@@ -63,6 +63,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     businessLinks: {
       website: 'https://glowhairstudio.example.com',
     } as unknown as BusinessDetails['businessLinks'],
+    analytics: { umami: { websiteId: '', scriptUrl: '' } },
     contactDetails: {
       primaryEmail: 'contact@glowhairstudio.example.com',
       primaryPhone: { countryCode: '+92', number: '3001234567' },
@@ -114,6 +115,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
     businessLinks: {
       website: 'https://zenspa.example.com',
     } as unknown as BusinessDetails['businessLinks'],
+    analytics: { umami: { websiteId: '', scriptUrl: '' } },
     contactDetails: {
       primaryEmail: 'contact@zenspa.example.com',
       primaryPhone: { countryCode: '+92', number: '3007654321' },
@@ -142,6 +144,7 @@ export const PUBLIC_BOOKING_PAGE_BUSINESS_TEST_DATA: (BusinessDetails & {
       {} as unknown as BusinessDetails['bookingLabelOverrides'],
     businessHours: {} as unknown as BusinessDetails['businessHours'],
     businessLinks: {} as unknown as BusinessDetails['businessLinks'],
+    analytics: { umami: { websiteId: '', scriptUrl: '' } },
     contactDetails: {} as unknown as BusinessDetails['contactDetails'],
     // soft-deleted — proves findBusinessDetailsByBusinessSlug excludes it
     isDeleted: true,

@@ -75,6 +75,7 @@ locationDetails:       { address; city; state; zip; country; currency: Supported
 contactDetails:        { primaryEmail; primaryPhone: { countryCode; number }; additionalEmails: string[]; additionalPhones: PhoneEntry[] }
 businessHours:         Record<WeekDay, { enabled: boolean; openTime: string; closeTime: string }>
 businessLinks:         Record<SocialPlatforms, string>
+analytics:             { umami: { websiteId: string; scriptUrl: string } }   // empty websiteId = off; empty scriptUrl = Umami Cloud
 ```
 
 `brandApperanceDetails` and `gallaryPhotosUrls` are spelled that way in the code.

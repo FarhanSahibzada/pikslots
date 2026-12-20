@@ -18,6 +18,40 @@ describe(`GET ${BUSINESS_ENDPOINTS.GET_BY_ID}`, () => {
     expect(body.data.slug).toBe(business.slug);
   });
 
+  it('lets any team member read their own business', async () => {
+    const business = await createBusiness(ctx);
+
+    for (const role of [
+      'Business Owner',
+      'Admin',
+      'Enhanced',
+      'Standard',
+    ] as const) {
+      await request(ctx.app.getHttpServer())
+        .get(endpointFor(BUSINESS_ENDPOINTS.GET_BY_ID, business.id))
+        .set(
+          authHeader(
+            await tokenFor(ctx.sessionCacheService, role, business.id),
+          ),
+        )
+        .expect(200);
+    }
+  });
+
+  it('returns 401 for a member of another business', async () => {
+    const business = await createBusiness(ctx);
+    const other = await createBusiness(ctx);
+
+    await request(ctx.app.getHttpServer())
+      .get(endpointFor(BUSINESS_ENDPOINTS.GET_BY_ID, business.id))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', other.id),
+        ),
+      )
+      .expect(401);
+  });
+
   it('returns 404 for an unknown business id', async () => {
     await request(ctx.app.getHttpServer())
       .get(endpointFor(BUSINESS_ENDPOINTS.GET_BY_ID, randomUUID()))

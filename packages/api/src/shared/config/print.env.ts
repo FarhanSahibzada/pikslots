@@ -31,6 +31,7 @@ export class PrintLoadedEnv {
     'INVITE_JWT_SECRET',
     'INVITE_JWT_EXPIRES_IN',
     'CORS_ORIGINS',
+    'UMAMI_SCRIPT_HOSTS',
     'REDIS_HOST',
     'REDIS_PORT',
     'MAIL_HOST',

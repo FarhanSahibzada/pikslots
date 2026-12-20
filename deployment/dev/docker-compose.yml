@@ -47,6 +47,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       BACKEND_PUBLIC_URL: ${BACKEND_PUBLIC_URL:-http://localhost:3000}
       FRONTEND_PUBLIC_URL: ${FRONTEND_PUBLIC_URL:-http://localhost:8080}
+      UMAMI_SCRIPT_HOSTS: ${UMAMI_SCRIPT_HOSTS:-cloud.umami.is}
 
       ENABLE_API_DOCS: ${ENABLE_API_DOCS:-true}
 

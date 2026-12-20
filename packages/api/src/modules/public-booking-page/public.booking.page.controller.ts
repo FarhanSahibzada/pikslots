@@ -10,6 +10,8 @@ import {
   Inject,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from 'src/shared/config/env';
 import { ApiTags } from '@nestjs/swagger';
 import {
   PUBLIC_BOOKING_PAGE_ENDPOINTS,
@@ -42,6 +44,7 @@ export class PublicBookingPageController {
   constructor(
     private readonly publicBookingPageUseCaseFactory: PublicBookingPageUseCaseFactory,
     @Inject(IPikslotS3Service) private readonly s3Service: PikslotS3Service,
+    private readonly configService: ConfigService<Env, true>,
   ) {}
 
   @Get(PUBLIC_BOOKING_PAGE_ENDPOINTS.GET_PUBLIC_BOOKING_PAGE_DETAILS)
@@ -63,14 +66,15 @@ export class PublicBookingPageController {
       return errorResponse;
     }
 
-    const bookingPaeDetails: PublicBookingPage =
+    const bookingPageDetails: PublicBookingPage =
       await PublicBookingPageResponseMapper.toBookingPageResponse(
         this.s3Service,
         result.value,
+        this.configService.get('UMAMI_SCRIPT_HOSTS', { infer: true }),
       );
 
     res.status(HttpStatus.OK);
-    return new PikslotsBaseResponse(bookingPaeDetails, HttpStatus.OK);
+    return new PikslotsBaseResponse(bookingPageDetails, HttpStatus.OK);
   }
 
   @RegisterPublicBookingDocs()

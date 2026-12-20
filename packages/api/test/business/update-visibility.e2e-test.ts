@@ -20,7 +20,9 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
       .set(
-        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', businessId),
+        ),
       )
       .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(200);
@@ -38,7 +40,9 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, fresh.id))
       .set(
-        authHeader(await tokenFor(ctx.sessionCacheService, 'Business Owner')),
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Business Owner', fresh.id),
+        ),
       )
       .send({ appearInSearchResults: false, onlineBookingEnabled: false })
       .expect(200);
@@ -54,7 +58,9 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
   it('returns 404 for an unknown business', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, randomUUID()))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(await tokenFor(ctx.sessionCacheService, 'Platform Owner')),
+      )
       .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(404);
   });
@@ -62,7 +68,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
   it('returns 400 when the payload fails validation', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', businessId),
+        ),
+      )
       .send({
         appearInSearchResults: true,
         onlineBookingEnabled: 'not-a-boolean',
@@ -70,10 +80,48 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_VISIBILITY}`, () => {
       .expect(400);
   });
 
+  // Business settings belong to one business: the :id in the URL must be the
+  // caller's own business. Every PATCH endpoint runs the same check.
+  it('returns 401 for an Admin or Business Owner of another business, and changes nothing', async () => {
+    const other = await createBusiness(ctx);
+    const before = (await getBusiness(ctx, businessId)).data;
+
+    for (const role of ['Admin', 'Business Owner'] as const) {
+      await request(ctx.app.getHttpServer())
+        .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
+        .set(
+          authHeader(await tokenFor(ctx.sessionCacheService, role, other.id)),
+        )
+        .send({
+          appearInSearchResults: !before.appearInSearchResults,
+          onlineBookingEnabled: !before.onlineBookingEnabled,
+        })
+        .expect(401);
+    }
+
+    const after = (await getBusiness(ctx, businessId)).data;
+    expect(after.appearInSearchResults).toBe(before.appearInSearchResults);
+    expect(after.onlineBookingEnabled).toBe(before.onlineBookingEnabled);
+  });
+
+  it('lets the Platform Owner update any business', async () => {
+    await request(ctx.app.getHttpServer())
+      .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
+      .set(
+        authHeader(await tokenFor(ctx.sessionCacheService, 'Platform Owner')),
+      )
+      .send({ appearInSearchResults: true, onlineBookingEnabled: true })
+      .expect(200);
+  });
+
   it('returns 403 for a role outside the allowed list', async () => {
     await request(ctx.app.getHttpServer())
       .patch(endpointFor(BUSINESS_ENDPOINTS.UPDATE_VISIBILITY, businessId))
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Standard')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Standard', businessId),
+        ),
+      )
       .send({ appearInSearchResults: true, onlineBookingEnabled: true })
       .expect(403);
   });

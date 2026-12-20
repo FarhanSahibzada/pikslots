@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result, WeekDay } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, WeekDay } from '../../shared';
 import type { BusinessNotFoundError } from '../errors';
 import type { Business } from '../business.entity';
 
@@ -34,5 +34,5 @@ export const IUpdateBusinessBookingCustomizationUseCase = Symbol(
 export interface UpdateBusinessBookingCustomizationUseCase {
   execute(
     command: UpdateBusinessBookingCustomizationCommand,
-  ): Promise<Result<Business, BusinessNotFoundError | InfrastructureError>>;
+  ): Promise<Result<Business, BusinessNotFoundError | UnauthorizedError | InfrastructureError>>;
 }

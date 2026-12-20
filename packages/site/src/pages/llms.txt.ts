@@ -44,7 +44,7 @@ ${industries
 
 ## Project
 
-- [Integrations](${absoluteUrl('/integrations/')}): Planned integrations with calendars, payment providers, 1C, analytics and messaging. None are available yet.
+- [Integrations](${absoluteUrl('/integrations/')}): Umami analytics for the booking page is available; integrations with calendars, payment providers, 1C, other analytics tools and messaging are planned.
 - [Open source and self-hosting](${absoluteUrl('/open-source/')}): Architecture and tech stack. Setup instructions are in the documentation.
 - [Contributors](${absoluteUrl('/contributors/')}): The founder, Afaq Javed, and the open-source contributors who build Pikslots.
 - [Frequently asked questions](${absoluteUrl('/faq/')}): Short answers about the product, licensing, self-hosting and the code.

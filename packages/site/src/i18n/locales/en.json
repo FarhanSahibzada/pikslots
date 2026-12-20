@@ -318,11 +318,11 @@
   },
   "integrations": {
     "metaTitle": "Integrations",
-    "description": "Integrations planned for Pikslots: Google, Microsoft and Yandex calendars, Stripe, PayPal, YooKassa, T-Bank and SBP payments, 1C, Google Analytics, Umami and more.",
+    "description": "Pikslots integrations: Umami analytics for your booking page today, with Google, Microsoft and Yandex calendars, Stripe, PayPal, YooKassa, T-Bank and SBP payments, 1C, Google Analytics and more on the way.",
     "title": "Connect Pikslots to the tools you already use",
-    "lead": "Calendars, payments, accounting, analytics and messaging. These integrations are on the roadmap and are being built in the open.",
+    "lead": "Calendars, payments, accounting, analytics and messaging. Umami analytics works today; the rest are on the roadmap and are being built in the open.",
     "comingSoon": "Coming soon",
-    "statusNote": "Every integration on this page is planned and not available yet. Follow the repository to see each one land.",
+    "statusNote": "Umami is available now. Every other integration on this page is planned; follow the repository to see each one land.",
     "requestTitle": "Missing the one you need?",
     "requestText": "Tell us which service you want Pikslots to connect to. Pikslots is open source, so you can also build the integration yourself and send a pull request.",
     "request": "Request an integration",
@@ -436,6 +436,32 @@
       "webhooks": {
         "name": "Webhooks",
         "text": "Receive an HTTP request whenever a booking is created, changed or cancelled."
+      }
+    },
+    "available": "Available",
+    "seeHow": "See how it works",
+    "learnMore": "Learn more",
+    "close": "Close",
+    "umami": {
+      "tagline": "See who visits your booking page and what they book, in your own Umami.",
+      "points": {
+        "fields": "Two things to paste: your Website ID and, if you host Umami yourself, your script URL.",
+        "events": "Page views plus every booking step: booking_start, service_selected, booking_completed and more.",
+        "privacy": "Your customers' names, emails and phone numbers are never sent."
+      },
+      "alt": "The Pikslots dashboard connecting Umami: the Website ID and script URL are pasted in, a customer books on the booking page, and the visit and each booking step appear in Umami.",
+      "phases": {
+        "open": "Open Umami",
+        "connect": "Connect it",
+        "see": "See every visit"
+      },
+      "captions": {
+        "Open Umami in Integrations": "Open Umami in Integrations",
+        "Paste your Website ID": "Paste your Website ID",
+        "Add your script URL if you host Umami": "Add your script URL if you host Umami",
+        "Umami is connected": "Umami is connected",
+        "A customer books on your page": "A customer books on your page",
+        "Every visit and booking step lands in Umami": "Every visit and booking step lands in Umami"
       }
     }
   },

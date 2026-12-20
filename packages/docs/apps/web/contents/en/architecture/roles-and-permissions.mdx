@@ -89,7 +89,8 @@ Two consequences of these rules:
 | Assign or remove a member's services | Self and below | Self and below, own business | No | No |
 | Breaks and time off: create, edit, delete | Self and below | Self and below, own business | Own only | Own only |
 | Breaks and time off: view | Any | Own business | Own only | Own only |
-| Business settings | Any | Own business | No | No |
+| Business settings: change (brand, booking preferences, notifications, links, analytics, …) | Any | Own business | No | No |
+| Business settings: view | Any | Own business | Own business | Own business |
 | Audit log | Any | Own business | No | No |
 | A member's active sessions | Any | Own business | No | No |
 | Register a business, list all businesses, switch business | Yes | No | No | No |
@@ -117,6 +118,8 @@ if (
 ```
 
 `resolveTargetAccess` (in `modules/user/internal`) loads the target user and returns `targetRole`, `targetBusinessId`, `isSelf` and `isPartOfSameBusiness`, all read from the database.
+
+Business settings work the same way, with the business itself as the target. `Business.canUpdateSettings` and `Business.canView` compare the business id in the URL with the caller's business from their session, through `canUpdateBusinessSettings` and `canViewBusiness` in `modules/business/usecases/business.access.ts`. Every business use case checks them before loading the business, so a caller from another business gets `unauthorized` (401) whether or not that business exists.
 
 ## Adding a rule
 

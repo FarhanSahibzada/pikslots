@@ -64,21 +64,54 @@ describe('UpdateBusinessHoursUseCaseImpl', () => {
     repository = moduleRef.get(IBusinessRepository);
   });
 
-  describe('missing authorization check', () => {
-    it('allows an unrelated caller (different business, non-owner role) to edit business hours', async () => {
-      Object.assign(securityContext, {
-        userId: 'user-standard-1',
-        role: 'Standard',
-        businessId: 'business-999', // completely unrelated to business-1
-      });
+  describe('authorization', () => {
+    it.each([
+      ['an Admin of another business', 'Admin', 'business-999'],
+      [
+        'a Business Owner of another business',
+        'Business Owner',
+        'business-999',
+      ],
+      ['an Enhanced member of the business', 'Enhanced', 'business-1'],
+      ['a Standard member of the business', 'Standard', 'business-1'],
+    ])(
+      'refuses %s without touching the business',
+      async (_, role, businessId) => {
+        Object.assign(securityContext, { role, businessId });
+        const findByIdSpy = jest.spyOn(repository, 'findById');
+        const updateSpy = jest.spyOn(repository, 'update');
 
-      const result = await useCase.execute(buildCommand({ id: 'business-1' }));
+        const result = await useCase.execute(buildCommand());
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.error.kind).toBe('unauthorized');
+        expect(findByIdSpy).not.toHaveBeenCalled();
+        expect(updateSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      ['a Business Owner of the business', 'Business Owner', 'business-1'],
+      ['an Admin of the business', 'Admin', 'business-1'],
+      ['the Platform Owner', 'Platform Owner', null],
+    ])('allows %s', async (_, role, businessId) => {
+      Object.assign(securityContext, { role, businessId });
+
+      const result = await useCase.execute(buildCommand());
 
       expect(result.ok).toBe(true);
     });
   });
 
   describe('not found', () => {
+    // Only the Platform Owner can reach a business that is not their own.
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: null,
+      });
+    });
+
     it('returns business_not_found when the business does not exist', async () => {
       const updateSpy = jest.spyOn(repository, 'update');
 

@@ -18,6 +18,7 @@ import type {
   BusinessCustomerNotifications,
   BusinessNotificationCustomization,
   BusinessContactDetails,
+  BusinessAnalytics,
 } from '@pikslots/domain';
 
 import type { AuditFields } from './audit.table';
@@ -46,6 +47,7 @@ export interface BusinessTable extends AuditFields {
   business_hours: BusinessHours; // per-day open/close times and enabled flags
   business_links: BusinessLinks; // social platform URLs
   contact_details: BusinessContactDetails; // primary/additional emails and phones
+  analytics: BusinessAnalytics; // Umami website loaded on the public booking page
 
   // notifications
   team_notifications: BusinessTeamNotifications; // team-facing notification preferences and CC emails

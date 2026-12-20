@@ -34,7 +34,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS_IMAGES}`, () => {
           business.id,
         ),
       )
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', business.id),
+        ),
+      )
       .send({ bannerImageKey: oldBannerKey, brandLogoKey: oldLogoKey })
       .expect(200);
 
@@ -49,7 +53,11 @@ describe(`PATCH ${BUSINESS_ENDPOINTS.UPDATE_BRAND_DETAILS_IMAGES}`, () => {
           business.id,
         ),
       )
-      .set(authHeader(await tokenFor(ctx.sessionCacheService, 'Admin')))
+      .set(
+        authHeader(
+          await tokenFor(ctx.sessionCacheService, 'Admin', business.id),
+        ),
+      )
       .send({ bannerImageKey: newBannerKey, brandLogoKey: oldLogoKey })
       .expect(200);
 

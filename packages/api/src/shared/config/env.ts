@@ -68,6 +68,24 @@ export class Env {
   )
   CORS_ORIGINS: string[];
 
+  /**
+   * Hosts a business may load its Umami tracker script from on its public booking
+   * page, e.g. "cloud.umami.is,analytics.example.com". Booking pages are served from
+   * the platform's own domain, so any other script host is refused.
+   */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : (value as string[]),
+  )
+  UMAMI_SCRIPT_HOSTS: string[] = ['cloud.umami.is'];
+
   @IsString()
   REDIS_HOST: string;
 

@@ -126,6 +126,7 @@ One row per tenant. Most of a business's configuration is stored as JSONB value 
 | `contact_details` | `jsonb` | Emails and phone numbers |
 | `business_hours` | `jsonb` | Opening hours per weekday |
 | `business_links` | `jsonb` | Website and social links |
+| `analytics` | `jsonb` | Umami website of the booking page: `{ umami: { websiteId, scriptUrl } }`. An empty `websiteId` means off |
 | `booking_policies` | `jsonb` | Lead time, schedule window, cancellation |
 | `booking_setup` | `jsonb` | Booking-page sections and behaviour |
 | `booking_contact_fields` | `jsonb` | Which contact fields are asked for |

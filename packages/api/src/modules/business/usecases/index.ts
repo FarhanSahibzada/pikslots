@@ -16,6 +16,7 @@ import {
   IUpdateBusinessHoursUseCase,
   IUpdateBusinessVisibilityUseCase,
   IUpdateBusinessLinksUseCase,
+  IUpdateBusinessAnalyticsUseCase,
   IUpdateBusinessContactDetailsUseCase,
   IUpdateBusinessBrandDetilsImagesUseCase,
 } from '@pikslots/domain';
@@ -36,6 +37,7 @@ import { UpdateBusinessCustomerNotificationsUseCaseImpl } from './update.busines
 import { UpdateBusinessNotificationCustomizationUseCaseImpl } from './update.business.notification.customization.usecase.impl';
 import { UpdateBusinessHoursUseCaseImpl } from './update.business.hours.usecase.impl';
 import { UpdateBusinessLinksUseCaseImpl } from './update.business.links.usecase.impl';
+import { UpdateBusinessAnalyticsUseCaseImpl } from './update.business.analytics.usecase.impl';
 import { UpdateBusinessContactDetailsUseCaseImpl } from './update.business.contact.details.usecase.impl';
 import { UpdateBusinessBrandDetailsImagesUseCaseImpl } from './update.business.brand.details.images.usecase.impl';
 import { UpdateBusinessGalleryPhotosUseCaseImpl } from './update.business.gallery.photos.usecase.impl';
@@ -104,6 +106,10 @@ export const BUSINESS_USECASES: Provider[] = [
   {
     useClass: UpdateBusinessLinksUseCaseImpl,
     provide: IUpdateBusinessLinksUseCase,
+  },
+  {
+    useClass: UpdateBusinessAnalyticsUseCaseImpl,
+    provide: IUpdateBusinessAnalyticsUseCase,
   },
   {
     useClass: UpdateBusinessContactDetailsUseCaseImpl,

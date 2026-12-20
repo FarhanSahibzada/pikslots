@@ -1,4 +1,4 @@
-import type { InfrastructureError, Result } from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BusinessNotFoundError, InvalidCustomContactFieldsError } from '../errors';
 import type { Business } from '../business.entity';
 import type { CustomContactField } from '../value-objects';
@@ -42,6 +42,12 @@ export interface UpdateBusinessBookingSetupUseCase {
   execute(
     command: UpdateBusinessBookingSetupCommand,
   ): Promise<
-    Result<Business, BusinessNotFoundError | InvalidCustomContactFieldsError | InfrastructureError>
+    Result<
+      Business,
+      | BusinessNotFoundError
+      | UnauthorizedError
+      | InvalidCustomContactFieldsError
+      | InfrastructureError
+    >
   >;
 }

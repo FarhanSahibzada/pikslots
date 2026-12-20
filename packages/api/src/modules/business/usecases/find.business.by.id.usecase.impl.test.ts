@@ -60,19 +60,37 @@ describe('FindBusinessByIdUseCaseImpl', () => {
       expect(findByIdSpy).not.toHaveBeenCalled();
     });
 
-    // There is no business-scoping check here at all -- every role other
-    // than 'No Access' can look up any business by id, including one they
-    // have no other relationship to.
-    it.each([
-      'Platform Owner',
-      'Business Owner',
-      'Admin',
-      'Enhanced',
-      'Standard',
-    ])('allows a caller with role %s to look up any business', async (role) => {
+    it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'])(
+      'lets a %s read their own business',
+      async (role) => {
+        Object.assign(securityContext, { role, businessId: 'business-1' });
+
+        const result = await useCase.execute('business-1');
+
+        expect(result.ok).toBe(true);
+      },
+    );
+
+    it.each(['Business Owner', 'Admin', 'Enhanced', 'Standard'])(
+      'refuses a %s of another business without looking it up',
+      async (role) => {
+        Object.assign(securityContext, { role, businessId: 'business-999' });
+        const findByIdSpy = jest.spyOn(repository, 'findById');
+
+        const result = await useCase.execute('business-1');
+
+        expect(result.ok).toBe(false);
+        if (!result.ok) {
+          expect((result.error as UnauthorizedError).kind).toBe('unauthorized');
+        }
+        expect(findByIdSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('lets the Platform Owner read any business', async () => {
       Object.assign(securityContext, {
-        role,
-        businessId: 'business-999', // unrelated to the target business
+        role: 'Platform Owner',
+        businessId: null,
       });
 
       const result = await useCase.execute('business-1');
@@ -82,6 +100,14 @@ describe('FindBusinessByIdUseCaseImpl', () => {
   });
 
   describe('not found', () => {
+    // Only the Platform Owner can reach a business that is not their own.
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: null,
+      });
+    });
+
     it('returns business_not_found when the business does not exist', async () => {
       const result = await useCase.execute('non-existent-business');
 
@@ -106,6 +132,14 @@ describe('FindBusinessByIdUseCaseImpl', () => {
   });
 
   describe('status handling', () => {
+    // Only the Platform Owner can reach a business that is not their own.
+    beforeEach(() => {
+      Object.assign(securityContext, {
+        role: 'Platform Owner',
+        businessId: null,
+      });
+    });
+
     it('returns business_suspended for a suspended business, with the reason attached', async () => {
       // business-3 is suspended with a specific suspendedReason
       const result = await useCase.execute('business-3');

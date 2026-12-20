@@ -50,6 +50,7 @@ export class OnboardingPresistenceMapper {
       business_hours: business.businessHours,
       business_links: business.businessLinks,
       contact_details: business.contactDetails,
+      analytics: business.analytics,
       booking_policies: business.bookingPolicies,
       booking_setup: business.bookingSetup,
       booking_contact_fields: business.bookingContactFields,

@@ -44,3 +44,9 @@ export type InvalidCustomFieldAnswerError = ErrorShape & {
   label: string;
   reason: 'required' | 'invalid_value' | 'not_an_option';
 };
+
+/** The booking page analytics settings break a rule: the website ID is not a UUID, or the tracker script is not https on a host the platform allows. @example { kind: 'invalid_analytics_settings', message: 'Script URL must be https on cloud.umami.is', timestamp, field: 'scriptUrl' } */
+export type InvalidAnalyticsSettingsError = ErrorShape & {
+  kind: 'invalid_analytics_settings';
+  field: 'websiteId' | 'scriptUrl';
+};
