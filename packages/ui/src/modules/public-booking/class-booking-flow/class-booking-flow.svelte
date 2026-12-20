@@ -17,6 +17,8 @@
 		registerPublicClassBookingMutationOptions
 	} from '../../api/public-booking-page/register.public.class.booking.mutation';
 	import type { PublicBusiness, PublicClassSession } from '../types';
+	import { onMount } from 'svelte';
+	import { revenueOf, track } from '../utils/analytics';
 
 	let {
 		slug,
@@ -52,7 +54,11 @@
 	const cls = $derived(sessionsQuery.data?.class);
 	const sessions = $derived(sessionsQuery.data?.sessions ?? []);
 
+	// Opened from the class list or straight from a shared `/class/{id}` link.
+	onMount(() => track('booking_start', { from: 'class' }));
+
 	function handleSelectSession(session: PublicClassSession) {
+		track('class_session_selected', { class: cls?.title ?? '' });
 		selectedSession = session;
 		step = 'contact';
 	}
@@ -69,11 +75,17 @@
 				contact: guest,
 				termsAccepted
 			});
+			track('class_booking_completed', {
+				class: cls?.title ?? '',
+				...revenueOf(session.cost, business.locationDetails.currency)
+			});
 			void queryClient.invalidateQueries({ queryKey: ['public-class-sessions', slug] });
 			return result.bookingRef;
 		} catch (error) {
+			const kind = apiErrorKind(error);
+			track('class_booking_failed', { class: cls?.title ?? '', ...(kind ? { reason: kind } : {}) });
 			// Someone took the last seat while this guest was typing: show the fresh seat counts.
-			if (apiErrorKind(error) === 'class_session_full') {
+			if (kind === 'class_session_full') {
 				toast.error(m.public_class_just_filled());
 				selectedSession = null;
 				step = 'session';

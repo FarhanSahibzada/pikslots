@@ -32,6 +32,7 @@
 	import { onDestroy } from 'svelte';
 	import { m } from '$lib/paraglide/messages';
 	import { periodLabel, resetBookingLanguage, useBookingLanguage } from './utils/booking-locale';
+	import { loadUmami, track } from './utils/analytics';
 
 	let {
 		slug,
@@ -73,6 +74,11 @@
 		if (business) bookingLocale = useBookingLanguage(business.bookingCustomization.language);
 	});
 	onDestroy(resetBookingLanguage);
+
+	// The business's own Umami website, when it has one (Integrations → Umami analytics).
+	$effect(() => {
+		if (business) loadUmami(business.analytics?.umami);
+	});
 
 	const cancellationPeriod = $derived(
 		periodLabel(
@@ -176,6 +182,8 @@
 	}
 
 	function handleSelectService(service: PublicService) {
+		track('booking_start', { from: 'service' });
+		track('service_selected', { service: service.title });
 		memberServiceGroups = null;
 		memberUngroupedServices = null;
 		flow.startWithService(service);
@@ -195,6 +203,7 @@
 	}
 
 	function startTeamMemberFlow(member: PublicTeamMember) {
+		track('booking_start', { from: 'team_member' });
 		if (member.serviceIds && member.serviceIds.length > 0) {
 			memberServiceGroups = handleTeamMemberServices(member.serviceIds, allServiceGroups);
 			memberUngroupedServices = ungroupedServices.filter((service) =>
@@ -223,6 +232,7 @@
 	}
 
 	function handleBook() {
+		track('booking_start', { from: 'book_button' });
 		memberServiceGroups = null;
 		memberUngroupedServices = null;
 		flow.startBlank();

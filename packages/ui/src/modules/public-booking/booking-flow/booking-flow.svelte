@@ -21,6 +21,7 @@
 	import type { PublicBookingContact } from '@pikslots/shared';
 	import { createMutation, useQueryClient } from '@tanstack/svelte-query';
 	import { registerPublicBookingMutationOptions } from '../../api/public-booking-page/register.public.booking.mutation';
+	import { revenueOf, track } from '../utils/analytics';
 
 	let {
 		flow,
@@ -89,11 +90,13 @@
 	);
 
 	function handleServiceSelected(service: PublicService) {
+		track('service_selected', { service: service.title });
 		flow.selectedService = service;
 		flow.goTo(flow.selectedTeamMember ? 'datetime' : 'team-member');
 	}
 
 	function handleTeamMemberSelected(member: PublicTeamMember | null) {
+		track('team_member_selected', { choice: member === null ? 'any' : 'specific' });
 		if (member !== null) {
 			flow.selectedTeamMember = member;
 			flow.goTo('member-service');
@@ -121,6 +124,7 @@
 	function handleDatetimeSelected(date: string, slot: PublicSlot) {
 		flow.selectedDate = date;
 		flow.selectedSlot = slot;
+		track('time_selected', { service: flow.selectedService?.title ?? '' });
 		flow.goTo('contact');
 	}
 
@@ -130,15 +134,25 @@
 	): Promise<string> {
 		const service = flow.selectedService!;
 		const slot = flow.selectedSlot!;
-		const result = await registerMutation.mutateAsync({
-			businessId: business.id,
-			serviceId: service.id,
-			userId: flow.selectedTeamMember!.id,
-			bookingDate: flow.selectedDate!,
-			bookingStartTime: slot.startTime,
-			bookingEndTime: slot.endTime,
-			contact,
-			termsAccepted
+		let result;
+		try {
+			result = await registerMutation.mutateAsync({
+				businessId: business.id,
+				serviceId: service.id,
+				userId: flow.selectedTeamMember!.id,
+				bookingDate: flow.selectedDate!,
+				bookingStartTime: slot.startTime,
+				bookingEndTime: slot.endTime,
+				contact,
+				termsAccepted
+			});
+		} catch (error) {
+			track('booking_failed', { service: service.title });
+			throw error;
+		}
+		track('booking_completed', {
+			service: service.title,
+			...revenueOf(service.cost, business.locationDetails.currency)
 		});
 		await queryClient.invalidateQueries({ queryKey: ['booking-page-details'] });
 		return result.bookingId;

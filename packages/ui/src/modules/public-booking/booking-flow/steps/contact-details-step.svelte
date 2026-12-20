@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
+	import { safeExternalUrl } from '@pikslots/shared';
 	import { splitAround } from '$lib/i18n/locale';
 	import { Field, FieldGroup, FieldLabel, FieldError } from '$lib/components/ui/field/index.js';
 	import { Input } from '$lib/components/ui/input/index.js';
@@ -109,6 +110,8 @@
 
 	const customFields = $derived(fields.customFields.filter((field) => field.enabled));
 	const businessTermsAndCondition = $derived(business.bookingLabelOverrides.termsAndConditions);
+	/** The terms link, kept only when it is a real http(s) link. */
+	const termsHref = $derived(safeExternalUrl(businessTermsAndCondition.link));
 
 	const agreeTo = splitAround((terms) => m.public_agree_to({ terms }));
 	const touched = $state<Record<string, boolean>>({});
@@ -371,13 +374,15 @@
 						for="terms"
 						class="text-sm  leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
 					>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- an external link the business entered, checked by safeExternalUrl() -->
 						{agreeTo[0]}<a
-							href={businessTermsAndCondition.link}
+							href={termsHref}
 							class="text-sm underline decoration-2 underline-offset-4"
 							style={`color: ${brandColor}`}
 						>
 							{businessTermsAndCondition.label}
 						</a>{agreeTo[1]}
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					</Label.Root>
 				</div>
 			</div>

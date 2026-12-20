@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '$lib/paraglide/messages';
+	import { safeExternalUrl } from '@pikslots/shared';
 	import { intlLocale } from '$lib/i18n/locale';
 	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button/index.js';
@@ -40,12 +41,14 @@
 	);
 
 	const redirection = $derived(business.bookingLabelOverrides.redirection);
-	const shouldRedirect = $derived(!!redirection?.label && !!redirection?.link);
+	/** Where to send the customer afterwards, only when it is a real http(s) link. */
+	const redirectUrl = $derived(safeExternalUrl(redirection?.link));
+	const shouldRedirect = $derived(!!redirection?.label && !!redirectUrl);
 
 	onMount(() => {
 		if (!shouldRedirect) return;
 		const timeout = setTimeout(() => {
-			window.location.href = redirection.link;
+			if (redirectUrl) window.location.href = redirectUrl;
 		}, 3000);
 		return () => clearTimeout(timeout);
 	});
