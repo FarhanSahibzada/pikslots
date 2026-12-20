@@ -36,6 +36,8 @@
 	--sidebar-foreground: oklch(0.145 0.008 326);
 	--sidebar-primary: oklch(0.511 0.262 276.966);
 	--sidebar-primary-foreground: oklch(0.962 0.018 272.314);
+	/* Underline under the active tab */
+	--tab-indicator: oklch(0.511 0.262 276.966);
 	--sidebar-accent: oklch(0.96 0.001 325.6);
 	--sidebar-accent-foreground: oklch(0.212 0.01 322.12);
 	--sidebar-border: oklch(0.922 0.005 325.62);
@@ -70,6 +72,8 @@
 	--sidebar-foreground: oklch(0.985 0 0);
 	--sidebar-primary: oklch(0.585 0.233 277.117);
 	--sidebar-primary-foreground: oklch(0.962 0.018 272.314);
+	/* Underline under the active tab */
+	--tab-indicator: oklch(0.673 0.182 276.935);
 	--sidebar-accent: oklch(0.263 0.024 320.12);
 	--sidebar-accent-foreground: oklch(0.985 0 0);
 	--sidebar-border: oklch(1 0 0 / 10%);
@@ -108,6 +112,7 @@
 	--color-sidebar-foreground: var(--sidebar-foreground);
 	--color-sidebar-primary: var(--sidebar-primary);
 	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-tab-indicator: var(--tab-indicator);
 	--color-sidebar-accent: var(--sidebar-accent);
 	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
 	--color-sidebar-border: var(--sidebar-border);

@@ -400,49 +400,49 @@
 				>
 					<Tabs.Trigger
 						value="about"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground  "
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_about()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="integrations"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground "
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_integrations()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="services"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground "
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.services_title()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="working-hours"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_working_hours()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="breaks"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_breaks()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="time-off"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_time_off()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="updates"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.customers_tab_updates()}
 					</Tabs.Trigger>
 					<Tabs.Trigger
 						value="sessions"
-						class="cursor-pointer rounded-none border-b-2 border-transparent px-3 pt-0 pb-2 text-muted-foreground"
+						class="cursor-pointer rounded-none px-3 text-muted-foreground"
 					>
 						{m.team_tab_sessions()}
 					</Tabs.Trigger>
