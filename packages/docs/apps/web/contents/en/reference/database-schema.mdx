@@ -51,6 +51,7 @@ Tables marked "audited" carry these seven columns. They are left out of the colu
 | [`class_groups`](#service_groups-and-class_groups) | Named groups of classes | Yes | Hard delete |
 | [`class_group_assignments`](#join-tables) | Class ↔ group | Yes | Hard delete |
 | [`customers`](#customers) | People who book | Yes | Soft delete |
+| [`customer_imports`](#customer_imports) | CSV imports of customers and their progress | No | Cascade only |
 | [`bookings`](#bookings) | Appointments | Yes | Soft delete |
 | [`class_sessions`](#class_sessions) | Scheduled runs of a class | Yes | Soft delete |
 | [`class_session_guests`](#class_session_guests) | Customers on a class session | No | Hard delete |
@@ -225,6 +226,27 @@ All their foreign keys cascade on delete. Rows are written by the [sync jobs](/d
 | `additional_fields` | `jsonb`, nullable | Extra details sent when a customer is created through the API. Public bookings save their custom field answers on the booking instead. |
 
 Indexes: four unique indexes, one per contact column paired with `business_id`; `(business_id, first_name)` for search.
+
+## customer_imports
+
+One row per CSV import, written by the API and the `customer.import` job ([Background jobs](/docs/architecture/background-jobs#the-customer-import)).
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key; also the BullMQ job id |
+| `business_id` | `uuid` | → `businesses.id`, cascade |
+| `created_by` | `uuid` | Who uploaded the file; the created customers' `created_by` |
+| `status` | `varchar` | `awaiting_upload`, `queued`, `processing`, `completed`, `failed` |
+| `file_key` | `varchar` | Object-storage key chosen by the server; the object is deleted when the import finishes |
+| `file_name` | `varchar(255)` | The uploaded file's name, for display |
+| `total_rows` | `integer`, nullable | Data rows in the file, set when processing starts |
+| `processed_rows` | `integer` | Rows handled so far. Saved in the same transaction as each chunk's customers, so a retried job resumes after it. |
+| `created_count`, `skipped_count`, `failed_count` | `integer` | Exact totals |
+| `issues` | `jsonb` | `[{ row, kind: 'skipped' \| 'failed', errors }]`, the first 1,000 only |
+| `error` | `varchar`, nullable | Why the whole import failed |
+| `created_at`, `updated_at`, `finished_at` | `timestamptz` | |
+
+Indexes: `(business_id, status)`, used to allow one unfinished import per business.
 
 ## bookings
 

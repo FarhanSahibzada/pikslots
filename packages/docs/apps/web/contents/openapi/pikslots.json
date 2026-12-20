@@ -6126,6 +6126,294 @@
         ]
       }
     },
+    "/customers/imports/{businessId}": {
+      "post": {
+        "description": "Platform Owner, or Business Owner of the business. Step 1 of 3. Returns a presigned PUT URL valid for one hour. Upload the CSV to it with `Content-Type: text/csv`, then call the start endpoint. A business can have one import in progress at a time.",
+        "operationId": "customers-create-customer-import",
+        "parameters": [
+          {
+            "name": "businessId",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerImportDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Import created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "importId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                      "uploadUrl": "https://storage.example.com/…"
+                    },
+                    "statusCode": 201
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a .csv file, empty, or larger than 20 MB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller may not add customers to this business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a Platform Owner or Business Owner may import or export customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another import is in progress for this business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a customer CSV import and get its upload URL",
+        "tags": [
+          "Customers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/customers/imports/{importId}/start": {
+      "post": {
+        "description": "Platform Owner, or Business Owner of the business. Step 2 of 3. Checks the uploaded file and queues it for the background import job. Only the person who created the import, or a Platform Owner, can start it.",
+        "operationId": "customers-start-customer-import",
+        "parameters": [
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "description": "Customer import ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Import queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success"
+                    },
+                    "statusCode": 200
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The file was not uploaded, is empty or is too large; the import is marked failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller may not start this import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a Platform Owner or Business Owner may import or export customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Import not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already started, or the upload expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start processing an uploaded customer CSV",
+        "tags": [
+          "Customers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/customers/imports/{importId}": {
+      "get": {
+        "description": "Platform Owner, or Business Owner of the business. Step 3 of 3. Poll while status is `queued` or `processing`. `issues` lists skipped and failed rows with reasons; only the first 1,000 are kept (`issuesTruncated`).",
+        "operationId": "customers-find-customer-import",
+        "parameters": [
+          {
+            "name": "importId",
+            "required": true,
+            "in": "path",
+            "description": "Customer import ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                      "businessId": "01932b4a-5f3c-7e1d-b2a8-000000000001",
+                      "status": "processing",
+                      "fileName": "customers.csv",
+                      "totalRows": 12000,
+                      "processedRows": 4500,
+                      "created": 4380,
+                      "skipped": 100,
+                      "failed": 20,
+                      "issues": [
+                        {
+                          "row": 7,
+                          "kind": "failed",
+                          "errors": [
+                            "Email is not a valid email address"
+                          ]
+                        },
+                        {
+                          "row": 12,
+                          "kind": "skipped",
+                          "errors": [
+                            "Same Email as row 3"
+                          ]
+                        }
+                      ],
+                      "issuesTruncated": false,
+                      "error": null,
+                      "createdAt": "2026-12-20T10:00:00.000Z",
+                      "finishedAt": null
+                    },
+                    "statusCode": 200
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Caller may not view this business customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a Platform Owner or Business Owner may import or export customers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Import not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the progress and result of a customer import",
+        "tags": [
+          "Customers"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/customers/{customerId}": {
       "patch": {
         "operationId": "customers-edit-customer",
@@ -6522,6 +6810,7 @@
     },
     "/customers/export/{businessId}": {
       "get": {
+        "description": "Platform Owner, or Business Owner of the business. The file is streamed, so it works for any number of customers.",
         "operationId": "customers-export-customers-by-business",
         "parameters": [
           {
@@ -6542,13 +6831,23 @@
               "text/csv": {
                 "schema": {
                   "type": "string",
-                  "example": "Customer ID,First Name,Last Name,Email,Additional Email,Primary Phone,Additional Phone,Company,Address,City,State,Zip Code,Country,Notes,Created At"
+                  "example": "Customer ID,First Name,Last Name,Email,Additional Email,Primary Phone,Additional Phone,Company,Address,City,State,Zip Code,Country,Notes,Website,Instagram,Facebook,Tiktok,X,Youtube,LinkedIn,Additional Fields,Created At"
                 }
               }
             }
           },
           "401": {
             "description": "Caller is not authorized to view this business customers",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Only a Platform Owner or Business Owner may import or export customers",
             "content": {
               "text/csv": {
                 "schema": {
@@ -8873,7 +9172,7 @@
     },
     {
       "name": "Customers",
-      "description": "The people who book: profiles, search and CSV export."
+      "description": "The people who book: profiles, search, and CSV export and import."
     },
     {
       "name": "Bookings",
@@ -10841,6 +11140,25 @@
           "notes",
           "customerSocialLinks",
           "businessId"
+        ]
+      },
+      "CreateCustomerImportDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "customers.csv",
+            "description": "Name of the CSV file, shown in the result"
+          },
+          "size": {
+            "type": "number",
+            "example": 52480,
+            "description": "Size of the file in bytes (at most 20 MB)"
+          }
+        },
+        "required": [
+          "fileName",
+          "size"
         ]
       },
       "EditCustomerDto": {

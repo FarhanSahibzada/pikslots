@@ -82,6 +82,16 @@ Two consequences for clients:
 
 Image pickers crop on the client first (`svelte-easy-crop`, then `getCroppedFile` draws the crop onto a canvas), so what is uploaded is already the final image.
 
+## Customer CSV imports
+
+Import files use the same presigned PUT, with one difference: the URL comes from `POST /customers/imports/:businessId`, not `/s3/presigned-upload`, and **the server picks the key**:
+
+```txt
+businesses/<business id>/customer-imports/<import id>.csv
+```
+
+The browser uploads with `Content-Type: text/csv` and never sends a key back; the import job reads the key stored on the `customer_imports` row. The API checks the object's size before queueing the job (`HEAD`, at most 20 MB) and deletes the file once the import has finished or failed. [Background jobs](/docs/architecture/background-jobs#the-customer-import) describes the job.
+
 ## Configuration
 
 | Setting | Effect |
@@ -94,4 +104,4 @@ For local development, `docker compose -f docker/rustfs.yml up -d` starts RustFS
 
 ## In production
 
-The presigned-upload endpoint signs whatever path and content type it is asked for. If you expose Pikslots publicly, add limits at the storage layer: a bucket policy restricting content types and object size, and a lifecycle rule for abandoned uploads.
+The general presigned-upload endpoint signs whatever path and content type it is asked for (customer imports don't use it). If you expose Pikslots publicly, add limits at the storage layer: a bucket policy restricting content types and object size, and a lifecycle rule for abandoned uploads.
