@@ -153,3 +153,17 @@
 			'calt' 1;
 	}
 }
+
+/*
+ * Fills the viewport below the home header, for pages whose lists scroll on their own
+ * while the page itself stays still. Subtracts the home layout's content padding
+ * (py-4, md:py-6) and, from md, the sidebar inset's m-2 (home-layout.svelte).
+ * Update this if that padding or margin changes.
+ */
+@utility h-page-fill {
+	height: calc(100svh - var(--header-height) - 2rem);
+
+	@media (width >= 48rem) {
+		height: calc(100svh - var(--header-height) - 4rem);
+	}
+}

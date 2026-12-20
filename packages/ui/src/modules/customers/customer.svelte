@@ -143,7 +143,8 @@
 	});
 </script>
 
-<div class="flex h-full overflow-hidden">
+<!-- Fills the viewport, so only the list and the detail tabs scroll, never the page. -->
+<div class="flex h-page-fill overflow-hidden">
 	<!-- ── Left panel ──────────────────────────────────────────────────────── -->
 	<div
 		class="{showDetailOnMobile
@@ -200,7 +201,7 @@
 		</div>
 
 		<!-- Customer list -->
-		<div class="flex-1 overflow-y-auto">
+		<div class="no-scrollbar flex-1 overflow-y-auto">
 			{#if customersQuery.isPending}
 				<div class="flex items-center justify-center py-8 text-xs text-muted-foreground">
 					{m.common_loading()}
