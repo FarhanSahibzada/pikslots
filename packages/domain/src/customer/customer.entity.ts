@@ -148,6 +148,15 @@ export class Customer {
     return false;
   }
 
+  /**
+   * Bulk CSV import and export of a business's customers. Restricted to owners because an
+   * export hands over every customer's contact details at once.
+   */
+  static canImportExportCustomers(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
+    if (callerRole === 'Platform Owner') return true;
+    return callerRole === 'Business Owner' && isPartOfSameBusiness;
+  }
+
   static canDeleteCustomer(callerRole: UserRole, isPartOfSameBusiness: boolean): boolean {
     if (callerRole === 'Platform Owner') return true;
     if ((callerRole === 'Business Owner' || callerRole === 'Admin') && isPartOfSameBusiness)

@@ -4,5 +4,8 @@ import type { InfrastructureError, Result, UnauthorizedError } from '../../share
 export const IExportCustomersByBusinessUseCase = Symbol('IExportCustomersByBusinessUseCase');
 
 export interface ExportCustomersByBusinessUseCase {
-  execute(businessId: string): Promise<Result<Customer[], UnauthorizedError | InfrastructureError>>;
+  /** Returns the customers as a stream; reading it throws on a database failure. */
+  execute(
+    businessId: string,
+  ): Promise<Result<AsyncIterable<Customer>, UnauthorizedError | InfrastructureError>>;
 }

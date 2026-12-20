@@ -193,7 +193,8 @@
 	/>
 {/if}
 
-<div class="flex h-full min-h-0 flex-1 overflow-hidden">
+<!-- Fills the viewport, so only the member list and the detail tabs scroll, never the page. -->
+<div class="flex h-page-fill min-h-0 overflow-hidden">
 	<!-- Left: team list -->
 	<div
 		class="{showDetailOnMobile
@@ -223,7 +224,7 @@
 		</div>
 
 		<!-- Members -->
-		<div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+		<div class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
 			{#if usersQuery.isPending}
 				<p class="px-4 py-3 text-xs text-muted-foreground">{m.common_loading()}</p>
 			{:else}

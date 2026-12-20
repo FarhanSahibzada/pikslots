@@ -3,8 +3,13 @@ import { CustomerController } from './customer.controller';
 import { CustomerUseCasesFactory } from './factory/customer.usecases.factory';
 import { CUSTOMER_USECASES } from './usecases';
 import { CustomerRepositoryImpl } from './repository/customer.repository.impl';
-import { ICustomerRepository } from '@pikslots/domain';
+import { CustomerImportRepositoryImpl } from './repository/customer.import.repository.impl';
+import {
+  ICustomerImportRepository,
+  ICustomerRepository,
+} from '@pikslots/domain';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
+import { CustomerImportProcessor } from './events/customer.import.processor';
 
 @Module({
   imports: [],
@@ -13,6 +18,11 @@ import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor'
     CustomerUseCasesFactory,
     ...CUSTOMER_USECASES,
     { useClass: CustomerRepositoryImpl, provide: ICustomerRepository },
+    {
+      useClass: CustomerImportRepositoryImpl,
+      provide: ICustomerImportRepository,
+    },
+    CustomerImportProcessor,
     AuditLogInterceptor,
   ],
   exports: [ICustomerRepository],

@@ -9,6 +9,7 @@ import { ClassTable } from './class.table';
 import { ClassGroupTable } from './class.group.table';
 import { ClassGroupAssignmentTable } from './class.group.assignment.table';
 import { CustomerTable } from './customer.table';
+import { CustomerImportTable } from './customer.import.table';
 import { TimeOffTable } from './timeoff.table';
 import { BookingTable } from './booking.table';
 import { BreakTable } from './break.table';
@@ -33,6 +34,7 @@ export interface PikSlotsDatabase {
   class_groups: ClassGroupTable;
   class_group_assignments: ClassGroupAssignmentTable;
   customers: CustomerTable;
+  customer_imports: CustomerImportTable;
   timeoffs: TimeOffTable;
   bookings: BookingTable;
   breaks: BreakTable;

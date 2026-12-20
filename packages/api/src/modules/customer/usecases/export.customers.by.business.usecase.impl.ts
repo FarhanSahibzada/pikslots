@@ -3,6 +3,7 @@ import {
   Customer,
   type CustomerRepository,
   err,
+  ok,
   ExportCustomersByBusinessUseCase,
   ICustomerRepository,
   InfrastructureError,
@@ -25,16 +26,20 @@ export class ExportCustomersByBusinessUseCaseImpl implements ExportCustomersByBu
     private readonly securityContext: SecurityContext,
   ) {}
 
-  async execute(
+  execute(
     businessId: string,
-  ): Promise<Result<Customer[], UnauthorizedError | InfrastructureError>> {
+  ): Promise<
+    Result<AsyncIterable<Customer>, UnauthorizedError | InfrastructureError>
+  > {
     const callerRole = this.securityContext.role;
     const callerBusinessId = this.securityContext.businessId;
     const isPartOfSameBusiness = callerBusinessId === businessId;
 
-    if (!Customer.canViewCustomer(callerRole, isPartOfSameBusiness))
-      return err(UNAUTHORIZED_ERROR);
+    if (!Customer.canImportExportCustomers(callerRole, isPartOfSameBusiness))
+      return Promise.resolve(err(UNAUTHORIZED_ERROR));
 
-    return await this.customerRepository.findAllByBusiness(businessId);
+    return Promise.resolve(
+      ok(this.customerRepository.streamAllByBusiness(businessId)),
+    );
   }
 }

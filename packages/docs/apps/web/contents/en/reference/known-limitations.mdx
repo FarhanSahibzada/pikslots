@@ -65,8 +65,18 @@ These settings are saved and returned by the API, and most have a control in the
 
 - **Deletion isn't uniform.** Users, customers, bookings and breaks are soft-deleted. Services, classes, their groups, the join tables, sessions and time off are removed.
 - **Custom field answers given before they moved onto bookings stay on the customer.** Those older answers are in `customers.additional_fields` and aren't shown anywhere; only answers saved on a booking are.
-- **Lists aren't paginated.** Customers, notifications and the audit log return every matching row.
-- **Only queue with retries is team notifications.** Other jobs get one attempt; a failed one stays in Redis for inspection.
+- **Lists aren't paginated.** Customers, notifications and the audit log return every matching row. The customer CSV export is streamed, so it isn't limited by memory.
+- **Few queues retry.** Team notifications, customer notifications and customer imports get 3 attempts. Other jobs get one; a failed one stays in Redis for inspection.
+
+### Customer import and export
+
+- **Limits:** 20 MB and 100,000 rows per file, and one unfinished import per business at a time.
+- **Duplicates are always skipped**, never updated. A row is skipped when its email, additional email, primary phone or additional phone is already used by an active customer of the business, or by an earlier row in the file. Emails are compared ignoring case; phones must match exactly.
+- **Only the first 1,000 skipped or failed rows keep their reason.** The counts are always exact.
+- **Row reasons are in English**, whatever the dashboard language.
+- **Profile images aren't exported or imported.** They are object-storage keys owned by the business.
+- **Additional fields are one JSON column** (`Additional Fields`), not one column per label.
+- **Abandoned uploads aren't cleaned up.** An import whose file is never uploaded stays `awaiting_upload` until the business starts another import an hour later, which marks it failed. Its row (and any half-uploaded object) is not deleted; a storage lifecycle rule on `businesses/*/customer-imports/` would cover it.
 
 ### Frontend and deployment
 

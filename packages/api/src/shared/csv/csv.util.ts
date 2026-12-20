@@ -34,12 +34,11 @@ export function escapeCsvValue(value: CsvValue): string {
   return text;
 }
 
-export function toCsv(columns: string[], rows: CsvValue[][]): string {
-  const lines = [columns.map(escapeCsvValue).join(',')];
+/** One CSV line, without the line ending. */
+export function toCsvRow(values: readonly CsvValue[]): string {
+  return values.map(escapeCsvValue).join(',');
+}
 
-  for (const row of rows) {
-    lines.push(row.map(escapeCsvValue).join(','));
-  }
-
-  return lines.join('\r\n');
+export function toCsv(columns: readonly string[], rows: CsvValue[][]): string {
+  return [columns, ...rows].map(toCsvRow).join('\r\n');
 }

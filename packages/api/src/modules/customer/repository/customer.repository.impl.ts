@@ -5,6 +5,8 @@ import {
   Customer,
   CustomerAlreadyExistsError,
   CustomerNotFoundError,
+  CustomerContactValues,
+  CustomerImport,
   CustomerRepository,
   LatestBookingAnswers,
   InfrastructureError,
@@ -15,6 +17,10 @@ import { Kysely, sql } from 'kysely';
 import { PIKSLOTS_DB } from 'src/shared/database/pikslots.database.module';
 import { PikSlotsDatabase } from 'src/shared/database/schema';
 import { CustomerPersistenceMapper } from '../mappers/customer.database.mapper';
+import { CustomerImportPersistenceMapper } from '../mappers/customer.import.database.mapper';
+
+/** Customers read per page by streamAllByBusiness. */
+const STREAM_PAGE_SIZE = 1000;
 
 function hasPgErrorCode(cause: unknown): cause is { code: string } {
   return (
@@ -28,6 +34,7 @@ function hasPgErrorCode(cause: unknown): cause is { code: string } {
 @Injectable()
 export class CustomerRepositoryImpl implements CustomerRepository {
   private readonly mapper = new CustomerPersistenceMapper();
+  private readonly importMapper = new CustomerImportPersistenceMapper();
 
   constructor(
     @Inject(PIKSLOTS_DB) private readonly db: Kysely<PikSlotsDatabase>,
@@ -50,6 +57,10 @@ export class CustomerRepositoryImpl implements CustomerRepository {
         .select(['id', 'first_name', 'last_name', 'email', 'profile_image_url'])
         .where('business_id', '=', businessId)
         .where('is_deleted', '=', false)
+        // Alphabetical, ignoring case; id keeps customers with the same name in a stable order.
+        .orderBy(sql`lower(first_name)`)
+        .orderBy(sql`lower(last_name)`)
+        .orderBy('id')
         .execute();
 
       return ok(
@@ -199,6 +210,139 @@ export class CustomerRepositoryImpl implements CustomerRepository {
       return err<InfrastructureError>({
         kind: 'infrastructure',
         message: 'Failed to find customers by business',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  // Keyset pagination on the uuidv7 id: no cursor driver needed, flat memory,
+  // and roughly creation order.
+  async *streamAllByBusiness(businessId: string): AsyncIterable<Customer> {
+    let lastId: string | null = null;
+
+    for (;;) {
+      let query = this.db
+        .selectFrom('customers')
+        .selectAll()
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .orderBy('id')
+        .limit(STREAM_PAGE_SIZE);
+      if (lastId) query = query.where('id', '>', lastId);
+
+      const rows = await query.execute();
+      for (const row of rows) yield this.mapper.persistenceToDomain(row);
+
+      if (rows.length < STREAM_PAGE_SIZE) return;
+      lastId = rows[rows.length - 1].id;
+    }
+  }
+
+  // Array parameters (`= any($1::text[])`) instead of IN lists keep the query
+  // far below Postgres's 65,535 bind parameter limit however many rows a chunk has.
+  async findContactConflicts(
+    businessId: string,
+    values: CustomerContactValues,
+  ): Promise<Result<CustomerContactValues, InfrastructureError>> {
+    const found: CustomerContactValues = {
+      emails: [],
+      additionalEmails: [],
+      primaryPhones: [],
+      additionalPhones: [],
+    };
+
+    const checks = [
+      values.emails.length > 0 &&
+        sql<boolean>`lower(email) = any(${values.emails}::text[])`,
+      values.additionalEmails.length > 0 &&
+        sql<boolean>`lower(additional_email) = any(${values.additionalEmails}::text[])`,
+      values.primaryPhones.length > 0 &&
+        sql<boolean>`primary_phone = any(${values.primaryPhones}::text[])`,
+      values.additionalPhones.length > 0 &&
+        sql<boolean>`additional_phone = any(${values.additionalPhones}::text[])`,
+    ].filter((check) => check !== false);
+
+    if (checks.length === 0) return ok(found);
+
+    try {
+      const rows = await this.db
+        .selectFrom('customers')
+        .select([
+          'email',
+          'additional_email',
+          'primary_phone',
+          'additional_phone',
+        ])
+        .where('business_id', '=', businessId)
+        .where('is_deleted', '=', false)
+        .where((eb) => eb.or(checks))
+        .execute();
+
+      const emails = new Set(values.emails);
+      const additionalEmails = new Set(values.additionalEmails);
+      const primaryPhones = new Set(values.primaryPhones);
+      const additionalPhones = new Set(values.additionalPhones);
+
+      for (const row of rows) {
+        const email = row.email?.toLowerCase();
+        const additionalEmail = row.additional_email?.toLowerCase();
+        if (email && emails.has(email)) found.emails.push(email);
+        if (additionalEmail && additionalEmails.has(additionalEmail))
+          found.additionalEmails.push(additionalEmail);
+        if (row.primary_phone && primaryPhones.has(row.primary_phone))
+          found.primaryPhones.push(row.primary_phone);
+        if (row.additional_phone && additionalPhones.has(row.additional_phone))
+          found.additionalPhones.push(row.additional_phone);
+      }
+
+      return ok(found);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to look up existing customer contacts',
+        timestamp: new Date(),
+        cause,
+      });
+    }
+  }
+
+  async saveImportChunk(
+    customers: Customer[],
+    progress: (insertedIds: Set<string>) => CustomerImport,
+  ): Promise<Result<CustomerImport, InfrastructureError>> {
+    try {
+      const saved = await this.db.transaction().execute(async (trx) => {
+        // A bare ON CONFLICT DO NOTHING also covers the partial unique
+        // indexes, so a customer added concurrently is skipped, not fatal.
+        const inserted =
+          customers.length > 0
+            ? await trx
+                .insertInto('customers')
+                .values(
+                  customers.map((c) => this.mapper.domainToPersistence(c)),
+                )
+                .onConflict((oc) => oc.doNothing())
+                .returning('id')
+                .execute()
+            : [];
+
+        const customerImport = progress(new Set(inserted.map((row) => row.id)));
+
+        await trx
+          .updateTable('customer_imports')
+          .set(this.importMapper.domainToPersistence(customerImport))
+          .where('id', '=', customerImport.id)
+          .execute();
+
+        return customerImport;
+      });
+
+      return ok(saved);
+    } catch (cause) {
+      return err<InfrastructureError>({
+        kind: 'infrastructure',
+        message: 'Failed to save customer import chunk',
         timestamp: new Date(),
         cause,
       });

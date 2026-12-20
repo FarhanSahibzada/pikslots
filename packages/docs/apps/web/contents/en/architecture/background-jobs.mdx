@@ -22,6 +22,7 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | `audit.log` | An audited handler succeeds; also sign-in, invitation and password-reset steps | Writes a row to `audit_logs` |
 | `booking.team.notification` | A booking is created, updated or cancelled | Notifies the team in-app and by email. 3 attempts, exponential backoff from 5 seconds. |
 | `booking.customer.notification` | A booking is created as confirmed, a class seat is booked, or a booking's time, service or team member changes, or it is cancelled | Emails the customer if the business's customer notification switch for that event is on. 3 attempts, exponential backoff from 5 seconds. |
+| `customer.import` | A customer CSV import is started | Adds the file's customers in chunks of 500 and records progress. 3 attempts, exponential backoff from 10 seconds. See [The customer import](#the-customer-import). |
 | `sync.service.to.users` | A service is created or edited | Makes the service's team members match the submitted list |
 | `sync.service.service.groups` | A service is created or edited | Makes the service's groups match the submitted list |
 | `sync.service.group.services` | A service group is created or edited | Makes the group's services match the submitted list |
@@ -29,7 +30,7 @@ Names are constants in `packages/api/src/shared/queue/jobs/pikslot.events.ts`; r
 | `sync.class.group.classes` | A class group is created or edited | Makes the group's classes match the submitted list |
 | `user.assign.to.business` | A user is assigned to a business | Applies the assignment |
 
-Only `booking.team.notification` and `booking.customer.notification` configure retries. The others get BullMQ's default of one attempt.
+Only `booking.team.notification`, `booking.customer.notification` and `customer.import` configure retries. The others get BullMQ's default of one attempt.
 
 ### The sync jobs
 
@@ -40,6 +41,18 @@ Services, groups and team members are related many-to-many through join tables. 
 3. Delete the row for each id that is gone.
 
 Because this happens after the response, a freshly saved service can show its old assignments for a moment. The UI refetches after saving.
+
+### The customer import
+
+A CSV import can hold up to 100,000 customers, too many to handle inside a request. It runs in three steps:
+
+1. `POST /customers/imports/:businessId` checks the caller may import into the business (a Platform Owner, or a Business Owner of that business: `Customer.canImportExportCustomers`), creates a `customer_imports` row (`awaiting_upload`) and returns a presigned PUT URL. The server picks the object key, `businesses/<businessId>/customer-imports/<importId>.csv`, so the job never reads a path the browser chose.
+2. The browser uploads the file to object storage, then calls `POST /customers/imports/:importId/start`. The API checks the object exists and is at most 20 MB, sets the status to `queued` and adds a job with `jobId` = the import id, so starting twice never queues two jobs.
+3. `CustomerImportProcessor` runs `ProcessCustomerImportUseCase`. It reads and parses the file, then works through it in chunks of 500 rows: validate each row, skip contacts already seen in the file or already used by a customer of the business, and insert the rest. The browser polls `GET /customers/imports/:importId` for progress.
+
+Each chunk's inserts and the import's `processed_rows` are saved **in one transaction**. If the worker dies or a chunk fails, the retry carries on after the last saved chunk, so nothing is counted twice. The rows already processed are re-read (not re-inserted) so duplicates inside the file are judged the same way as in an uninterrupted run. The worker yields to the event loop between chunks, so API requests on the same process keep being served.
+
+A problem with the file itself (no `First Name` column, an unclosed quote, not UTF-8, too many rows) finishes the import as `failed` without retrying. An infrastructure error is retried; after the last attempt the `failed` worker event marks the import failed. Either way the uploaded file is deleted, the creator gets an in-app notification, and an audit entry is written.
 
 ## The audit log
 

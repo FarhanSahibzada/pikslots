@@ -5,6 +5,7 @@ import {
   AUDIT_LOG_QUEUE,
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
+  CUSTOMER_IMPORT_QUEUE,
   PIKSLOT_EVENTS,
 } from './jobs/pikslot.events';
 
@@ -62,6 +63,14 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 5_000 },
+    },
+  },
+  // CSV customer imports; a retry resumes after the last saved chunk
+  {
+    name: CUSTOMER_IMPORT_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 10_000 },
     },
   },
 );

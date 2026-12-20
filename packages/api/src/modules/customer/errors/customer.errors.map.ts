@@ -1,6 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import type {
   CustomerAlreadyExistsError,
+  CustomerImportAlreadyActiveError,
+  CustomerImportFileInvalidError,
+  CustomerImportInvalidStateError,
+  CustomerImportNotFoundError,
   CustomerNotFoundError,
   InfrastructureError,
   UnauthorizedError,
@@ -10,6 +14,10 @@ import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response'
 type CustomerError =
   | CustomerNotFoundError
   | CustomerAlreadyExistsError
+  | CustomerImportNotFoundError
+  | CustomerImportAlreadyActiveError
+  | CustomerImportInvalidStateError
+  | CustomerImportFileInvalidError
   | UnauthorizedError
   | InfrastructureError;
 
@@ -21,6 +29,14 @@ const customerErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
   customer_already_exists: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  customer_import_not_found: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.NOT_FOUND),
+  customer_import_already_active: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  customer_import_invalid_state: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.CONFLICT),
+  customer_import_file_invalid: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
   infrastructure: () =>

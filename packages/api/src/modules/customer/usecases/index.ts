@@ -9,6 +9,10 @@ import {
   IDebounceCustomerSearchByBusinessIdUseCase,
   IExportCustomersByBusinessUseCase,
   IFindLatestBookingAnswersUseCase,
+  ICreateCustomerImportUseCase,
+  IStartCustomerImportUseCase,
+  IFindCustomerImportUseCase,
+  IProcessCustomerImportUseCase,
 } from '@pikslots/domain';
 import { RegisterCustomerUseCaseImpl } from './register.customer.usecase.impl';
 import { EditCustomerUseCaseImpl } from './edit.customer.usecase.impl';
@@ -19,6 +23,10 @@ import { UpdateCustomerProfileImageUseCaseImpl } from './update.customer.profile
 import { DebounceCustomerSearchByBusinessIdUseCaseImpl } from './debounce.customer.search.by.business.id.usecase.impl';
 import { ExportCustomersByBusinessUseCaseImpl } from './export.customers.by.business.usecase.impl';
 import { FindLatestBookingAnswersUseCaseImpl } from './find.latest.booking.answers.usecase.impl';
+import { CreateCustomerImportUseCaseImpl } from './create.customer.import.usecase.impl';
+import { StartCustomerImportUseCaseImpl } from './start.customer.import.usecase.impl';
+import { FindCustomerImportUseCaseImpl } from './find.customer.import.usecase.impl';
+import { ProcessCustomerImportUseCaseImpl } from './process.customer.import.usecase.impl';
 
 export const CUSTOMER_USECASES: Provider[] = [
   { useClass: RegisterCustomerUseCaseImpl, provide: IRegisterCustomerUseCase },
@@ -44,5 +52,22 @@ export const CUSTOMER_USECASES: Provider[] = [
   {
     useClass: FindLatestBookingAnswersUseCaseImpl,
     provide: IFindLatestBookingAnswersUseCase,
+  },
+  {
+    useClass: CreateCustomerImportUseCaseImpl,
+    provide: ICreateCustomerImportUseCase,
+  },
+  {
+    useClass: StartCustomerImportUseCaseImpl,
+    provide: IStartCustomerImportUseCase,
+  },
+  {
+    useClass: FindCustomerImportUseCaseImpl,
+    provide: IFindCustomerImportUseCase,
+  },
+  // Not request scoped: the BullMQ worker runs it outside any request.
+  {
+    useClass: ProcessCustomerImportUseCaseImpl,
+    provide: IProcessCustomerImportUseCase,
   },
 ];

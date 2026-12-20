@@ -60,7 +60,7 @@ export class ServiceController {}
 
 and the module lists `AuditLogInterceptor` among its providers. A controller without it ignores `@AuditLog`.
 
-Actions that happen **without a session** (sign-in, requesting an invitation code, accepting an invitation, password reset) can't go through the interceptor, because there is no caller in the security context. Those use cases queue their entry directly with `enqueueAuditLog(...)` from `shared/utils/audit.log.util.ts`.
+Actions that happen **without a session** (sign-in, requesting an invitation code, accepting an invitation, password reset) can't go through the interceptor, because there is no caller in the security context. Those use cases queue their entry directly with `enqueueAuditLog(...)` from `shared/utils/audit.log.util.ts`. The customer import job does the same when an import finishes, recording the person who started it and the created, skipped and failed counts in `metadata`.
 
 ## What is stored
 
@@ -74,7 +74,7 @@ Actions that happen **without a session** (sign-in, requesting an invitation cod
 | `entity_type`, `entity_id` | What was acted on |
 | `occurred_at` | When |
 | `ip_address` | The client address as the API saw it |
-| `metadata` | Free-form JSON, unused by the interceptor |
+| `metadata` | Free-form JSON, unused by the interceptor; the customer import job stores its counts here |
 
 Audit rows are append-only: there is no update or delete path.
 
@@ -87,7 +87,7 @@ Audit rows are append-only: there is no update or delete path.
 | Business | Registered, and one action per settings group: general, brand details, brand images, appearance, location, booking policies, booking setup, booking customisation, visibility, team notifications, customer notifications, notification customisation, hours, links, contact details, gallery |
 | Bookings | Created, updated, deleted |
 | Services and classes | Created, updated, deleted |
-| Customers | Created, updated, deleted |
+| Customers | Created, updated, deleted, import started, import finished |
 | Time off | Created, updated, deleted |
 | Assignments | Service assigned to a member, service removed from a member |
 

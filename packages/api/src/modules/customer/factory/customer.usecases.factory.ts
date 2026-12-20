@@ -9,6 +9,9 @@ import {
   IDebounceCustomerSearchByBusinessIdUseCase,
   IExportCustomersByBusinessUseCase,
   IFindLatestBookingAnswersUseCase,
+  ICreateCustomerImportUseCase,
+  IStartCustomerImportUseCase,
+  IFindCustomerImportUseCase,
 } from '@pikslots/domain';
 import type {
   RegisterCustomerUseCase,
@@ -20,6 +23,9 @@ import type {
   DebounceCustomerSearchByBusinessIdUseCase,
   ExportCustomersByBusinessUseCase,
   FindLatestBookingAnswersUseCase,
+  CreateCustomerImportUseCase,
+  StartCustomerImportUseCase,
+  FindCustomerImportUseCase,
 } from '@pikslots/domain';
 
 @Injectable()
@@ -50,4 +56,13 @@ export class CustomerUseCasesFactory {
 
   @Inject(IFindLatestBookingAnswersUseCase)
   public readonly findLatestBookingAnswersUseCase: FindLatestBookingAnswersUseCase;
+
+  @Inject(ICreateCustomerImportUseCase)
+  public readonly createCustomerImportUseCase: CreateCustomerImportUseCase;
+
+  @Inject(IStartCustomerImportUseCase)
+  public readonly startCustomerImportUseCase: StartCustomerImportUseCase;
+
+  @Inject(IFindCustomerImportUseCase)
+  public readonly findCustomerImportUseCase: FindCustomerImportUseCase;
 }

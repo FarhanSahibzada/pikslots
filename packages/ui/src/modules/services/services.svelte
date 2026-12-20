@@ -359,14 +359,20 @@
 		/>
 	</div>
 {:else}
-	<div class="flex h-full min-h-0 flex-1 flex-col md:flex-row">
+	<!--
+		From md the panels sit side by side and fill the viewport, so only the group list and the
+		service rows scroll. On phones they stack and the page scrolls as before.
+	-->
+	<div
+		class="flex h-full min-h-0 flex-1 flex-col md:h-page-fill md:flex-none md:flex-row md:overflow-hidden"
+	>
 		<!-- ── Left: groups sidebar ──────────────────────────────────────────── -->
 		<div class="flex w-full shrink-0 flex-col border-b md:w-64 md:border-r md:border-b-0">
 			<div class="flex items-center justify-between border-b px-4 py-3">
 				<span class="text-sm font-semibold">{m.services_groups()}</span>
 			</div>
 
-			<div class="flex flex-1 flex-col overflow-y-auto">
+			<div class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
 				<Accordion.Root type="multiple" bind:value={openAccordionItems}>
 					<!-- Services -->
 					<Accordion.Item value="services" class="">
@@ -665,7 +671,7 @@
 			</div>
 
 			<!-- Content rows -->
-			<div class="flex flex-1 flex-col overflow-y-auto">
+			<div class="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
 				{#if rightPanelView === 'services'}
 					{#if servicesQuery.isPending || (isRestrictedRole && servicesByCurrentUserQuery.isPending) || (selectedGroupId && servicesByGroupQuery.isPending) || (selectedUserId && servicesByUserQuery.isPending)}
 						<div class="flex flex-1 items-center justify-center">

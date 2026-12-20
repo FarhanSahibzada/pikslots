@@ -5,6 +5,7 @@ import {
   Get,
   HttpStatus,
   Inject,
+  Logger,
   Param,
   Patch,
   Post,
@@ -37,6 +38,9 @@ import {
   DebounceCustomerSearchDocs,
   ExportCustomersByBusinessDocs,
   FindLatestBookingAnswersDocs,
+  CreateCustomerImportDocs,
+  StartCustomerImportDocs,
+  FindCustomerImportDocs,
 } from './docs/customer.controller.docs';
 import { CustomerUseCasesFactory } from './factory/customer.usecases.factory';
 import type {
@@ -48,6 +52,9 @@ import type {
   UpdateCustomerProfileImageResponse,
   DebounceCustomerSearchByBusinessResponse,
   FindLatestBookingAnswersResponse,
+  CreateCustomerImportResponse,
+  CustomerImportResponse,
+  StartCustomerImportResponse,
 } from '@pikslots/shared';
 import { CustomerResponseMapper } from './mappers/customer.reponse.mapper';
 import {
@@ -55,13 +62,24 @@ import {
   type PikslotS3Service,
 } from 'src/shared/s3/s3.service';
 import { DebounceCustomerSearchDto } from './dto/debounce.customer.search.dto';
-import { toCustomersCsv } from './mappers/customer.csv.mapper';
+import {
+  CUSTOMER_CSV_HEADER_LINE,
+  toCustomerCsvLine,
+} from './mappers/customer.csv.mapper';
 import { CSV_BOM } from 'src/shared/csv/csv.util';
+import { CreateCustomerImportDto } from './dto/create.customer.import.dto';
+import { toCustomerImportResponse } from './mappers/customer.import.response.mapper';
+import { writeWithBackpressure } from 'src/shared/http/write.with.backpressure';
+
+/** Export lines are batched into writes of about this many characters. */
+const EXPORT_WRITE_BATCH = 64 * 1024;
 
 @ApiTags('Customers')
 @Controller('')
 @UseInterceptors(AuditLogInterceptor)
 export class CustomerController {
+  private readonly logger = new Logger(CustomerController.name);
+
   constructor(
     private readonly customerUseCasesFactory: CustomerUseCasesFactory,
     private readonly securityContext: SecurityContext,
@@ -117,6 +135,106 @@ export class CustomerController {
     return new PikslotsBaseResponse<RegisterCustomerResponse>(
       { message: 'success', id: result.value.id },
       HttpStatus.CREATED,
+    );
+  }
+
+  // Import routes are declared before the `/customers/:customerId…` routes.
+  @CreateCustomerImportDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner')
+  @Post(CUSTOMER_ENDPOINTS.CREATE_IMPORT)
+  async createCustomerImport(
+    @Res({ passthrough: true }) res: Response,
+    @Param('businessId') businessId: string,
+    @Body() dto: CreateCustomerImportDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<CreateCustomerImportResponse>
+  > {
+    const result =
+      await this.customerUseCasesFactory.createCustomerImportUseCase.execute({
+        businessId,
+        fileName: dto.fileName,
+        size: dto.size,
+      });
+
+    if (!result.ok) {
+      const errorResponse = mapCustomerError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.CREATED);
+    return new PikslotsBaseResponse<CreateCustomerImportResponse>(
+      {
+        importId: result.value.customerImport.id,
+        uploadUrl: result.value.uploadUrl,
+      },
+      HttpStatus.CREATED,
+    );
+  }
+
+  @StartCustomerImportDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner')
+  @AuditLog<unknown, StartCustomerImportResponse>({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.CUSTOMER_IMPORT_STARTED,
+    description: 'A customer import was started',
+    entityType: 'customer_import',
+    entityId: ({ params }) => params.importId,
+    businessId: ({ securityContext }) => securityContext.businessId,
+  })
+  @Post(CUSTOMER_ENDPOINTS.START_IMPORT)
+  async startCustomerImport(
+    @Res({ passthrough: true }) res: Response,
+    @Param('importId') importId: string,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<StartCustomerImportResponse>
+  > {
+    const result =
+      await this.customerUseCasesFactory.startCustomerImportUseCase.execute(
+        importId,
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapCustomerError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<StartCustomerImportResponse>(
+      { message: 'success' },
+      HttpStatus.OK,
+    );
+  }
+
+  @FindCustomerImportDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner')
+  @Get(CUSTOMER_ENDPOINTS.FIND_IMPORT)
+  async findCustomerImport(
+    @Res({ passthrough: true }) res: Response,
+    @Param('importId') importId: string,
+  ): Promise<
+    PikslotsBaseErrorResponse | PikslotsBaseResponse<CustomerImportResponse>
+  > {
+    const result =
+      await this.customerUseCasesFactory.findCustomerImportUseCase.execute(
+        importId,
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapCustomerError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse<CustomerImportResponse>(
+      toCustomerImportResponse(result.value),
+      HttpStatus.OK,
     );
   }
 
@@ -344,12 +462,12 @@ export class CustomerController {
 
   @ExportCustomersByBusinessDocs()
   @UseGuards(RolesGuard)
-  @Roles('Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard')
+  @Roles('Platform Owner', 'Business Owner')
   @Get(CUSTOMER_ENDPOINTS.EXPORT_BY_BUSINESS)
   async exportCustomersByBusiness(
-    @Res({ passthrough: true }) res: Response,
+    @Res() res: Response,
     @Param('businessId') businessId: string,
-  ): Promise<PikslotsBaseErrorResponse | string> {
+  ): Promise<void> {
     const result =
       await this.customerUseCasesFactory.exportCustomersByBusinessUseCase.execute(
         businessId,
@@ -357,8 +475,8 @@ export class CustomerController {
 
     if (!result.ok) {
       const errorResponse = mapCustomerError(result.error);
-      res.status(errorResponse.statusCode);
-      return errorResponse;
+      res.status(errorResponse.statusCode).json(errorResponse);
+      return;
     }
 
     const fileName = `customers-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -367,7 +485,27 @@ export class CustomerController {
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     res.status(HttpStatus.OK);
 
-    return CSV_BOM + toCustomersCsv(result.value);
+    // Streamed page by page, so memory stays flat however many customers
+    // the business has. Once the first byte is sent the status can no longer
+    // change, so a failure part way only ends the response early.
+    try {
+      let batch = CSV_BOM + CUSTOMER_CSV_HEADER_LINE;
+      for await (const customer of result.value) {
+        batch += '\r\n' + toCustomerCsvLine(customer);
+        if (batch.length >= EXPORT_WRITE_BATCH) {
+          if (!(await writeWithBackpressure(res, batch))) return;
+          batch = '';
+        }
+      }
+      if (batch && !(await writeWithBackpressure(res, batch))) return;
+      res.end();
+    } catch (error) {
+      this.logger.error(
+        `Customer export for business ${businessId} failed part way`,
+        error instanceof Error ? error.stack : undefined,
+      );
+      res.destroy(error instanceof Error ? error : undefined);
+    }
   }
 
   @UpdateCustomerProfileImageDocs()

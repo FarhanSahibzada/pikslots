@@ -8,6 +8,7 @@
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu/index.js';
 	import { ConfirmDialog } from '$lib/components/ui/confirm-dialog/index.js';
 	import { businessStore } from '$stores/business.svelte';
+	import { authStore } from '$stores/auth.svelte';
 	import { getCustomersByBusinessQueryOptions } from '../api/customer/get.customers.by.business.query';
 	import { getCustomerByIdQueryOptions } from '../api/customer/get.customer.by.id.query';
 	import { deleteCustomerMutationOptions } from '../api/customer/delete.customer.mutation';
@@ -24,6 +25,7 @@
 	import CalendarPlus from '@tabler/icons-svelte/icons/calendar-plus';
 	import { IconFileExport, IconFileImport } from '@tabler/icons-svelte';
 	import AddNewCustomer from './dialog/add-new-customer.svelte';
+	import ImportCustomers from './dialog/import-customers.svelte';
 	import EditCustomer from './dialog/edit-customer.svelte';
 	import CustomerAboutTab from './tabs/customer-about-tab.svelte';
 	import CustomerNotesTab from './tabs/customer-notes-tab.svelte';
@@ -45,6 +47,12 @@
 	let deleteCustomerId = $state<string | null>(null);
 	let deleteCustomerName = $state<string>('');
 	let exportingCustomers = $state(false);
+	let importCustomersOpen = $state(false);
+
+	// Bulk import and export are for owners only; the API refuses everyone else.
+	const canImportExport = $derived(
+		['Platform Owner', 'Business Owner'].includes(authStore.getPayloadData()?.role ?? '')
+	);
 
 	$effect(() => {
 		if ($page.url.searchParams.get('add') === 'true') {
@@ -135,7 +143,8 @@
 	});
 </script>
 
-<div class="flex h-full overflow-hidden">
+<!-- Fills the viewport, so only the list and the detail tabs scroll, never the page. -->
+<div class="flex h-page-fill overflow-hidden">
 	<!-- ── Left panel ──────────────────────────────────────────────────────── -->
 	<div
 		class="{showDetailOnMobile
@@ -153,32 +162,34 @@
 			<button class="border-b-2 border-foreground pb-2 text-sm font-medium">
 				{m.customers_tab_all()}
 			</button>
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger>
-					{#snippet child({ props })}
-						<button
-							{...props}
-							class="ml-auto flex items-center gap-1 pb-2 text-sm text-muted-foreground hover:text-foreground"
+			{#if canImportExport}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger>
+						{#snippet child({ props })}
+							<button
+								{...props}
+								class="ml-auto flex items-center gap-1 pb-2 text-sm text-muted-foreground hover:text-foreground"
+							>
+								{m.customers_options()}
+								<ChevronDown class="size-3" />
+							</button>
+						{/snippet}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Content align="start" class="w-40 cursor-pointer">
+						<DropdownMenu.Item class="cursor-pointer" onclick={() => (importCustomersOpen = true)}
+							><IconFileImport></IconFileImport>{m.customers_import()}</DropdownMenu.Item
 						>
-							{m.customers_options()}
-							<ChevronDown class="size-3" />
-						</button>
-					{/snippet}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Content align="start" class="w-40 cursor-pointer">
-					<DropdownMenu.Item class="cursor-pointer"
-						><IconFileImport></IconFileImport>{m.customers_import()}</DropdownMenu.Item
-					>
-					<DropdownMenu.Item
-						class="cursor-pointer"
-						disabled={exportingCustomers}
-						onclick={handleExportCustomers}
-						><IconFileExport></IconFileExport>{exportingCustomers
-							? m.customers_exporting()
-							: m.customers_export()}</DropdownMenu.Item
-					>
-				</DropdownMenu.Content>
-			</DropdownMenu.Root>
+						<DropdownMenu.Item
+							class="cursor-pointer"
+							disabled={exportingCustomers}
+							onclick={handleExportCustomers}
+							><IconFileExport></IconFileExport>{exportingCustomers
+								? m.customers_exporting()
+								: m.customers_export()}</DropdownMenu.Item
+						>
+					</DropdownMenu.Content>
+				</DropdownMenu.Root>
+			{/if}
 		</div>
 
 		<!-- Search -->
@@ -190,7 +201,7 @@
 		</div>
 
 		<!-- Customer list -->
-		<div class="flex-1 overflow-y-auto">
+		<div class="no-scrollbar flex-1 overflow-y-auto">
 			{#if customersQuery.isPending}
 				<div class="flex items-center justify-center py-8 text-xs text-muted-foreground">
 					{m.common_loading()}
@@ -341,7 +352,18 @@
 </div>
 
 <!-- Add customer dialog -->
-<AddNewCustomer bind:open={addCustomerOpen} />
+<AddNewCustomer
+	bind:open={addCustomerOpen}
+	onImport={canImportExport
+		? () => {
+				addCustomerOpen = false;
+				importCustomersOpen = true;
+			}
+		: undefined}
+/>
+{#if canImportExport}
+	<ImportCustomers bind:open={importCustomersOpen} />
+{/if}
 
 <!-- Edit customer dialog -->
 {#if selectedCustomer}
