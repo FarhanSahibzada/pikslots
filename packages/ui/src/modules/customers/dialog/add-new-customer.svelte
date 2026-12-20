@@ -72,11 +72,14 @@
 
 	let {
 		open = $bindable(false),
-		onCreated
+		onCreated,
+		onImport
 	}: {
 		open: boolean;
 		/** Called with the new customer, e.g. to add them as a class guest straight away. */
 		onCreated?: (customer: { id: string; name: string; email: string | null }) => void;
+		/** Opens the CSV import instead. The footer button is hidden without it. */
+		onImport?: () => void;
 	} = $props();
 
 	let extraFields = $state(new Set<ExtraField>());
@@ -541,16 +544,19 @@
 				<div
 					class="sticky bottom-0 flex flex-wrap items-center gap-y-2 border-t bg-popover px-4 py-3 sm:px-6"
 				>
-					<Button
-						variant="ghost"
-						size="sm"
-						type="button"
-						aria-label={m.customers_import_short()}
-						class="gap-1.5 text-muted-foreground"
-					>
-						<IconFileImport class="size-4" />
-						<span class="hidden sm:inline">{m.customers_import_short()}</span>
-					</Button>
+					{#if onImport}
+						<Button
+							variant="ghost"
+							size="sm"
+							type="button"
+							aria-label={m.customers_import_short()}
+							class="gap-1.5 text-muted-foreground"
+							onclick={onImport}
+						>
+							<IconFileImport class="size-4" />
+							<span class="hidden sm:inline">{m.customers_import_short()}</span>
+						</Button>
+					{/if}
 					<DropdownMenu.Root>
 						<DropdownMenu.Trigger>
 							{#snippet child({ props })}

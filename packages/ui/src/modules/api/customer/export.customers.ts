@@ -1,5 +1,6 @@
 import { CUSTOMER_ENDPOINTS } from '@pikslots/shared';
 import { apiClient } from '$lib/http/axios.js';
+import { downloadBlob } from './download.file';
 
 function getFileNameFromHeader(header: unknown): string {
 	if (typeof header === 'string') {
@@ -8,18 +9,6 @@ function getFileNameFromHeader(header: unknown): string {
 	}
 
 	return `customers-${new Date().toISOString().slice(0, 10)}.csv`;
-}
-
-function downloadBlob(blob: Blob, fileName: string): void {
-	const objectUrl = URL.createObjectURL(blob);
-	const link = document.createElement('a');
-
-	link.href = objectUrl;
-	link.download = fileName;
-	document.body.appendChild(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(objectUrl);
 }
 
 export const exportCustomers = async (businessId: string): Promise<void> => {
