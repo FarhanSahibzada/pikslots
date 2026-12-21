@@ -7,3 +7,4 @@ export * from './notifications.vo';
 export * from './contact.vo';
 export * from './custom-contact-fields';
 export * from './analytics.vo';
+export * from './reviews.vo';

@@ -19,3 +19,4 @@ export * from './onboarding';
 export * from './audit-log';
 export * from './session';
 export * from './notification';
+export * from './review';

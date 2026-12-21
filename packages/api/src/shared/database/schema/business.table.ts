@@ -19,6 +19,7 @@ import type {
   BusinessNotificationCustomization,
   BusinessContactDetails,
   BusinessAnalytics,
+  BusinessReviewSettings,
 } from '@pikslots/domain';
 
 import type { AuditFields } from './audit.table';
@@ -48,6 +49,7 @@ export interface BusinessTable extends AuditFields {
   business_links: BusinessLinks; // social platform URLs
   contact_details: BusinessContactDetails; // primary/additional emails and phones
   analytics: BusinessAnalytics; // Umami website loaded on the public booking page
+  review_settings: BusinessReviewSettings; // review emails and auto-publish
 
   // notifications
   team_notifications: BusinessTeamNotifications; // team-facing notification preferences and CC emails

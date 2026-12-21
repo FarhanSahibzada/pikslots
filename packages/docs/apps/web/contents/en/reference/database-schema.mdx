@@ -1,6 +1,6 @@
 ---
 title: Database schema
-description: All 18 tables, their columns, constraints and relationships.
+description: All 19 tables, their columns, constraints and relationships.
 ---
 
 Pikslots stores everything in one PostgreSQL database. The schema is created by the migrations in `packages/api/src/shared/database/migrations/` and described to TypeScript by the table types in `packages/api/src/shared/database/schema/`.
@@ -57,6 +57,7 @@ Tables marked "audited" carry these seven columns. They are left out of the colu
 | [`class_session_guests`](#class_session_guests) | Customers on a class session | No | Hard delete |
 | [`breaks`](#breaks) | Weekly breaks in a member's day | Yes | Soft delete |
 | [`timeoffs`](#timeoffs) | Periods a member is unavailable | Yes | Hard delete |
+| [`reviews`](#reviews) | Customer reviews of bookings | Yes | Cascade only |
 | [`notifications`](#notifications) | In-app notifications | No | Cascade only |
 | [`audit_logs`](#audit_logs) | The activity feed | No | Never |
 
@@ -135,6 +136,7 @@ One row per tenant. Most of a business's configuration is stored as JSONB value 
 | `team_notifications` | `jsonb` | What the team is notified about |
 | `customer_notifications` | `jsonb` | What customers are notified about |
 | `notification_customization` | `jsonb` | Email sender name and signature |
+| `review_settings` | `jsonb` | `{ sendReviewEmails, sendAfter: { value, unit }, autoPublish }`. Emails and auto-publish are off and the wait is 1 hour by default |
 
 Indexes: unique on `slug`; `idx_business_owner_id`; `idx_business_is_deleted`.
 
@@ -265,10 +267,11 @@ Indexes: `(business_id, status)`, used to allow one unfinished import per busine
 | `label` | `varchar`, nullable | Free text, for example `confirmed` |
 | `notes` | `text`, nullable | |
 | `custom_field_answers` | `jsonb`, default `[]` | `[{ label, type, value }]`, the customer's answers from the public booking page with a copy of each field |
+| `review_requested_at` | `timestamptz`, nullable | When the customer was emailed a review link. See [Customer reviews](/docs/backend/reviews). |
 
 The `restrict` rules mean a service, customer or team member that has bookings cannot be hard-deleted out from under them.
 
-Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `booking_date`, `is_deleted`.
+Indexes: unique `(business_id, booking_id)`; `(business_id, booking_start_time, booking_end_time)` for conflict checks; and single-column indexes on `business_id`, `service_id`, `customer_id`, `user_id`, `booking_date`, `is_deleted`; and the partial `idx_booking_review_request_pending` on `(booking_end_time, id)` for bookings not yet asked for a review.
 
 ## class_sessions
 
@@ -329,6 +332,26 @@ Indexes: `(user_id, day)`, `idx_break_user_id`, `idx_break_business_id`.
 | `all_day` | `boolean` | |
 | `time_zone` | `varchar` | The zone it was entered in |
 | `recurrence` | `varchar`, nullable | An RRULE string such as `FREQ=WEEKLY;BYDAY=MO,WE,FR`. Stored, not yet expanded. |
+
+## reviews
+
+One review per booking. Audited. The customer's name, the service and the booking time are copied in when the review is written, so the review reads the same after the booking changes.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | `uuid` | Primary key |
+| `business_id` | `uuid` | → `businesses.id`, cascade |
+| `booking_id` | `uuid` | → `bookings.id`, cascade. Unique. |
+| `customer_id` | `uuid` | → `customers.id`, cascade |
+| `customer_name`, `service_title` | `varchar` | Copies taken when the review was written |
+| `booking_start_time` | `timestamptz` | |
+| `rating` | `smallint` | 1 to 5 |
+| `comment` | `text`, default `''` | |
+| `status` | `varchar` | `pending`, `published`, `hidden` |
+| `published_at` | `timestamptz`, nullable | |
+| `reply`, `replied_at`, `replied_by` | nullable | The business's public reply |
+
+Indexes: `idx_review_business_status_created` on `(business_id, status, created_at DESC, id DESC)` and `idx_review_business_created` on `(business_id, created_at DESC, id DESC)`, for the newest-first pages.
 
 ## notifications
 

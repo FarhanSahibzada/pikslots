@@ -8,6 +8,7 @@ import {
   type InvalidCustomContactFieldsError,
   type InvalidAnalyticsSettingsError,
   type UnauthorizedError,
+  type ValidationError,
 } from '@pikslots/domain';
 import { PikslotsBaseErrorResponse } from 'src/shared/types/base.error.response';
 
@@ -19,6 +20,7 @@ type BusinessError =
   | InvalidCustomContactFieldsError
   | InvalidAnalyticsSettingsError
   | UnauthorizedError
+  | ValidationError
   | InfrastructureError;
 
 const businessErrorMap: Record<
@@ -39,6 +41,8 @@ const businessErrorMap: Record<
     new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   unauthorized: (error) =>
     new PikslotsBaseErrorResponse(error.message, HttpStatus.UNAUTHORIZED),
+  validation: (error) =>
+    new PikslotsBaseErrorResponse(error.message, HttpStatus.BAD_REQUEST),
   infrastructure: () => {
     return new PikslotsBaseErrorResponse(
       'Something went wrong. Please try again later.',

@@ -185,6 +185,11 @@ export const BUSINESS_TEST_DATA: Business[] = [
       Instagram: 'https://instagram.com/alicessalon',
     },
     analytics: { umami: { websiteId: '', scriptUrl: '' } },
+    reviewSettings: {
+      sendReviewEmails: false,
+      sendAfter: { value: 1, unit: 'hours' },
+      autoPublish: false,
+    },
     contactDetails: {
       ...DEFAULT_CONTACT_DETAILS,
       primaryEmail: 'contact@alicessalon.example.com',
@@ -245,6 +250,11 @@ export const BUSINESS_TEST_DATA: Business[] = [
     businessHours: DEFAULT_BUSINESS_HOURS,
     businessLinks: DEFAULT_BUSINESS_LINKS,
     analytics: { umami: { websiteId: '', scriptUrl: '' } },
+    reviewSettings: {
+      sendReviewEmails: false,
+      sendAfter: { value: 1, unit: 'hours' },
+      autoPublish: false,
+    },
     contactDetails: DEFAULT_CONTACT_DETAILS,
     teamNotifications: DEFAULT_TEAM_NOTIFICATIONS,
     customerNotifications: DEFAULT_CUSTOMER_NOTIFICATIONS,
@@ -299,6 +309,11 @@ export const BUSINESS_TEST_DATA: Business[] = [
     businessHours: DEFAULT_BUSINESS_HOURS,
     businessLinks: DEFAULT_BUSINESS_LINKS,
     analytics: { umami: { websiteId: '', scriptUrl: '' } },
+    reviewSettings: {
+      sendReviewEmails: false,
+      sendAfter: { value: 1, unit: 'hours' },
+      autoPublish: false,
+    },
     contactDetails: {
       ...DEFAULT_CONTACT_DETAILS,
       primaryEmail: 'admin@downtownmedical.example.com',
@@ -356,6 +371,11 @@ export const BUSINESS_TEST_DATA: Business[] = [
     businessHours: DEFAULT_BUSINESS_HOURS,
     businessLinks: DEFAULT_BUSINESS_LINKS,
     analytics: { umami: { websiteId: '', scriptUrl: '' } },
+    reviewSettings: {
+      sendReviewEmails: false,
+      sendAfter: { value: 1, unit: 'hours' },
+      autoPublish: false,
+    },
     contactDetails: DEFAULT_CONTACT_DETAILS,
     teamNotifications: DEFAULT_TEAM_NOTIFICATIONS,
     customerNotifications: DEFAULT_CUSTOMER_NOTIFICATIONS,
@@ -411,6 +431,11 @@ export const BUSINESS_TEST_DATA: Business[] = [
     businessHours: DEFAULT_BUSINESS_HOURS,
     businessLinks: DEFAULT_BUSINESS_LINKS,
     analytics: { umami: { websiteId: '', scriptUrl: '' } },
+    reviewSettings: {
+      sendReviewEmails: false,
+      sendAfter: { value: 1, unit: 'hours' },
+      autoPublish: false,
+    },
     contactDetails: DEFAULT_CONTACT_DETAILS,
     teamNotifications: DEFAULT_TEAM_NOTIFICATIONS,
     customerNotifications: DEFAULT_CUSTOMER_NOTIFICATIONS,

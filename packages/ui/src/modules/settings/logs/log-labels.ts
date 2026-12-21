@@ -45,6 +45,11 @@ const ACTION_LABELS: Record<string, () => string> = {
 	'audit.log.business.location.updated': () => m.log_action_business_location_updated(),
 	'audit.log.business.links.updated': () => m.log_action_business_links_updated(),
 	'audit.log.business.analytics.updated': () => m.log_action_business_analytics_updated(),
+	'audit.log.business.review.settings.updated': () =>
+		m.log_action_business_review_settings_updated(),
+	'audit.log.review.status.updated': () => m.log_action_review_status_updated(),
+	'audit.log.review.replied': () => m.log_action_review_replied(),
+	'audit.log.reviews.requested': () => m.log_action_reviews_requested(),
 	'audit.log.business.hours.updated': () => m.log_action_business_hours_updated(),
 	'audit.log.business.general.updated': () => m.log_action_business_general_updated(),
 	'audit.log.business.gallery.updated': () => m.log_action_business_gallery_updated(),

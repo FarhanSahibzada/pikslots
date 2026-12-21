@@ -1,0 +1,56 @@
+---
+title: Customer reviews
+description: How customers are asked for a review, how the link works, and what the team controls.
+---
+
+Customers review a booking from a link in an email. They have no account, so the link is what proves which booking they are reviewing. The team reads every review under **Settings → Reviews**, publishes or hides it, and can reply. Published reviews show on the booking page.
+
+## Which bookings can be reviewed
+
+A booking can be reviewed when it is labelled `Completed` (case and spaces ignored), it has ended, and it isn't deleted. `Booking.isReviewable()` holds the rule. Each booking gets one review: `reviews.booking_id` is unique.
+
+## How customers are asked
+
+There are three ways a review email is sent. All of them queue a `review.request.send` job on the `review.request` queue. The scheduler and **Request reviews** use the job ID `review-request-<bookingId>`, so a booking waiting in the queue isn't added twice; finished jobs are removed, which frees the ID. A customer's own request has no fixed ID, so it is always sent.
+
+| Source | When |
+| --- | --- |
+| `schedule` | Every 5 minutes, `ReviewRequestScheduler` queues bookings whose business's wait after the booking has passed, by up to 7 days, for businesses with **Send review request emails** on. See [The wait](#the-wait). |
+| `business` | **Request reviews** in Settings queues one `review.request.all` job. The worker goes through the last 30 days in batches of 500 and tells the requester how many customers were asked. |
+| `customer` | **Write a review** on the booking page takes an email and sends a link for that customer's latest reviewable booking. The answer is the same whether or not a booking was found. |
+
+`bookings.review_requested_at` records that a customer was asked. The worker claims a booking with a conditional `UPDATE … WHERE review_requested_at IS NULL`, so two workers can't email the same customer. If sending fails, the claim is released and BullMQ retries. A customer who asks for a link again from the booking page always gets one.
+
+## The wait
+
+The business picks how long after a booking ends its review email goes out: a whole number of minutes, hours or days, from 0 up to 30 days. It is stored as `review_settings.sendAfter`, `{ value: 1, unit: 'hours' }` by default, and checked by `validateReviewSendAfter()` in the domain.
+
+The scheduler reads each business's wait in SQL, as `(value || ' ' || unit)::interval`, so one query covers every business. A booking is still emailed up to 7 days after its send time, for bookings labelled Completed a few days late. **Request reviews** and **Write a review** don't wait: they send straight away.
+
+## The link
+
+`ReviewTokenService` signs `{ bookingId, businessId, purpose: 'review' }` with `REVIEW_TOKEN_SECRET`, valid for 30 days. Nothing is stored: reusing a link is stopped by the one-review-per-booking rule. The link points at `https://<slug>.<root domain>/review?token=…`, and the email's five stars add `&rating=1` to `&rating=5` to preselect a rating.
+
+| Response | Meaning |
+| --- | --- |
+| `410` with `REVIEW_LINK_EXPIRED_MESSAGE` | The link is older than 30 days |
+| `410` | The link is not valid, or the booking can no longer be reviewed |
+| `409` | The booking already has a review |
+
+## Publishing
+
+A new review is `pending`, or `published` straight away when the business turned on **Auto-publish reviews**. The team is notified either way. The booking page only shows published reviews, with the customer's first name and last initial, and its average rating counts only those.
+
+## Endpoints
+
+| Endpoint | Who |
+| --- | --- |
+| `PATCH /businesses/:id/review-settings` | Platform Owner, Business Owner, Admin |
+| `GET /businesses/:id/reviews?status=&cursor=` | Anyone who can view the business |
+| `POST /businesses/:id/reviews/request` | Platform Owner, Business Owner, Admin |
+| `PATCH /reviews/:reviewId/status`, `PUT /reviews/:reviewId/reply` | Platform Owner; Business Owner and Admin of that business |
+| `GET /public-booking-page/:businessSlug/reviews` | Public |
+| `POST /public-booking-page/:businessSlug/reviews/request-link` | Public |
+| `GET`, `POST /public-reviews/:token` | Public, with the link |
+
+Lists are newest first and paged with a cursor on `(created_at, id)`.

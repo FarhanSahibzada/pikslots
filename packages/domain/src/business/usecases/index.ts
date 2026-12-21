@@ -18,3 +18,4 @@ export * from './update.business.analytics.usecase.ts';
 export * from './update.business.contact.details.usecase.ts';
 export * from './update.business.brand.details.images.usecase.ts';
 export * from './update.business.gallery.photos.usecase.ts';
+export * from './update.business.review.settings.usecase.ts';

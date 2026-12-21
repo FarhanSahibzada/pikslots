@@ -52,6 +52,7 @@ export class BusinessResponseMapper {
       businessLinks: b.businessLinks,
       contactDetails: b.contactDetails,
       analytics: b.analytics,
+      reviewSettings: b.reviewSettings,
       teamNotifications: b.teamNotifications,
       customerNotifications: b.customerNotifications,
       notificationCustomization: b.notificationCustomization,

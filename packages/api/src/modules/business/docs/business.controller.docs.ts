@@ -16,6 +16,7 @@ import { UpdateBusinessNotificationCustomizationDto } from '../dto/update.busine
 import { UpdateBusinessHoursDto } from '../dto/update.business.hours.dto';
 import { UpdateBusinessLinksDto } from '../dto/update.business.links.dto';
 import { UpdateBusinessAnalyticsDto } from '../dto/update.business.analytics.dto';
+import { UpdateBusinessReviewSettingsDto } from '../dto/update.business.review.settings.dto';
 import { UpdateBusinessContactDetailsDto } from '../dto/update.business.contact.details.dto';
 import { UpdateBusinessGalleryPhotosDto } from '../dto/update.business.gallery.photos.dto';
 
@@ -652,6 +653,51 @@ export const UpdateBusinessAnalyticsDocs = () =>
       status: HttpStatus.BAD_REQUEST,
       description:
         'Website ID is not a UUID, or the script URL is not https on an allowed host',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Business not found',
+      type: PikslotsBaseErrorResponse,
+    }),
+    ApiResponse({
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      description: 'Database or infrastructure failure',
+      type: PikslotsBaseErrorResponse,
+    }),
+  );
+
+export const UpdateBusinessReviewSettingsDocs = () =>
+  applyDecorators(
+    ApiOperation({
+      summary: 'Update how the business collects reviews',
+      description:
+        'sendReviewEmails emails a review link once a booking labelled Completed has ended, sendAfter (0 minutes to 30 days) after it ends. autoPublish shows new reviews on the booking page without waiting for the business.',
+    }),
+    ApiParam({ name: 'id', description: 'Business ID', example: 'biz_01j...' }),
+    ApiBody({ type: UpdateBusinessReviewSettingsDto }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'Review settings updated successfully',
+      schema: {
+        example: {
+          data: {
+            id: 'biz_01j...',
+            reviewSettings: {
+              sendReviewEmails: true,
+              sendAfter: { value: 2, unit: 'hours' },
+              autoPublish: false,
+            },
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          statusCode: 200,
+          timestamp: '2026-01-01T00:00:00.000Z',
+        },
+      },
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Validation error',
       type: PikslotsBaseErrorResponse,
     }),
     ApiResponse({
