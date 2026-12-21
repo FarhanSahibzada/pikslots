@@ -1,5 +1,11 @@
 <script>
 	import Services from '../../../modules/services/services.svelte';
+	import { authStore } from '$stores/auth.svelte';
+	import { routeRolesGuard } from '$utils/routes.roles.guard';
+
+	let currentUserData = $derived(authStore.getPayloadData() ?? null);
 </script>
 
-<Services></Services>
+{#if routeRolesGuard(['Platform Owner', 'Business Owner', 'Admin', 'Enhanced', 'Standard'], currentUserData?.role ?? null)}
+	<Services></Services>
+{/if}
