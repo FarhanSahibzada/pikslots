@@ -135,6 +135,8 @@ export class Booking {
     updatedBy: string;
     label?: string | null;
     notes?: string | null;
+    /** The new service's details, when the service changed. Left out, the old snapshot is kept. */
+    serviceSnapshot?: ServiceSnapshot;
   }): Booking {
     Booking.assertUtcDatetime(input.bookingStartTime, 'bookingStartTime');
     Booking.assertUtcDatetime(input.bookingEndTime, 'bookingEndTime');
@@ -144,6 +146,7 @@ export class Booking {
       bookingStartTime: input.bookingStartTime,
       bookingEndTime: input.bookingEndTime,
       serviceId: input.serviceId,
+      serviceSnapshot: input.serviceSnapshot ?? this.props.serviceSnapshot,
       customerId: input.customerId,
       userId: input.userId,
       label: input.label !== undefined ? input.label : this.props.label,
@@ -180,6 +183,29 @@ export class Booking {
       this.props.serviceId !== previous.props.serviceId ||
       this.props.userId !== previous.props.userId
     );
+  }
+
+  /**
+   * True when the edit only changed this booking's price and/or duration. Such
+   * edits are bookkeeping, so nobody is emailed about them.
+   */
+  changedOnlyPriceOrDurationFrom(previous: Booking): boolean {
+    const sameInstant = (a: string, b: string) => Date.parse(a) === Date.parse(b);
+    const now = this.props;
+    const before = previous.props;
+    const priceOrDurationChanged =
+      now.serviceSnapshot.cost !== before.serviceSnapshot.cost ||
+      now.serviceSnapshot.durationInMins !== before.serviceSnapshot.durationInMins;
+    const nothingElseChanged =
+      now.bookingDate === before.bookingDate &&
+      sameInstant(now.bookingStartTime, before.bookingStartTime) &&
+      sameInstant(now.bookingEndTime, before.bookingEndTime) &&
+      now.serviceId === before.serviceId &&
+      now.customerId === before.customerId &&
+      now.userId === before.userId &&
+      now.label === before.label &&
+      now.notes === before.notes;
+    return priceOrDurationChanged && nothingElseChanged;
   }
 
   // ── Booking Id Creation ──────────────────────────────────────────────────────────────

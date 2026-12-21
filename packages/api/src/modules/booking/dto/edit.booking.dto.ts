@@ -4,9 +4,11 @@ import {
   IsBoolean,
   IsDateString,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Min,
 } from 'class-validator';
 
 export class EditBookingDto implements EditBookingRequest {
@@ -74,4 +76,26 @@ export class EditBookingDto implements EditBookingRequest {
   @IsOptional()
   @IsBoolean()
   notifyCustomer?: boolean;
+
+  @ApiProperty({
+    example: 2500,
+    description:
+      "Price for this booking in the smallest currency unit (e.g. cents). Left out, the booking's current price is kept, or the new service's price when the service changes.",
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  cost?: number;
+
+  @ApiProperty({
+    example: 45,
+    description:
+      "Duration for this booking in minutes. Left out, the booking's current duration is kept, or the new service's duration when the service changes.",
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  durationInMins?: number;
 }

@@ -164,6 +164,16 @@
 						return;
 					}
 
+					// Left empty, the booking keeps its price and duration (or takes the new
+					// service's when the service changed).
+					const cost = overrideCost !== '' ? Math.round(parseFloat(overrideCost) * 100) : undefined;
+					const durationInMins =
+						overrideDuration !== ''
+							? durationUnit === 'hrs'
+								? Math.round(parseFloat(overrideDuration) * 60)
+								: parseInt(overrideDuration, 10)
+							: undefined;
+
 					const input: EditBookingRequest = {
 						bookingDate: bookingDate.toString(),
 						bookingStartTime: form.data.startTime,
@@ -172,7 +182,11 @@
 						userId: assigneeUserId,
 						customerId: form.data.customerId,
 						...(selectedLabel.trim() ? { label: selectedLabel.trim() } : {}),
-						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {})
+						...(bookingNotes.trim() ? { notes: bookingNotes.trim() } : {}),
+						...(cost !== undefined && !Number.isNaN(cost) ? { cost } : {}),
+						...(durationInMins !== undefined && !Number.isNaN(durationInMins)
+							? { durationInMins }
+							: {})
 					};
 
 					if (shouldAskToNotifyCustomer(booking, input)) {
@@ -189,15 +203,22 @@
 
 	const selectedService = $derived(services.find((s) => s.id === $form.serviceId));
 
+	/** Shows minutes in the unit picked next to the Duration field. */
+	function formatDurationInput(mins: number) {
+		return durationUnit === 'mins' ? String(mins) : String((mins / 60).toFixed(1));
+	}
+
+	// Price and duration start from the booking's own values while it keeps its
+	// service, and from the service's list values once another service is picked.
 	$effect(() => {
-		const _serviceId = $form.serviceId;
+		const _serviceId = selectedService?.id;
 		untrack(() => {
-			if (selectedService) {
-				overrideCost = (selectedService?.cost / 100).toFixed(2) ?? '';
-				overrideDuration =
-					durationUnit === 'mins'
-						? String(selectedService.durationInMins)
-						: String((selectedService.durationInMins / 60).toFixed(1));
+			if (selectedService && booking && selectedService.id === booking.serviceId) {
+				overrideCost = (booking.serviceSnapshot.cost / 100).toFixed(2);
+				overrideDuration = formatDurationInput(booking.serviceSnapshot.durationInMins);
+			} else if (selectedService) {
+				overrideCost = (selectedService.cost / 100).toFixed(2);
+				overrideDuration = formatDurationInput(selectedService.durationInMins);
 			} else {
 				overrideCost = '';
 				overrideDuration = '';

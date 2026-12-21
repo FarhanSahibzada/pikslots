@@ -93,6 +93,10 @@ export interface EditBookingRequest {
   notes?: string;
   /** Email the customer about the changes. Defaults to true. */
   notifyCustomer?: boolean;
+  /** Price for this booking in minor units (cents). Left out, the current price is kept. */
+  cost?: number;
+  /** Duration for this booking in minutes. Left out, the current duration is kept. */
+  durationInMins?: number;
 }
 
 export interface EditBookingResponse {
