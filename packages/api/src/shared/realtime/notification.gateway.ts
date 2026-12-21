@@ -5,6 +5,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { DefaultEventsMap, Server, Socket } from 'socket.io';
+import { User } from '@pikslots/domain';
 import { SessionCacheService } from 'src/shared/cache/session/session.cache.service';
 
 interface NotificationSocketData {
@@ -45,7 +46,12 @@ export class NotificationGateway implements OnGatewayConnection {
 
     await socket.join(`user:${session.userId}`);
     this.logger.log('Joined socket user:' + session.userId);
-    if (session.businessId) await socket.join(`business:${session.businessId}`);
+    // Business-wide notifications are only for privileged roles
+    if (
+      session.businessId &&
+      !User.OWN_NOTIFICATIONS_ONLY_ROLES.includes(session.role)
+    )
+      await socket.join(`business:${session.businessId}`);
   }
 }
 
