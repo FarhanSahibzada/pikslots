@@ -94,9 +94,7 @@ export class Review {
 
     const comment = input.comment.trim();
     if (comment.length > REVIEW_LIMITS.commentMaxLength)
-      return err(
-        invalid(`A review can be at most ${REVIEW_LIMITS.commentMaxLength} characters`),
-      );
+      return err(invalid(`A review can be at most ${REVIEW_LIMITS.commentMaxLength} characters`));
 
     const now = new Date();
     return ok(

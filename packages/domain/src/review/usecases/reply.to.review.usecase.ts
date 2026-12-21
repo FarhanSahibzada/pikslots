@@ -1,9 +1,4 @@
-import type {
-  InfrastructureError,
-  Result,
-  UnauthorizedError,
-  ValidationError,
-} from '../../shared';
+import type { InfrastructureError, Result, UnauthorizedError, ValidationError } from '../../shared';
 import type { ReviewNotFoundError } from '../errors';
 import type { Review } from '../review.entity';
 
@@ -19,9 +14,6 @@ export interface ReplyToReviewUseCase {
   execute(
     command: ReplyToReviewCommand,
   ): Promise<
-    Result<
-      Review,
-      ReviewNotFoundError | UnauthorizedError | ValidationError | InfrastructureError
-    >
+    Result<Review, ReviewNotFoundError | UnauthorizedError | ValidationError | InfrastructureError>
   >;
 }

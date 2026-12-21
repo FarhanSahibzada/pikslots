@@ -112,14 +112,20 @@ describe('Review.canManage', () => {
     expect(Review.canManage('Platform Owner', false)).toBe(true);
   });
 
-  it.each(['Business Owner', 'Admin'] as const)('lets a %s manage their own business only', (role) => {
-    expect(Review.canManage(role, true)).toBe(true);
-    expect(Review.canManage(role, false)).toBe(false);
-  });
+  it.each(['Business Owner', 'Admin'] as const)(
+    'lets a %s manage their own business only',
+    (role) => {
+      expect(Review.canManage(role, true)).toBe(true);
+      expect(Review.canManage(role, false)).toBe(false);
+    },
+  );
 
-  it.each(['Standard', 'Enhanced', 'No Access'] as const)('does not let a %s manage reviews', (role) => {
-    expect(Review.canManage(role, true)).toBe(false);
-  });
+  it.each(['Standard', 'Enhanced', 'No Access'] as const)(
+    'does not let a %s manage reviews',
+    (role) => {
+      expect(Review.canManage(role, true)).toBe(false);
+    },
+  );
 });
 
 describe('Review.publicName', () => {
