@@ -323,8 +323,12 @@ export function editBookingPayload(
 export async function editBooking(
   ctx: BookingTestContext,
   bookingId: string,
-  // notifyCustomer is unknown so tests can send invalid values
-  payload: ReturnType<typeof editBookingPayload> & { notifyCustomer?: unknown },
+  // notifyCustomer and cost are unknown so tests can send invalid values
+  payload: ReturnType<typeof editBookingPayload> & {
+    notifyCustomer?: unknown;
+    cost?: unknown;
+    durationInMins?: unknown;
+  },
   actorToken: string,
 ): Promise<SupertestResponse> {
   return request(ctx.app.getHttpServer())

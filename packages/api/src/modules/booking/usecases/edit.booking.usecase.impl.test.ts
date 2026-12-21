@@ -664,6 +664,68 @@ describe('EditBookingUseCaseImpl', () => {
     });
   });
 
+  describe('price and duration', () => {
+    it('saves a new price and duration, keeping the title and color, and emails nobody', async () => {
+      const before = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
+
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: before!.bookingDate,
+          bookingStartTime: before!.bookingStartTime,
+          bookingEndTime: before!.bookingEndTime,
+          customerId: before!.customerId,
+          label: before!.label,
+          notes: before!.notes,
+          cost: 3500,
+          durationInMins: 50,
+        }),
+      );
+
+      expect(result.ok && result.value.serviceSnapshot).toEqual({
+        ...before!.serviceSnapshot,
+        cost: 3500,
+        durationInMins: 50,
+      });
+      const persisted = BOOKING_TEST_DATA.find((b) => b.id === 'booking-1');
+      expect(persisted?.serviceSnapshot.cost).toBe(3500);
+      expect(teamNotificationAdd).not.toHaveBeenCalled();
+      expect(customerNotificationAdd).not.toHaveBeenCalled();
+    });
+
+    it('applies a price override on top of the new service when the service changes', async () => {
+      const result = await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          serviceId: 'service-massage-1',
+          cost: 7000,
+        }),
+      );
+
+      expect(result.ok && result.value.serviceSnapshot).toEqual({
+        title: 'Deep Tissue Massage',
+        durationInMins: 60,
+        cost: 7000,
+        colorCode: '#2A9D8F',
+      });
+    });
+
+    it('still emails when the price changes together with the time', async () => {
+      await useCase.execute(
+        buildCommand({
+          bookingId: 'booking-1',
+          bookingDate: '2024-08-14',
+          bookingStartTime: '2024-08-14T13:00:00.000Z',
+          bookingEndTime: '2024-08-14T13:30:00.000Z',
+          cost: 3500,
+        }),
+      );
+
+      expect(teamNotificationAdd).toHaveBeenCalledTimes(1);
+      expect(customerNotificationAdd).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('customer notifications', () => {
     function customerJob(): BookingCustomerNotificationJobData {
       expect(customerNotificationAdd).toHaveBeenCalledTimes(1);

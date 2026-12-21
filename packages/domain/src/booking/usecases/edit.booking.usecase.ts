@@ -16,6 +16,10 @@ export interface EditBookingUseCaseCommand {
   notes?: string | null;
   /** False skips the customer's change email. Defaults to true. */
   notifyCustomer?: boolean;
+  /** Price for this booking in minor units. Left out, the current (or new service's) price is kept. */
+  cost?: number;
+  /** Duration for this booking in minutes. Left out, the current (or new service's) duration is kept. */
+  durationInMins?: number;
 }
 
 export const IEditBookingUseCase = Symbol('IEditBookingUseCase');

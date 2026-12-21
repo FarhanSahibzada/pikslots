@@ -185,6 +185,29 @@ export class Booking {
     );
   }
 
+  /**
+   * True when the edit only changed this booking's price and/or duration. Such
+   * edits are bookkeeping, so nobody is emailed about them.
+   */
+  changedOnlyPriceOrDurationFrom(previous: Booking): boolean {
+    const sameInstant = (a: string, b: string) => Date.parse(a) === Date.parse(b);
+    const now = this.props;
+    const before = previous.props;
+    const priceOrDurationChanged =
+      now.serviceSnapshot.cost !== before.serviceSnapshot.cost ||
+      now.serviceSnapshot.durationInMins !== before.serviceSnapshot.durationInMins;
+    const nothingElseChanged =
+      now.bookingDate === before.bookingDate &&
+      sameInstant(now.bookingStartTime, before.bookingStartTime) &&
+      sameInstant(now.bookingEndTime, before.bookingEndTime) &&
+      now.serviceId === before.serviceId &&
+      now.customerId === before.customerId &&
+      now.userId === before.userId &&
+      now.label === before.label &&
+      now.notes === before.notes;
+    return priceOrDurationChanged && nothingElseChanged;
+  }
+
   // ── Booking Id Creation ──────────────────────────────────────────────────────────────
 
   static createUniqueBookingId(uuid: string) {

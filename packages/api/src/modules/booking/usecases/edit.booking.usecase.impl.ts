@@ -39,6 +39,15 @@ const UNAUTHORIZED_ERROR: UnauthorizedError = {
   timestamp: new Date(),
 };
 
+function sameSnapshot(a: ServiceSnapshot, b: ServiceSnapshot): boolean {
+  return (
+    a.title === b.title &&
+    a.durationInMins === b.durationInMins &&
+    a.cost === b.cost &&
+    a.colorCode === b.colorCode
+  );
+}
+
 @Injectable()
 export class EditBookingUseCaseImpl implements EditBookingUseCase {
   constructor(
@@ -95,15 +104,23 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
     if (!Booking.canEditBooking(callerRole, isPartOfSameBusiness, isSelf))
       return err(UNAUTHORIZED_ERROR);
 
-    let serviceSnapshot: ServiceSnapshot | undefined;
+    let baseSnapshot = found.value.serviceSnapshot;
     if (command.serviceId !== found.value.serviceId) {
       const snapshot = await this.snapshotOfService(
         command.serviceId,
         found.value.businessId,
       );
       if (!snapshot.ok) return err(snapshot.error);
-      serviceSnapshot = snapshot.value;
+      baseSnapshot = snapshot.value;
     }
+
+    // Price and duration can be set per booking; title and color always come
+    // from the service.
+    const serviceSnapshot: ServiceSnapshot = {
+      ...baseSnapshot,
+      cost: command.cost ?? baseSnapshot.cost,
+      durationInMins: command.durationInMins ?? baseSnapshot.durationInMins,
+    };
 
     const conflict = await this.bookingRepository.hasConflict(
       found.value.businessId,
@@ -134,12 +151,20 @@ export class EditBookingUseCaseImpl implements EditBookingUseCase {
       updatedBy: command.updatedBy,
       label: command.label ?? null,
       notes: command.notes ?? null,
-      serviceSnapshot,
+      serviceSnapshot: sameSnapshot(
+        serviceSnapshot,
+        found.value.serviceSnapshot,
+      )
+        ? undefined
+        : serviceSnapshot,
     });
 
     const saved = await this.bookingRepository.update(updated);
 
     if (!saved.ok) return err(saved.error);
+
+    // A price or duration change on its own isn't worth an email to anyone.
+    if (updated.changedOnlyPriceOrDurationFrom(found.value)) return ok(updated);
 
     await this.notifyTeam(updated, found.value);
     if (command.notifyCustomer !== false)

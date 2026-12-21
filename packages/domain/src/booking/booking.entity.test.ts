@@ -84,3 +84,41 @@ describe('Booking.update service snapshot', () => {
     expect(edit(booking).serviceSnapshot).toEqual(booking.serviceSnapshot);
   });
 });
+
+describe('Booking.changedOnlyPriceOrDurationFrom', () => {
+  const snapshotWith = (booking: Booking, changes: { cost?: number; durationInMins?: number }) => ({
+    ...booking.serviceSnapshot,
+    ...changes,
+  });
+
+  it.each([
+    ['price', { cost: 3000 }],
+    ['duration', { durationInMins: 60 }],
+    ['price and duration', { cost: 3000, durationInMins: 60 }],
+  ])('is true when only the %s changed', (_, changes) => {
+    const booking = buildBooking();
+    const updated = edit(booking, { serviceSnapshot: snapshotWith(booking, changes) });
+    expect(updated.changedOnlyPriceOrDurationFrom(booking)).toBe(true);
+  });
+
+  it('is false when nothing changed', () => {
+    const booking = buildBooking();
+    expect(edit(booking).changedOnlyPriceOrDurationFrom(booking)).toBe(false);
+  });
+
+  it.each([
+    ['start time', { bookingStartTime: '2026-06-16T16:00:00.000Z' }],
+    ['service', { serviceId: 'service_2' }],
+    ['customer', { customerId: 'customer_2' }],
+    ['team member', { userId: 'user_2' }],
+    ['label', { label: 'pending' }],
+    ['notes', { notes: 'Bring photos' }],
+  ])('is false when the %s also changed', (_, changes) => {
+    const booking = buildBooking();
+    const updated = edit(booking, {
+      ...changes,
+      serviceSnapshot: snapshotWith(booking, { cost: 3000 }),
+    });
+    expect(updated.changedOnlyPriceOrDurationFrom(booking)).toBe(false);
+  });
+});
