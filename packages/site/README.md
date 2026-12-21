@@ -180,11 +180,6 @@ and dark. With the app running:
 2. `node scripts/compose-reviews.mjs` lays them out on the indigo stage and saves
    `src/assets/reviews/reviews-showcase-light.webp` and `-dark.webp`.
 
-**Re-render the reviews video.** A 25-second 1080×1350 MP4 for social posts, made from the same
-captures: `node scripts/reviews-video/capture.mjs` renders the review email, then
-`node scripts/reviews-video/render.mjs out.mp4` plays `scripts/reviews-video/video.html` frame by
-frame and encodes it with macOS's AVFoundation (`encode.swift`), so no ffmpeg is needed.
-
 **Change the brand.** Edit the tokens at the top of `src/styles/global.css`. Fonts are configured
 in `astro.config.mjs` and are downloaded and self-hosted at build time.
 
