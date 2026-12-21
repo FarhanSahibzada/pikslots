@@ -15,6 +15,7 @@
 	import ChevronDown from '@tabler/icons-svelte/icons/chevron-down';
 	import LayoutSidebarLeftCollapse from '@tabler/icons-svelte/icons/layout-sidebar-left-collapse';
 	import Logs from '@tabler/icons-svelte/icons/logs';
+	import Star from '@tabler/icons-svelte/icons/star';
 	import { settingsStore } from '$stores/settings.svelte.js';
 	import { ScrollArea } from '$lib/components/ui/scroll-area/index.js';
 	import { authStore } from '$stores/auth.svelte';
@@ -185,6 +186,13 @@
 							href: resolve('/home/settings/notifications/customization')
 						}
 					]
+				},
+				{
+					id: 'reviews',
+					label: m.reviews_title(),
+					icon: Star,
+					href: resolve('/home/settings/reviews'),
+					roles: privilegedRoles
 				},
 				{
 					id: 'logs',

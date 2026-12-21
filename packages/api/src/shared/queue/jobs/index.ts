@@ -6,3 +6,4 @@ export * from './class.group.assignment.events';
 export * from './booking.team.notification.events';
 export * from './booking.customer.notification.events';
 export * from './customer.import.events';
+export * from './review.request.events';

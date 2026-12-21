@@ -1,4 +1,8 @@
-import { Business, normalizeContactFields } from '@pikslots/domain';
+import {
+  Business,
+  DEFAULT_BUSINESS_REVIEW_SETTINGS,
+  normalizeContactFields,
+} from '@pikslots/domain';
 import {
   domainAuditToPersistence,
   persistenceAuditToDomain,
@@ -28,6 +32,10 @@ export class BusinessPersistenceMapper {
       businessLinks: row.business_links,
       contactDetails: row.contact_details,
       analytics: row.analytics,
+      reviewSettings: {
+        ...DEFAULT_BUSINESS_REVIEW_SETTINGS,
+        ...row.review_settings,
+      },
       bookingPolicies: row.booking_policies,
       bookingSetup: row.booking_setup,
       bookingContactFields: normalizeContactFields(row.booking_contact_fields),
@@ -62,6 +70,7 @@ export class BusinessPersistenceMapper {
       business_links: business.businessLinks,
       contact_details: business.contactDetails,
       analytics: business.analytics,
+      review_settings: business.reviewSettings,
       booking_policies: business.bookingPolicies,
       booking_setup: business.bookingSetup,
       booking_contact_fields: business.bookingContactFields,

@@ -28,8 +28,9 @@ import type { BusinessLinks } from './value-objects';
 import type { BookingCustomerEvent, BookingTeamEvent } from '../notification';
 import type { UserRole } from '../user/types';
 import type { BusinessContactDetails } from './value-objects';
-import type { BusinessAnalytics } from './value-objects';
+import type { BusinessAnalytics, BusinessReviewSettings } from './value-objects';
 import { DEFAULT_BUSINESS_ANALYTICS } from './value-objects/analytics.vo';
+import { DEFAULT_BUSINESS_REVIEW_SETTINGS } from './value-objects/reviews.vo';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,8 @@ export interface BusinessProps {
   readonly contactDetails: BusinessContactDetails;
   /** Web analytics loaded on the public booking page */
   readonly analytics: BusinessAnalytics;
+  /** Review emails and auto-publishing */
+  readonly reviewSettings: BusinessReviewSettings;
 
   // subscription
   readonly subscriptionPlan: SubscriptionPlan;
@@ -231,6 +234,7 @@ export class Business {
       analytics: {
         umami: { ...DEFAULT_BUSINESS_ANALYTICS.umami },
       },
+      reviewSettings: { ...DEFAULT_BUSINESS_REVIEW_SETTINGS },
       teamNotifications: {
         notifyBookingConfirmation: true,
         notifyBookingChanges: true,
@@ -370,6 +374,10 @@ export class Business {
 
   get analytics(): BusinessAnalytics {
     return this.props.analytics;
+  }
+
+  get reviewSettings(): BusinessReviewSettings {
+    return this.props.reviewSettings;
   }
 
   // ── Notifications ──────────────────────────────────────────────────────────
@@ -738,6 +746,16 @@ export class Business {
     updatedBy: string;
   }): Business {
     return new Business({ ...this.props, analytics, updatedAt: new Date(), updatedBy });
+  }
+
+  updateReviewSettings({
+    reviewSettings,
+    updatedBy,
+  }: {
+    reviewSettings: BusinessReviewSettings;
+    updatedBy: string;
+  }): Business {
+    return new Business({ ...this.props, reviewSettings, updatedAt: new Date(), updatedBy });
   }
 
   updateTeamNotifications(value: BusinessTeamNotifications & { updatedBy: string }): Business {

@@ -1,12 +1,11 @@
-<!doctype html>
-<html lang="en">
+<html lang='en'>
   <head>
-    <meta name="viewport" content="width=device-width" />
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <title>You've been invited to {{businessName}}</title>
+    <meta name='viewport' content='width=device-width' />
+    <meta http-equiv='Content-Type' content='text/html; charset=UTF-8' />
+    <title>How was your visit to {{businessName}}?</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@600&family=Roboto:wght@400;500&display=swap"
-      rel="stylesheet"
+      href='https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap'
+      rel='stylesheet'
     />
     <style>
       * {
@@ -47,19 +46,6 @@
         border-bottom: 1px solid #e8e0e8;
       }
 
-      .logo {
-        font-family: 'Fira Code', 'Roboto', monospace;
-        font-size: 18px;
-        font-weight: 600;
-        color: #1a1523;
-        letter-spacing: -0.02em;
-        text-decoration: none;
-      }
-
-      .logo span {
-        color: #4f46e5;
-      }
-
       .body {
         padding: 40px 40px 44px;
       }
@@ -75,8 +61,21 @@
       .intro {
         color: #6b6075;
         font-size: 14px;
-        margin-bottom: 32px;
+        margin-bottom: 24px;
         line-height: 1.7;
+      }
+
+      .stars {
+        margin-bottom: 28px;
+      }
+
+      .star {
+        display: inline-block;
+        font-size: 32px;
+        line-height: 1;
+        color: #f59e0b !important;
+        text-decoration: none;
+        margin-right: 6px;
       }
 
       .btn {
@@ -88,6 +87,20 @@
         text-decoration: none;
         padding: 11px 28px;
         letter-spacing: 0.01em;
+      }
+
+      .note {
+        font-size: 12px;
+        color: #6b6075;
+        margin-top: 24px;
+        line-height: 1.7;
+      }
+
+      .signature {
+        font-size: 13px;
+        color: #1a1523;
+        margin-top: 24px;
+        white-space: pre-line;
       }
 
       .footer {
@@ -116,28 +129,47 @@
   </head>
 
   <body>
-    <div class="wrapper">
-      <div class="container">
-        <div class="header">
-          <span class="logo">Pikslots</span>
+    <div class='wrapper'>
+      <div class='container'>
+
+        <div class='header'>
+          {{> logo}}
         </div>
 
-        <div class="body">
-          <p class="greeting">Hi {{firstName}},</p>
-          <p class="intro">
-            You've been invited to join <strong>{{businessName}}</strong> on
-            Pikslots. Click the button below to accept your invitation and get
-            started.
+        <div class='body'>
+          <p class='greeting'>Hi {{firstName}},</p>
+          <p class='intro'>
+            Thanks for your {{serviceName}} with
+            <strong>{{businessName}}</strong> on {{bookingDate}}. How did it
+            go? Tap a star to rate your visit.
           </p>
-          <a href="{{acceptUrl}}" class="btn">Start you journey</a>
+
+          <div class='stars'>
+            {{#each ratingUrls}}
+              <a href='{{this}}' class='star'>&#9733;</a>
+            {{/each}}
+          </div>
+
+          <a href='{{reviewUrl}}' class='btn'>Write a review</a>
+
+          <p class='note'>
+            Your review helps {{businessName}} and other customers. The link
+            works for 30 days.
+          </p>
+
+          {{#if signature}}
+            <p class='signature'>{{signature}}</p>
+          {{/if}}
         </div>
 
-        <div class="footer">
-          <p class="footer-text">
+        <div class='footer'>
+          <p class='footer-text'>
             © 2026 Pikslots. All rights reserved.<br />
-            If you didn't expect this email, you can safely ignore it.
+            You received this because you had a booking with
+            {{businessName}}.
           </p>
         </div>
+
       </div>
     </div>
   </body>

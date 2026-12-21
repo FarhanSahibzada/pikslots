@@ -30,6 +30,7 @@ import { SessionModule } from './modules/session/session.module';
 import { SessionVerifcationMiddleware } from './shared/security/middleware/session.verifcation.middleware';
 import { PikslotsRealtimeModule } from './shared/realtime/pikslots.realtime.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { ReviewModule } from './modules/review/review.module';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { NotificationModule } from './modules/notification/notification.module';
     AuditLogModule,
     SessionModule,
     NotificationModule,
+    ReviewModule,
   ],
   controllers: [HealtController],
   providers: [],

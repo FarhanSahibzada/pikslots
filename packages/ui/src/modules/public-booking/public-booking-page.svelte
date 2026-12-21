@@ -427,7 +427,11 @@
 							</section>
 
 							<section id="section-reviews">
-								<ReviewsSection />
+								<ReviewsSection
+									businessSlug={slug}
+									businessName={business.name}
+									timeZone={business.locationDetails.timeZone}
+								/>
 							</section>
 						</div>
 						{#if business}

@@ -185,6 +185,30 @@
       }
     }
   },
+  "reviews": {
+    "eyebrow": "Customer reviews",
+    "title": "Turn every visit into a review",
+    "lead": "Pikslots asks customers how their visit went, lets you publish and reply from the dashboard, and shows their ratings on your booking page.",
+    "alt": "Pikslots reviews: the review list in Settings with publish, hide and reply, the reviews on a booking page with a 4.8 average, and the form a customer opens from the review email",
+    "points": {
+      "ask": {
+        "title": "Asked at the right moment",
+        "text": "A review email goes out after a completed booking, minutes, hours or days later, as you choose. Ask past customers with one click, or let visitors write one from your booking page."
+      },
+      "moderate": {
+        "title": "You decide what is shown",
+        "text": "New reviews wait for you to publish them, or go live straight away if you prefer. Hide anything off-topic."
+      },
+      "reply": {
+        "title": "Reply in public",
+        "text": "Thank customers or answer a concern. Your reply appears under the review on your booking page."
+      },
+      "show": {
+        "title": "Ratings that win bookings",
+        "text": "Visitors see your average rating and real comments before they book. Each booking can be reviewed once, so every review comes from a real visit."
+      }
+    }
+  },
   "industries": {
     "heading": "Built for businesses that sell their time"
   },

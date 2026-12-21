@@ -38,6 +38,8 @@ const TAGS = [
   { name: "Customers", description: "The people who book: profiles, search, and CSV export and import." },
   { name: "Bookings", description: "Appointments created by the team from the dashboard." },
   { name: "Public Booking", from: "PublicBookingPage", description: "What the public booking page reads and writes. No session required." },
+  { name: "Reviews", description: "Customer reviews of bookings: the list, publishing, replies and review requests." },
+  { name: "Public Reviews", from: "PublicReviews", description: "Published reviews on the booking page, and the form a review email links to. No session required." },
   { name: "Breaks", description: "Recurring weekly breaks inside a team member's working hours." },
   { name: "Time Off", from: "TimeOff", description: "One-off or recurring periods when a team member can't be booked." },
   { name: "Notifications", description: "The signed-in user's in-app notifications." },
@@ -68,6 +70,8 @@ const PUBLIC_ROUTES = [
   /^\/public-booking\/register$/,
   /^\/public-booking-page\/[^/]+\/classes\/[^/]+$/,
   /^\/public-booking\/class-sessions\/register$/,
+  /^\/public-booking-page\/[^/]+\/reviews(\/request-link)?$/,
+  /^\/public-reviews\/[^/]+$/,
   /^\/onboarding\/(complete|status)$/,
   /^\/health$/,
 ]

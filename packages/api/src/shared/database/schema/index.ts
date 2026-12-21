@@ -16,6 +16,7 @@ import { BreakTable } from './break.table';
 import { AuditLogTable } from './audit.log.table';
 import { SessionTable } from './session.table';
 import { NotificationTable } from './notification.table';
+import { ReviewTable } from './review.table';
 import {
   ClassSessionGuestTable,
   ClassSessionTable,
@@ -43,4 +44,5 @@ export interface PikSlotsDatabase {
   notifications: NotificationTable;
   class_sessions: ClassSessionTable;
   class_session_guests: ClassSessionGuestTable;
+  reviews: ReviewTable;
 }

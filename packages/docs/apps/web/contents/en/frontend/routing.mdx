@@ -41,6 +41,7 @@ Routes are SvelteKit's file-based routes under `src/routes`. Pages are thin: eac
 | --- | --- |
 | `/` and `/[username]` | Depends on the hostname; see below |
 | `/class/[classId]` | On a business's host, its booking page opened on that class |
+| `/review?token=<token>&rating=<1-5>` | On a business's host, the form a review email links to |
 | `/login` | Sign-in |
 | `/forgot-password` | The three-step password reset |
 | `/user-invite?jid=<token>` | Accepting an invitation |
@@ -80,7 +81,8 @@ Routes are SvelteKit's file-based routes under `src/routes`. Pages are thin: eac
 ├── general                         Dashboard language
 ├── logs                            The audit log
 ├── payments/                       booking-page-payments, payment-integrations, payments-history
-├── security · reports · reviews    Placeholders
+├── reviews                         Customer reviews and review preferences
+├── security · reports              Placeholders
 ```
 
 ## The hostname switch

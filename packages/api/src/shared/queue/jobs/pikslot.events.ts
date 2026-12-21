@@ -4,6 +4,7 @@ export const BOOKING_TEAM_NOTIFICATION_QUEUE =
 export const BOOKING_CUSTOMER_NOTIFICATION_QUEUE =
   'booking.customer.notification' as const;
 export const CUSTOMER_IMPORT_QUEUE = 'customer.import' as const;
+export const REVIEW_REQUEST_QUEUE = 'review.request' as const;
 
 export const PIKSLOT_EVENTS = {
   USER: {
@@ -60,9 +61,14 @@ export const PIKSLOT_EVENTS = {
     BUSINESS_HOURS_UPDATED: 'audit.log.business.hours.updated',
     BUSINESS_LINKS_UPDATED: 'audit.log.business.links.updated',
     BUSINESS_ANALYTICS_UPDATED: 'audit.log.business.analytics.updated',
+    BUSINESS_REVIEW_SETTINGS_UPDATED:
+      'audit.log.business.review.settings.updated',
     BUSINESS_CONTACT_DETAILS_UPDATED:
       'audit.log.business.contact.details.updated',
     BUSINESS_GALLERY_UPDATED: 'audit.log.business.gallery.updated',
+    REVIEW_STATUS_UPDATED: 'audit.log.review.status.updated',
+    REVIEW_REPLIED: 'audit.log.review.replied',
+    REVIEWS_REQUESTED: 'audit.log.reviews.requested',
     BOOKING_CREATED: 'audit.log.booking.created',
     BOOKING_UPDATED: 'audit.log.booking.updated',
     BOOKING_DELETED: 'audit.log.booking.deleted',

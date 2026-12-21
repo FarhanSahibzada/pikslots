@@ -30,6 +30,8 @@ import type {
 	UpdateBusinessLinksResponse,
 	UpdateBusinessAnalyticsInput,
 	UpdateBusinessAnalyticsResponse,
+	UpdateBusinessReviewSettingsInput,
+	UpdateBusinessReviewSettingsResponse,
 	UpdateBusinessContactDetailsInput,
 	UpdateBusinessContactDetailsResponse,
 	UpdateBusinessGalleryPhotosInput,
@@ -77,6 +79,8 @@ export type BusinessUpdateLinksInput = UpdateBusinessLinksInput & { id: string }
 export type BusinessUpdateLinksResult = UpdateBusinessLinksResponse;
 export type BusinessUpdateAnalyticsInput = UpdateBusinessAnalyticsInput & { id: string };
 export type BusinessUpdateAnalyticsResult = UpdateBusinessAnalyticsResponse;
+export type BusinessUpdateReviewSettingsInput = UpdateBusinessReviewSettingsInput & { id: string };
+export type BusinessUpdateReviewSettingsResult = UpdateBusinessReviewSettingsResponse;
 export type BusinessUpdateContactDetailsInput = UpdateBusinessContactDetailsInput & { id: string };
 export type BusinessUpdateContactDetailsResult = UpdateBusinessContactDetailsResponse;
 export type UpdateGalleryImagesInput = UpdateBusinessGalleryPhotosInput & { businessId: string };

@@ -28,6 +28,10 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .addColumn('custom_field_answers', 'jsonb', (col) =>
       col.notNull().defaultTo(sql`'[]'::jsonb`),
     )
+    // When the customer was emailed a review link. Senders set it with
+    // `WHERE review_requested_at IS NULL` before emailing, so a booking is
+    // asked once even when two senders run at the same time.
+    .addColumn('review_requested_at', 'timestamptz')
     // audit
     .addColumn('created_at', 'timestamptz', (col) =>
       col.notNull().defaultTo(sql`now()`),
@@ -94,6 +98,11 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
     .on('bookings')
     .column('user_id')
     .execute();
+
+  // Bookings still waiting for a review request, by when they ended
+  await sql`CREATE INDEX idx_booking_review_request_pending
+    ON bookings (booking_end_time, id)
+    WHERE review_requested_at IS NULL AND is_deleted = false`.execute(db);
 }
 
 export async function down(db: Kysely<PikSlotsDatabase>): Promise<void> {

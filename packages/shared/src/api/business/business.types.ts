@@ -26,6 +26,7 @@ import type {
   PhoneEntry,
   BusinessContactDetails,
   BusinessAnalytics,
+  BusinessReviewSettings,
   TeamNotifications,
   CustomerNotifications,
   NotificationCustomization,
@@ -166,6 +167,8 @@ export type UpdateBusinessLinksInput = BusinessLinks;
 
 export type UpdateBusinessAnalyticsInput = BusinessAnalytics;
 
+export type UpdateBusinessReviewSettingsInput = BusinessReviewSettings;
+
 export interface UpdateBusinessContactDetailsInput {
   primaryEmail: string;
   primaryPhone: PhoneEntry;
@@ -225,6 +228,7 @@ export interface BusinessResponse {
   businessLinks: BusinessLinks;
   contactDetails: BusinessContactDetails;
   analytics: BusinessAnalytics;
+  reviewSettings: BusinessReviewSettings;
   // notifications
   teamNotifications: TeamNotifications;
   customerNotifications: CustomerNotifications;
@@ -256,5 +260,6 @@ export type UpdateBusinessNotificationCustomizationResponse = BusinessResponse;
 export type UpdateBusinessHoursResponse = BusinessResponse;
 export type UpdateBusinessLinksResponse = BusinessResponse;
 export type UpdateBusinessAnalyticsResponse = BusinessResponse;
+export type UpdateBusinessReviewSettingsResponse = BusinessResponse;
 export type UpdateBusinessVisibilityResponse = BusinessResponse;
 export type UpdateBusinessContactDetailsResponse = BusinessResponse;

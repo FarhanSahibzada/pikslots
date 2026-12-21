@@ -70,6 +70,16 @@ export type EmailTemplateContextMap = {
     businessName: string;
     signature: string; // business email signature, may be empty
   };
+  /** Asks the customer to review a booking labelled Completed. */
+  'review-request': {
+    firstName: string;
+    businessName: string;
+    serviceName: string;
+    bookingDate: string; // in the business's time zone, e.g. "June 16, 2026"
+    reviewUrl: string;
+    ratingUrls: string[]; // five links that open the form with 1–5 stars picked
+    signature: string; // business email signature, may be empty
+  };
 };
 
 export type SupportedEmailTemplates = keyof EmailTemplateContextMap;

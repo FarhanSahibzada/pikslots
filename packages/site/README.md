@@ -51,6 +51,7 @@ src/
   assets/screenshots/   Product screenshots (optimized to responsive WebP at build time).
     raw/                Full-window captures from scripts/capture-screenshots.mjs.
   assets/hero-demo/     Frames of the hero animation, recorded from the app.
+  assets/reviews/       The reviews showcase image and the captures it is made from.
   components/
     layout/             Header, footer, logo
     sections/           Page sections (hero, animated hero demo, feature showcase, CTA band, ...)
@@ -169,6 +170,15 @@ caption for each frame. It saves nothing in the app (the two "create" requests a
 script), so it can be re-run freely. `components/sections/HeroDemo.astro` plays the frames; its
 timings are constants at the bottom of the file. Visitors who prefer reduced motion see the first
 frame only.
+
+**Retake the reviews image.** The home page's reviews section shows one composed image, in light
+and dark. With the app running:
+
+1. `PIKSLOTS_USER=... PIKSLOTS_PASSWORD=... node scripts/capture-reviews.mjs` captures Settings →
+   Reviews, the booking page's reviews and the review form into `src/assets/reviews/raw/`. The
+   review requests are answered by the script with demo reviews, so nothing in the app changes.
+2. `node scripts/compose-reviews.mjs` lays them out on the indigo stage and saves
+   `src/assets/reviews/reviews-showcase-light.webp` and `-dark.webp`.
 
 **Change the brand.** Edit the tokens at the top of `src/styles/global.css`. Fonts are configured
 in `astro.config.mjs` and are downloaded and self-hosted at build time.

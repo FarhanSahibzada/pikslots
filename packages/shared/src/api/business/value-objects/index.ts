@@ -6,3 +6,4 @@ export * from './business-links.vo';
 export * from './contact.vo';
 export * from './notifications.vo';
 export * from './analytics.vo';
+export * from './reviews.vo';

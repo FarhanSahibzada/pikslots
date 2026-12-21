@@ -117,12 +117,22 @@ export class Booking {
   }
 
   // ── Business rules ──────────────────────────────────────────────────────────
-  //
-  //
-  //
-  //
-  //
-  //
+
+  /** The label a booking must carry before its customer can review it. */
+  static readonly REVIEWABLE_LABEL = 'Completed';
+
+  /**
+   * Whether the customer can review this booking: it is labelled Completed, has
+   * ended, and hasn't been deleted. The label is compared without case or
+   * surrounding spaces, as team members type it in.
+   */
+  isReviewable(now: Date = new Date()): boolean {
+    if (this.props.isDeleted) return false;
+    const label = this.props.label?.trim().toLowerCase();
+    if (label !== Booking.REVIEWABLE_LABEL.toLowerCase()) return false;
+    return Date.parse(this.props.bookingEndTime) <= now.getTime();
+  }
+
   // ── Mutation methods ────────────────────────────────────────────────────────
 
   update(input: {

@@ -33,6 +33,7 @@ import { UpdateBusinessNotificationCustomizationDto } from './dto/update.busines
 import { UpdateBusinessHoursDto } from './dto/update.business.hours.dto';
 import { UpdateBusinessLinksDto } from './dto/update.business.links.dto';
 import { UpdateBusinessAnalyticsDto } from './dto/update.business.analytics.dto';
+import { UpdateBusinessReviewSettingsDto } from './dto/update.business.review.settings.dto';
 import { UpdateBusinessContactDetailsDto } from './dto/update.business.contact.details.dto';
 import { UpdateBusinessBrandDetailsImagesDto } from './dto/update.business.brand.details.images.dto';
 import { UpdateBusinessGalleryPhotosDto } from './dto/update.business.gallery.photos.dto';
@@ -55,6 +56,7 @@ import {
   UpdateBusinessVisibilityDocs,
   UpdateBusinessLinksDocs,
   UpdateBusinessAnalyticsDocs,
+  UpdateBusinessReviewSettingsDocs,
   UpdateBusinessContactDetailsDocs,
   UpdateBusinessBrandDetailsImagesDocs,
 } from './docs/business.controller.docs';
@@ -79,6 +81,7 @@ import type {
   UpdateBusinessVisibilityResponse,
   UpdateBusinessLinksResponse,
   UpdateBusinessAnalyticsResponse,
+  UpdateBusinessReviewSettingsResponse,
   UpdateBusinessContactDetailsResponse,
 } from '@pikslots/shared';
 import { BusinessUseCaseFactory } from './factroy/business.usecases.factory';
@@ -821,6 +824,50 @@ export class BusinessController {
     }
 
     const response: UpdateBusinessAnalyticsResponse =
+      await BusinessResponseMapper.toBusinessResponse(
+        result.value,
+        this.s3Service,
+      );
+
+    res.status(HttpStatus.OK);
+    return new PikslotsBaseResponse(response, HttpStatus.OK);
+  }
+
+  @UpdateBusinessReviewSettingsDocs()
+  @UseGuards(RolesGuard)
+  @Roles('Platform Owner', 'Business Owner', 'Admin')
+  @AuditLog({
+    action: PIKSLOT_EVENTS.AUDIT_LOG.BUSINESS_REVIEW_SETTINGS_UPDATED,
+    description: 'Updated review settings',
+  })
+  @Patch(BUSINESS_ENDPOINTS.UPDATE_REVIEW_SETTINGS)
+  async updateBusinessReviewSettings(
+    @Res({ passthrough: true }) res: Response,
+    @Param('id') id: string,
+    @Body() dto: UpdateBusinessReviewSettingsDto,
+  ): Promise<
+    | PikslotsBaseErrorResponse
+    | PikslotsBaseResponse<UpdateBusinessReviewSettingsResponse>
+  > {
+    const result =
+      await this.businessUseCaseFactory.updateBusinessReviewSettingsUseCase.execute(
+        {
+          id,
+          reviewSettings: {
+            sendReviewEmails: dto.sendReviewEmails,
+            sendAfter: { value: dto.sendAfter.value, unit: dto.sendAfter.unit },
+            autoPublish: dto.autoPublish,
+          },
+        },
+      );
+
+    if (!result.ok) {
+      const errorResponse = mapBusinessError(result.error);
+      res.status(errorResponse.statusCode);
+      return errorResponse;
+    }
+
+    const response: UpdateBusinessReviewSettingsResponse =
       await BusinessResponseMapper.toBusinessResponse(
         result.value,
         this.s3Service,

@@ -6,6 +6,7 @@ import {
   BOOKING_CUSTOMER_NOTIFICATION_QUEUE,
   BOOKING_TEAM_NOTIFICATION_QUEUE,
   CUSTOMER_IMPORT_QUEUE,
+  REVIEW_REQUEST_QUEUE,
   PIKSLOT_EVENTS,
 } from './jobs/pikslot.events';
 
@@ -71,6 +72,19 @@ export const REGISTERED_QUEUES = BullModule.registerQueue(
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: 'exponential', delay: 10_000 },
+    },
+  },
+  // review request emails, and the "Request reviews" job that queues them.
+  // Jobs use fixed ids to skip a duplicate while one is waiting, so finished
+  // jobs must go: a kept job would block its id, and the next request, for
+  // good. A failed send has already released its booking for the next scan.
+  {
+    name: REVIEW_REQUEST_QUEUE,
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: { type: 'exponential', delay: 5_000 },
+      removeOnComplete: true,
+      removeOnFail: true,
     },
   },
 );

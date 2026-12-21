@@ -18,6 +18,7 @@ import {
   IUpdateBusinessVisibilityUseCase,
   IUpdateBusinessLinksUseCase,
   IUpdateBusinessAnalyticsUseCase,
+  IUpdateBusinessReviewSettingsUseCase,
   IUpdateBusinessContactDetailsUseCase,
   IUpdateBusinessBrandDetilsImagesUseCase,
 } from '@pikslots/domain';
@@ -40,6 +41,7 @@ import type {
   UpdateBusinessVisibilityUseCase,
   UpdateBusinessLinksUseCase,
   UpdateBusinessAnalyticsUseCase,
+  UpdateBusinessReviewSettingsUseCase,
   UpdateBusinessContactDetailsUseCase,
   UpdateBusinessBrandDetailsImagesUseCase,
 } from '@pikslots/domain';
@@ -96,6 +98,9 @@ export class BusinessUseCaseFactory {
 
   @Inject(IUpdateBusinessAnalyticsUseCase)
   public readonly updateBusinessAnalyticsUseCase: UpdateBusinessAnalyticsUseCase;
+
+  @Inject(IUpdateBusinessReviewSettingsUseCase)
+  public readonly updateBusinessReviewSettingsUseCase: UpdateBusinessReviewSettingsUseCase;
 
   @Inject(IUpdateBusinessContactDetailsUseCase)
   public readonly updateBusinessContactDetailsUseCase: UpdateBusinessContactDetailsUseCase;

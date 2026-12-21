@@ -5,6 +5,7 @@
   { "slug": "validation", "title": "Validation and DTOs" },
   { "slug": "caching", "title": "Caching" },
   { "slug": "email", "title": "Email" },
+  { "slug": "reviews", "title": "Customer reviews" },
   { "slug": "file-uploads", "title": "File uploads" },
   { "slug": "audit-log", "title": "Audit log" }
 ]

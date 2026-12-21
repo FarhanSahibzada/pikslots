@@ -32,6 +32,8 @@ jobs:
       INVITE_JWT_SECRET: e2e-ci-invite-jwt-secret
       INVITE_JWT_EXPIRES_IN: 5m
 
+      REVIEW_TOKEN_SECRET: e2e-ci-review-token-secret
+
       CORS_ORIGINS: http://localhost:5173
       BACKEND_PUBLIC_URL: http://localhost:3000
       FRONTEND_PUBLIC_URL: http://localhost:5173

@@ -70,6 +70,34 @@ describe('Booking.hasCustomerFacingChangesFrom', () => {
   });
 });
 
+describe('Booking.isReviewable', () => {
+  const afterEnd = new Date('2026-06-16T16:00:00.000Z');
+  const withLabel = (label: string | null) => edit(buildBooking(), { label });
+
+  it('is true for an ended booking labelled Completed', () => {
+    expect(withLabel('Completed').isReviewable(afterEnd)).toBe(true);
+  });
+
+  it('ignores case and surrounding spaces in the label', () => {
+    expect(withLabel('  completed ').isReviewable(afterEnd)).toBe(true);
+  });
+
+  it.each(['Confirmed', 'Pending', 'Cancelled', 'No Show', null])(
+    'is false when the label is %s',
+    (label) => {
+      expect(withLabel(label).isReviewable(afterEnd)).toBe(false);
+    },
+  );
+
+  it('is false before the booking has ended', () => {
+    expect(withLabel('Completed').isReviewable(new Date('2026-06-16T15:30:00.000Z'))).toBe(false);
+  });
+
+  it('is false once the booking is deleted', () => {
+    expect(withLabel('Completed').softDelete('user_1').isReviewable(afterEnd)).toBe(false);
+  });
+});
+
 describe('Booking.update service snapshot', () => {
   const beardTrim = { title: 'Beard trim', durationInMins: 20, cost: 1200, colorCode: '#ff0000' };
 

@@ -3502,6 +3502,192 @@
         ]
       }
     },
+    "/businesses/{id}/analytics": {
+      "patch": {
+        "description": "An empty websiteId turns analytics off. Otherwise websiteId must be a UUID and the tracker script must be https on a host listed in UMAMI_SCRIPT_HOSTS; an empty scriptUrl means Umami Cloud.",
+        "operationId": "businesses-update-business-analytics",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "example": "biz_01j...",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBusinessAnalyticsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Analytics settings updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "biz_01j...",
+                      "analytics": {
+                        "umami": {
+                          "websiteId": "94db1cb1-74f4-4a40-ad6c-962362670409",
+                          "scriptUrl": ""
+                        }
+                      },
+                      "updatedAt": "2026-01-01T00:00:00.000Z"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Website ID is not a UUID, or the script URL is not https on an allowed host",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update the Umami analytics of the public booking page",
+        "tags": [
+          "Businesses"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/businesses/{id}/review-settings": {
+      "patch": {
+        "description": "sendReviewEmails emails a review link once a booking labelled Completed has ended, sendAfter (0 minutes to 30 days) after it ends. autoPublish shows new reviews on the booking page without waiting for the business.",
+        "operationId": "businesses-update-business-review-settings",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "example": "biz_01j...",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBusinessReviewSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review settings updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "biz_01j...",
+                      "reviewSettings": {
+                        "sendReviewEmails": true,
+                        "sendAfter": {
+                          "value": 2,
+                          "unit": "hours"
+                        },
+                        "autoPublish": false
+                      },
+                      "updatedAt": "2026-01-01T00:00:00.000Z"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Update how the business collects reviews",
+        "tags": [
+          "Businesses"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/businesses/{id}/contact-details": {
       "patch": {
         "operationId": "businesses-update-business-contact-details",
@@ -9110,6 +9296,727 @@
           }
         ]
       }
+    },
+    "/businesses/{id}/reviews": {
+      "get": {
+        "description": "Any team member of the business can read them. The summary counts every status and averages published reviews.",
+        "operationId": "reviews-find-business-reviews",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Leave out for every status",
+            "schema": {
+              "enum": [
+                "pending",
+                "published",
+                "hidden"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "reviews": [
+                        {
+                          "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                          "bookingId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                          "customerId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                          "customerName": "Amina Khan",
+                          "serviceTitle": "Haircut",
+                          "bookingStartTime": "2026-06-16T15:00:00.000Z",
+                          "rating": 5,
+                          "comment": "Lovely haircut, very friendly.",
+                          "status": "published",
+                          "publishedAt": "2026-06-16T17:10:00.000Z",
+                          "reply": "Thank you, see you next time!",
+                          "repliedAt": "2026-06-17T09:00:00.000Z",
+                          "createdAt": "2026-06-16T17:10:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null,
+                      "summary": {
+                        "averageRating": 4.8,
+                        "publishedCount": 12,
+                        "pendingCount": 2,
+                        "hiddenCount": 1,
+                        "totalCount": 15
+                      }
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not a member of this business",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List a business's reviews, newest first",
+        "tags": [
+          "Reviews"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/businesses/{id}/reviews/request": {
+      "post": {
+        "description": "Starts a background job for bookings labelled Completed that ended in the last 30 days and were not asked yet. The caller is notified when every request is queued.",
+        "operationId": "reviews-request-business-reviews",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Business ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Requests queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "queued"
+                    },
+                    "statusCode": 202,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not allowed to manage reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Email a review request to recent customers",
+        "tags": [
+          "Reviews"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/reviews/{reviewId}/status": {
+      "patch": {
+        "operationId": "reviews-update-review-status",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateReviewStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Review updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                      "bookingId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                      "customerId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                      "customerName": "Amina Khan",
+                      "serviceTitle": "Haircut",
+                      "bookingStartTime": "2026-06-16T15:00:00.000Z",
+                      "rating": 5,
+                      "comment": "Lovely haircut, very friendly.",
+                      "status": "published",
+                      "publishedAt": "2026-06-16T17:10:00.000Z",
+                      "reply": "Thank you, see you next time!",
+                      "repliedAt": "2026-06-17T09:00:00.000Z",
+                      "createdAt": "2026-06-16T17:10:00.000Z"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not allowed to manage reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Review not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Publish a review or hide it",
+        "tags": [
+          "Reviews"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/reviews/{reviewId}/reply": {
+      "put": {
+        "description": "An empty reply removes it.",
+        "operationId": "reviews-reply-to-review",
+        "parameters": [
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "description": "Review ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyToReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Reply saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                      "bookingId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7c",
+                      "customerId": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7d",
+                      "customerName": "Amina Khan",
+                      "serviceTitle": "Haircut",
+                      "bookingStartTime": "2026-06-16T15:00:00.000Z",
+                      "rating": 5,
+                      "comment": "Lovely haircut, very friendly.",
+                      "status": "published",
+                      "publishedAt": "2026-06-16T17:10:00.000Z",
+                      "reply": "Thank you, see you next time!",
+                      "repliedAt": "2026-06-17T09:00:00.000Z",
+                      "createdAt": "2026-06-16T17:10:00.000Z"
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Reply is too long",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not allowed to manage reviews",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Review not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set the public reply to a review",
+        "tags": [
+          "Reviews"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/public-booking-page/{businessSlug}/reviews": {
+      "get": {
+        "description": "Public. Names are shortened to first name and last initial.",
+        "operationId": "public-reviews-find-published-reviews",
+        "parameters": [
+          {
+            "name": "businessSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "joes-barbershop",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "nextCursor from the previous page",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Reviews retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "reviews": [
+                        {
+                          "id": "01932b4a-5f3c-7e1d-b2a8-3c9d4e5f6a7b",
+                          "customerName": "Amina K.",
+                          "serviceTitle": "Haircut",
+                          "rating": 5,
+                          "comment": "Lovely haircut, very friendly.",
+                          "reply": "Thank you, see you next time!",
+                          "repliedAt": "2026-06-17T09:00:00.000Z",
+                          "createdAt": "2026-06-16T17:10:00.000Z"
+                        }
+                      ],
+                      "nextCursor": null,
+                      "averageRating": 4.8,
+                      "count": 12
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A booking page's published reviews, newest first",
+        "tags": [
+          "Public Reviews"
+        ],
+        "security": []
+      }
+    },
+    "/public-booking-page/{businessSlug}/reviews/request-link": {
+      "post": {
+        "description": "Public. Sends a link for the latest booking labelled Completed of the customer with this email. Answers the same whether or not one was found.",
+        "operationId": "public-reviews-request-review-link",
+        "parameters": [
+          {
+            "name": "businessSlug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "joes-barbershop",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestReviewLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "message": "success"
+                    },
+                    "statusCode": 202,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not an email address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Business not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Email a review link to a customer",
+        "tags": [
+          "Public Reviews"
+        ],
+        "security": []
+      }
+    },
+    "/public-reviews/{token}": {
+      "get": {
+        "description": "Public. The token comes from the review request email.",
+        "operationId": "public-reviews-find-review-link",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "description": "Token from the review email",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Link details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "businessSlug": "joes-barbershop",
+                      "businessName": "Joe's Barbershop",
+                      "serviceTitle": "Haircut",
+                      "bookingStartTime": "2026-06-16T15:00:00.000Z",
+                      "timeZone": "Europe/London",
+                      "customerFirstName": "Amina",
+                      "alreadyReviewed": false
+                    },
+                    "statusCode": 200,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The link expired or is invalid, or the booking can no longer be reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a review link is for",
+        "tags": [
+          "Public Reviews"
+        ],
+        "security": []
+      },
+      "post": {
+        "description": "Public. Published straight away when the business auto-publishes reviews, pending otherwise.",
+        "operationId": "public-reviews-submit-review",
+        "parameters": [
+          {
+            "name": "token",
+            "required": true,
+            "in": "path",
+            "description": "Token from the review email",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Review saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "example": {
+                    "data": {
+                      "status": "pending"
+                    },
+                    "statusCode": 201,
+                    "timestamp": "2026-01-01T00:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Rating or comment is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The booking was already reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The link expired or is invalid, or the booking can no longer be reviewed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Database or infrastructure failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PikslotsBaseErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Submit a review from a review link",
+        "tags": [
+          "Public Reviews"
+        ],
+        "security": []
+      }
     }
   },
   "info": {
@@ -9181,6 +10088,14 @@
     {
       "name": "Public Booking",
       "description": "What the public booking page reads and writes. No session required."
+    },
+    {
+      "name": "Reviews",
+      "description": "Customer reviews of bookings: the list, publishing, replies and review requests."
+    },
+    {
+      "name": "Public Reviews",
+      "description": "Published reviews on the booking page, and the form a review email links to. No session required."
     },
     {
       "name": "Breaks",
@@ -10374,6 +11289,87 @@
           }
         }
       },
+      "UmamiAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "websiteId": {
+            "type": "string",
+            "example": "94db1cb1-74f4-4a40-ad6c-962362670409",
+            "description": "Umami website ID (a UUID). Empty turns analytics off for the booking page."
+          },
+          "scriptUrl": {
+            "type": "string",
+            "example": "",
+            "description": "Umami tracker script. Empty means Umami Cloud; otherwise an https URL on a host listed in UMAMI_SCRIPT_HOSTS."
+          }
+        },
+        "required": [
+          "websiteId",
+          "scriptUrl"
+        ]
+      },
+      "UpdateBusinessAnalyticsDto": {
+        "type": "object",
+        "properties": {
+          "umami": {
+            "$ref": "#/components/schemas/UmamiAnalyticsDto"
+          }
+        },
+        "required": [
+          "umami"
+        ]
+      },
+      "ReviewSendAfterDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "example": 2,
+            "description": "0 sends as soon as the booking ends"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "minutes",
+              "hours",
+              "days"
+            ],
+            "example": "hours"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ]
+      },
+      "UpdateBusinessReviewSettingsDto": {
+        "type": "object",
+        "properties": {
+          "sendReviewEmails": {
+            "type": "boolean",
+            "example": true,
+            "description": "Email customers a review link once a booking labelled Completed has ended."
+          },
+          "sendAfter": {
+            "description": "How long after the booking ends the review email goes out. At most 30 days.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewSendAfterDto"
+              }
+            ]
+          },
+          "autoPublish": {
+            "type": "boolean",
+            "example": false,
+            "description": "Show new reviews on the booking page straight away. Otherwise they wait for the business to publish them."
+          }
+        },
+        "required": [
+          "sendReviewEmails",
+          "sendAfter",
+          "autoPublish"
+        ]
+      },
       "PhoneEntryDto": {
         "type": "object",
         "properties": {
@@ -10452,7 +11448,8 @@
           },
           "description": {
             "type": "string",
-            "example": "A professional haircut service"
+            "example": "A professional haircut service",
+            "description": "Optional. Saved as an empty string when left out."
           },
           "serviceAvatar": {
             "type": "string"
@@ -10507,7 +11504,6 @@
         },
         "required": [
           "title",
-          "description",
           "serviceAvatar",
           "durationInMins",
           "bufferTimeInMins",
@@ -11833,6 +12829,67 @@
         "required": [
           "platformOwner",
           "business"
+        ]
+      },
+      "UpdateReviewStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "hidden"
+            ],
+            "example": "published"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ReplyToReviewDto": {
+        "type": "object",
+        "properties": {
+          "reply": {
+            "type": "string",
+            "example": "Thank you, see you next time!",
+            "description": "Empty removes the reply."
+          }
+        },
+        "required": [
+          "reply"
+        ]
+      },
+      "RequestReviewLinkDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "amina@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "SubmitReviewDto": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comment": {
+            "type": "string",
+            "example": "Lovely haircut, very friendly.",
+            "description": "May be empty."
+          }
+        },
+        "required": [
+          "rating",
+          "comment"
         ]
       }
     }

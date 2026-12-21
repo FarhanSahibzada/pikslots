@@ -21,6 +21,9 @@ export interface BookingTable extends AuditFields {
     string | undefined,
     string
   >;
+  // when the customer was emailed a review link; null until then. Only the
+  // reviews module reads or writes it, so the booking mapper leaves it out.
+  review_requested_at: Date | null;
 }
 
 export type BookingTableSelect = Selectable<BookingTable>;

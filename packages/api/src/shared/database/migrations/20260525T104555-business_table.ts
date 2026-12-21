@@ -87,6 +87,14 @@ export async function up(db: Kysely<PikSlotsDatabase>): Promise<void> {
         .notNull()
         .defaultTo(sql`'{"emailSenderName":"","emailSignature":""}'::jsonb`),
     )
+    // Settings → Reviews preferences; both off so no customer is emailed until the business opts in
+    .addColumn('review_settings', 'jsonb', (col) =>
+      col
+        .notNull()
+        .defaultTo(
+          sql`'{"sendReviewEmails":false,"sendAfter":{"value":1,"unit":"hours"},"autoPublish":false}'::jsonb`,
+        ),
+    )
     // subscription
     .addColumn(
       'subscription_plan',

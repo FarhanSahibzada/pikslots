@@ -54,6 +54,10 @@ export class Env {
   @IsString()
   INVITE_JWT_EXPIRES_IN: string = '7d';
 
+  /** Signs the link in a review request email. Not accepted anywhere else. */
+  @IsString()
+  REVIEW_TOKEN_SECRET: string;
+
   @IsOptional()
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true)
