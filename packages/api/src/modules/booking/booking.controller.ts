@@ -276,6 +276,8 @@ export class BookingController {
         label: dto.label,
         notes: dto.notes,
         notifyCustomer: dto.notifyCustomer,
+        cost: dto.cost,
+        durationInMins: dto.durationInMins,
       },
     );
 

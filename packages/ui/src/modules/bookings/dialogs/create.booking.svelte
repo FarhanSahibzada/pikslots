@@ -35,6 +35,7 @@
 	import { formatCost, formatDuration } from '$utils/format-time-duration';
 	import { untrack, tick } from 'svelte';
 	import { getServicesByUserQueryOptions } from '../../api/service-user-assignment/get.services.by.user.query';
+	import { getUsersByServiceQueryOptions } from '../../api/service-user-assignment/get.users.by.service.query';
 	import SlotPicker, { type Slot } from '../components/slot-picker.svelte';
 	import LabelPicker from '../components/label-picker.svelte';
 	import CustomerSearch from '../components/customer-search.svelte';
@@ -70,7 +71,7 @@
 	const jwtPayload = $derived(authStore.getPayloadData());
 	const businessId = $derived(businessStore.selectedBusiness?.id || '');
 	const businessCurrency = $derived(businessStore.selectedBusiness?.locationDetails.currency);
-	const assigneeUserId = $derived(selectedUserId || jwtPayload?.userId || '');
+	const signedInUserId = $derived(jwtPayload?.userId ?? '');
 
 	// ── Label ──────────────────────────────────────────────────────────────────
 	let selectedLabel = $state('');
@@ -88,23 +89,31 @@
 	let bookingNotes = $state('');
 
 	// ______ service Query _______________________________
-	const isElevatedRole = $derived(
-		selectedUserRole === 'Platform Owner' || selectedUserRole === 'Business Owner'
+	// Mirrors Booking.canRegisterBooking: these roles can book for anyone in the business,
+	// Standard users only for themselves
+	const canBookForOthers = $derived(
+		['Platform Owner', 'Business Owner', 'Admin', 'Enhanced'].includes(
+			selectedUserRole || jwtPayload?.role || ''
+		)
 	);
 
-	const elevatedServicesQuery = createQuery(() => ({
+	const businessServicesQuery = createQuery(() => ({
 		...getServicesByBusinessQueryOptions(businessId),
-		enabled: isElevatedRole && !!businessId
+		enabled: canBookForOthers && !!businessId
 	}));
 
-	const assignedServicesQuery = createQuery(() => ({
-		...getServicesByUserQueryOptions(assigneeUserId),
-		enabled: !isElevatedRole && !!assigneeUserId
+	const ownServicesQuery = createQuery(() => ({
+		...getServicesByUserQueryOptions(signedInUserId),
+		enabled: !canBookForOthers && !!signedInUserId
 	}));
 
 	const services = $derived(
-		isElevatedRole ? (elevatedServicesQuery.data ?? []) : (assignedServicesQuery.data ?? [])
+		canBookForOthers ? (businessServicesQuery.data ?? []) : (ownServicesQuery.data ?? [])
 	);
+
+	// ── Team member ────────────────────────────────────────────────────────────
+	// Who provides the service: picked from the team members who offer it
+	let assigneeUserId = $state('');
 
 	// ── Class session ──────────────────────────────────────────────────────────
 	let classForm = $state<ReturnType<typeof ClassSessionForm> | null>(null);
@@ -232,6 +241,37 @@
 
 	const selectedService = $derived(services.find((s) => s.id === $form.serviceId));
 
+	const serviceTeamQuery = createQuery(() =>
+		getUsersByServiceQueryOptions($form.serviceId || null)
+	);
+	const serviceTeam = $derived(serviceTeamQuery.data ?? []);
+	const noTeamMember = $derived(
+		canBookForOthers && !!selectedService && serviceTeamQuery.isSuccess && serviceTeam.length === 0
+	);
+
+	function teamMemberName(id: string) {
+		const member = serviceTeam.find((user) => user.id === id);
+		return member ? `${member.firstName} ${member.lastName}` : '';
+	}
+
+	// Pick who provides the service. Standard users always book for themselves. Otherwise keep
+	// the current choice if they offer the new service, else prefer the user the dialog was
+	// opened for, then the signed-in user, then the first team member who offers it.
+	$effect(() => {
+		if (!canBookForOthers) {
+			assigneeUserId = signedInUserId;
+			return;
+		}
+		const team = serviceTeam;
+		const serviceId = $form.serviceId;
+		untrack(() => {
+			if (!serviceId || !serviceTeamQuery.isSuccess) return;
+			const offers = (id: string) => !!id && team.some((user) => user.id === id);
+			if (offers(assigneeUserId)) return;
+			assigneeUserId = [selectedUserId, signedInUserId].find(offers) ?? team[0]?.id ?? '';
+		});
+	});
+
 	$effect(() => {
 		const _serviceId = $form.serviceId;
 		untrack(() => {
@@ -276,6 +316,7 @@
 		overrideDuration = '';
 		durationUnit = 'mins';
 		bookingNotes = '';
+		if (canBookForOthers) assigneeUserId = '';
 		reset({
 			data: {
 				serviceId: '',
@@ -438,6 +479,38 @@
 						</Field>
 
 						{#if selectedService}
+							<Field>
+								<FieldLabel class="flex items-center gap-1.5">
+									<UserRound class="size-3.5" />
+									{m.bookings_team_member()} <span class="text-destructive">*</span>
+								</FieldLabel>
+								{#if canBookForOthers}
+									<Select.Root
+										type="single"
+										bind:value={assigneeUserId}
+										disabled={serviceTeam.length === 0}
+									>
+										<Select.Trigger class="w-full" aria-invalid={noTeamMember ? true : undefined}>
+											{teamMemberName(assigneeUserId) || m.bookings_select_team_member()}
+										</Select.Trigger>
+										<Select.Content>
+											{#each serviceTeam as member (member.id)}
+												<Select.Item value={member.id}
+													>{member.firstName} {member.lastName}</Select.Item
+												>
+											{/each}
+										</Select.Content>
+									</Select.Root>
+									{#if noTeamMember}
+										<FieldError errors={[{ message: m.bookings_no_team_member() }]} />
+									{/if}
+								{:else}
+									<Select.Root type="single" value={assigneeUserId} disabled>
+										<Select.Trigger class="w-full">{teamMemberName(assigneeUserId)}</Select.Trigger>
+									</Select.Root>
+								{/if}
+							</Field>
+
 							<div class="grid grid-cols-2 gap-3">
 								<Field>
 									<FieldLabel>{m.bookings_price()}</FieldLabel>
@@ -608,7 +681,7 @@
 								labelError = false;
 								submit();
 							}}
-							disabled={registerMutation.isPending}
+							disabled={registerMutation.isPending || (!!selectedService && !assigneeUserId)}
 						>
 							{#if registerMutation.isPending}
 								<LoaderCircle class="animate-spin" /> {m.bookings_creating()}

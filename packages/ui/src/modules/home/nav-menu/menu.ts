@@ -87,7 +87,8 @@ export const navSecondary: {
 		get title() {
 			return m.nav_settings();
 		},
-		url: resolve('/home/settings/brand/brand-details'),
+		// /home/settings sends each role to the first settings page it can open
+		url: resolve('/home/settings'),
 		icon: SettingsIcon,
 		onclick: () => settingsStore.toggle(),
 		trailingIcon: IconChevronRight,

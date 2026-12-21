@@ -7,13 +7,14 @@ import { BookingController } from './booking.controller';
 import { BusinessModule } from '../business/business.module';
 import { CustomerModule } from '../customer/customer.module';
 import { UserModule } from '../user/user.module';
+import { ServiceModule } from '../service/service.module';
 import { BookingReminderScheduler } from './schedulers/booking.reminder.scheduler';
 import { BookingTeamNotificationProcessor } from './events/booking.team.notification.processor';
 import { BookingCustomerNotificationProcessor } from './events/booking.customer.notification.processor';
 import { AuditLogInterceptor } from 'src/shared/audit-log/audit.log.interceptor';
 
 @Module({
-  imports: [BusinessModule, CustomerModule, UserModule],
+  imports: [BusinessModule, CustomerModule, UserModule, ServiceModule],
   controllers: [BookingController],
   providers: [
     BookingUseCasesFactory,

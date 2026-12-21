@@ -1,12 +1,13 @@
 import type { InfrastructureError, Result, UnauthorizedError } from '../../shared';
 import type { BookingNotFoundError, BookingConflictError } from '../errors';
 import type { Booking } from '../booking.entity';
+import type { ServiceNotFoundError } from '../../service';
 
 export interface EditBookingUseCaseCommand {
   bookingId: string;
   bookingDate: string;
-  bookingStartTime: string; /** ISO 8601 UTC datetime string */
-  bookingEndTime: string; /** ISO 8601 UTC datetime string */
+  bookingStartTime: string /** ISO 8601 UTC datetime string */;
+  bookingEndTime: string /** ISO 8601 UTC datetime string */;
   serviceId: string;
   customerId: string;
   userId: string;
@@ -15,6 +16,10 @@ export interface EditBookingUseCaseCommand {
   notes?: string | null;
   /** False skips the customer's change email. Defaults to true. */
   notifyCustomer?: boolean;
+  /** Price for this booking in minor units. Left out, the current (or new service's) price is kept. */
+  cost?: number;
+  /** Duration for this booking in minutes. Left out, the current (or new service's) duration is kept. */
+  durationInMins?: number;
 }
 
 export const IEditBookingUseCase = Symbol('IEditBookingUseCase');
@@ -25,7 +30,11 @@ export interface EditBookingUseCase {
   ): Promise<
     Result<
       Booking,
-      BookingNotFoundError | BookingConflictError | UnauthorizedError | InfrastructureError
+      | BookingNotFoundError
+      | BookingConflictError
+      | ServiceNotFoundError
+      | UnauthorizedError
+      | InfrastructureError
     >
   >;
 }
