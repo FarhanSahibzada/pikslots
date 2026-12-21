@@ -8,6 +8,7 @@
 	import type { BaseErrorResponse, SupportedSoundTypes } from '@pikslots/shared';
 	import { playSound, setNotificationSoundPreferences } from '$lib/realtime/notification-sound';
 	import { toast } from 'svelte-sonner';
+	import { authStore } from '$stores/auth.svelte';
 	import { getUserProfileQueryOptions } from '../../../api/user/get.user.profile.query';
 	import { updateNotificationPreferences } from '../../../api/user/update.notification.preferences.mutation';
 	import type {
@@ -22,14 +23,24 @@
 	const profileQuery = createQuery(() => getUserProfileQueryOptions());
 	const preferences = $derived(profileQuery.data?.notificationPreferences);
 
+	// Standard and Enhanced users only get notifications for their own bookings, so they
+	// can't choose "All". The API treats a saved "all" as "focus" for them, so show that.
+	const role = $derived(authStore.getPayloadData()?.role);
+	const canChooseAll = $derived(role !== 'Standard' && role !== 'Enhanced');
+	const savedMode = $derived<NotificationMode | undefined>(
+		preferences && !canChooseAll && preferences.notificationMode === 'all'
+			? 'focus'
+			: preferences?.notificationMode
+	);
+
 	// ── Your notifications ─────────────────────────────────────────
 	let notificationMode = $state<NotificationMode>('all');
 	let soundEnabled = $state(true);
 	let soundType = $state<SupportedSoundTypes>('chime');
 
 	function resetToSaved() {
-		if (!preferences) return;
-		notificationMode = preferences.notificationMode;
+		if (!preferences || !savedMode) return;
+		notificationMode = savedMode;
 		soundEnabled = preferences.soundEnabled;
 		soundType = preferences.soundType;
 	}
@@ -38,7 +49,7 @@
 
 	const isDirty = $derived(
 		!!preferences &&
-			(notificationMode !== preferences.notificationMode ||
+			(notificationMode !== savedMode ||
 				soundEnabled !== preferences.soundEnabled ||
 				soundType !== preferences.soundType)
 	);
@@ -115,20 +126,22 @@
 			</div>
 
 			<div class="flex flex-col gap-3">
-				<!-- All -->
-				<label class="flex cursor-pointer items-start gap-3">
-					<input
-						type="radio"
-						name="notificationMode"
-						value="all"
-						bind:group={notificationMode}
-						class="mt-0.5 accent-primary"
-					/>
-					<div class="flex flex-col gap-0.5">
-						<span class="text-xs font-medium">{m.common_all()}</span>
-						<span class="text-xs text-muted-foreground">{m.notif_settings_all_hint()}</span>
-					</div>
-				</label>
+				{#if canChooseAll}
+					<!-- All -->
+					<label class="flex cursor-pointer items-start gap-3">
+						<input
+							type="radio"
+							name="notificationMode"
+							value="all"
+							bind:group={notificationMode}
+							class="mt-0.5 accent-primary"
+						/>
+						<div class="flex flex-col gap-0.5">
+							<span class="text-xs font-medium">{m.common_all()}</span>
+							<span class="text-xs text-muted-foreground">{m.notif_settings_all_hint()}</span>
+						</div>
+					</label>
+				{/if}
 
 				<!-- Focus mode -->
 				<label class="flex cursor-pointer items-start gap-3">

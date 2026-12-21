@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
+import { User } from '@pikslots/domain';
 import type { Notification } from '@pikslots/domain';
 import { NOTIFICATION_ENDPOINTS } from '@pikslots/shared';
 import type {
@@ -56,6 +57,14 @@ export class NotificationController {
     private readonly securityContext: SecurityContext,
   ) {}
 
+  /** Business-wide notifications are only for privileged roles: Standard and
+   * Enhanced users see only the notifications addressed to them. */
+  private get callerBusinessId(): string | null {
+    return User.OWN_NOTIFICATIONS_ONLY_ROLES.includes(this.securityContext.role)
+      ? null
+      : this.securityContext.businessId;
+  }
+
   @FindNotificationsDocs()
   @Get(NOTIFICATION_ENDPOINTS.FIND_ALL)
   async findNotifications(
@@ -67,7 +76,7 @@ export class NotificationController {
     const result =
       await this.notificationUsecasesFactory.findNotificationsUsecase.execute({
         callerUserId: this.securityContext.userId,
-        callerBusinessId: this.securityContext.businessId,
+        callerBusinessId: this.callerBusinessId,
         onlyUnread: query.onlyUnread,
       });
 
@@ -98,7 +107,7 @@ export class NotificationController {
         {
           id: notificationId,
           callerUserId: this.securityContext.userId,
-          callerBusinessId: this.securityContext.businessId,
+          callerBusinessId: this.callerBusinessId,
         },
       );
 
@@ -127,7 +136,7 @@ export class NotificationController {
       await this.notificationUsecasesFactory.markAllNotificationsAsReadUsecase.execute(
         {
           callerUserId: this.securityContext.userId,
-          callerBusinessId: this.securityContext.businessId,
+          callerBusinessId: this.callerBusinessId,
         },
       );
 

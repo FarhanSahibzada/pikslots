@@ -134,18 +134,32 @@ function buildUser(overrides: Partial<Parameters<typeof User.create>[0]> = {}) {
   });
 }
 
-function withMode(mode: 'all' | 'focus' | 'none') {
-  return buildUser().updateNotificationPreferences({
+function withMode(
+  mode: 'all' | 'focus' | 'none',
+  role: Parameters<typeof User.create>[0]['role'] = 'Standard',
+) {
+  return buildUser({ role }).updateNotificationPreferences({
     notificationPreferences: { notificationMode: mode, soundEnabled: true, soundType: 'chime' },
     updatedBy: 'user_1',
   });
 }
 
 describe('User.wantsBookingNotification', () => {
-  it('all → notified for every booking', () => {
-    expect(withMode('all').wantsBookingNotification({ isAssignee: false })).toBe(true);
-    expect(withMode('all').wantsBookingNotification({ isAssignee: true })).toBe(true);
-  });
+  it.each(['Business Owner', 'Admin'] as const)(
+    'all → %s is notified for every booking',
+    (role) => {
+      expect(withMode('all', role).wantsBookingNotification({ isAssignee: false })).toBe(true);
+      expect(withMode('all', role).wantsBookingNotification({ isAssignee: true })).toBe(true);
+    },
+  );
+
+  it.each(['Standard', 'Enhanced'] as const)(
+    'all → %s is only notified for bookings assigned to them',
+    (role) => {
+      expect(withMode('all', role).wantsBookingNotification({ isAssignee: false })).toBe(false);
+      expect(withMode('all', role).wantsBookingNotification({ isAssignee: true })).toBe(true);
+    },
+  );
 
   it('focus → notified only for bookings assigned to them', () => {
     expect(withMode('focus').wantsBookingNotification({ isAssignee: false })).toBe(false);

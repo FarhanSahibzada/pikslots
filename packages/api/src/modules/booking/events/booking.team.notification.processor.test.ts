@@ -197,6 +197,30 @@ describe('BookingTeamNotificationProcessor', () => {
       ]);
     });
 
+    it('only notifies Standard and Enhanced users in all mode about their own bookings', async () => {
+      findTeam.mockResolvedValue(
+        ok([
+          buildUser('admin-all', 'Admin', 'all'),
+          buildUser('standard-all', 'Standard', 'all'),
+          buildUser('enhanced-all', 'Enhanced', 'all'),
+          buildUser('assigned-standard', 'Standard', 'all'),
+        ]),
+      );
+
+      await processor.process(
+        buildJob({
+          actorUserId: null,
+          booking: { ...SNAPSHOT, userId: 'assigned-standard' },
+        }),
+      );
+
+      expect(dispatchedTo()).toEqual(['admin-all', 'assigned-standard']);
+      expect(emailedTo()).toEqual([
+        'admin-all@acme.com',
+        'assigned-standard@acme.com',
+      ]);
+    });
+
     it('notifies everyone eligible when the booking came from the public page (no actor)', async () => {
       await processor.process(buildJob({ actorUserId: null }));
 

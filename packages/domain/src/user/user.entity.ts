@@ -249,9 +249,13 @@ export class User {
     );
   }
 
+  /** Roles that only ever get notifications meant for them, never business-wide ones. */
+  static readonly OWN_NOTIFICATIONS_ONLY_ROLES: readonly UserRole[] = ['Standard', 'Enhanced'];
+
   /**
    * Applies the user's notification mode to a booking event:
-   *   all   → every booking in the business
+   *   all   → every booking in the business (privileged roles only; Standard
+   *           and Enhanced users are treated as focus)
    *   focus → only bookings assigned (or previously assigned) to them
    *   none  → nothing
    */
@@ -259,6 +263,7 @@ export class User {
     const mode = this.props.notificationPreferences.notificationMode;
     if (mode === 'none') return false;
     if (mode === 'focus') return isAssignee;
+    if (User.OWN_NOTIFICATIONS_ONLY_ROLES.includes(this.props.role)) return isAssignee;
     return true;
   }
 
