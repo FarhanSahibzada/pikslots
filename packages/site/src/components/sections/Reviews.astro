@@ -1,0 +1,73 @@
+---
+/**
+ * Customer reviews on the home page: how customers are asked, how the business moderates and
+ * replies, and where reviews appear. The image is made by scripts/capture-reviews.mjs and
+ * scripts/compose-reviews.mjs.
+ */
+import { Image } from 'astro:assets';
+import dark from '@/assets/reviews/reviews-showcase-dark.webp';
+import light from '@/assets/reviews/reviews-showcase-light.webp';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { localeFromUrl, useTranslations } from '@/i18n';
+
+const locale = localeFromUrl(Astro.url);
+const t = useTranslations(locale);
+
+const points = [
+  { key: 'ask', icon: 'mail-check' },
+  { key: 'moderate', icon: 'shield-check' },
+  { key: 'reply', icon: 'message-square-reply' },
+  { key: 'show', icon: 'star' },
+];
+const sizes = '(min-width: 1024px) 720px, 92vw';
+---
+
+<section aria-labelledby="reviews-heading" class="bg-canvas border-line border-y">
+  <div class="mx-auto max-w-7xl px-5 py-24 sm:px-8 sm:py-32">
+    <div id="reviews-heading">
+      <SectionHeading
+        eyebrow={t('reviews.eyebrow')}
+        title={t('reviews.title')}
+        lead={t('reviews.lead')}
+      />
+    </div>
+
+    <div class="mt-16 grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-16">
+      <ul class="space-y-8 lg:col-span-5">
+        {points.map((point, index) => (
+          <li class="flex gap-4" data-reveal style={`--reveal-delay:${index * 100}ms`}>
+            <span class="bg-brand-700 inline-flex size-10 shrink-0 items-center justify-center text-white">
+              <Icon name={point.icon} size={20} />
+            </span>
+            <span>
+              <span class="text-ink block font-bold">{t(`reviews.points.${point.key}.title`)}</span>
+              <span class="text-muted mt-1 block leading-7">
+                {t(`reviews.points.${point.key}.text`)}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div class="min-w-0 lg:col-span-7" data-reveal>
+        <Image
+          src={light}
+          alt={t('reviews.alt')}
+          widths={[640, 960, 1400, 2000]}
+          sizes={sizes}
+          quality="high"
+          class="shadow-frame h-auto w-full dark:hidden"
+        />
+        <Image
+          src={dark}
+          alt={t('reviews.alt')}
+          widths={[640, 960, 1400, 2000]}
+          sizes={sizes}
+          quality="high"
+          class="shadow-frame hidden h-auto w-full dark:block"
+        />
+      </div>
+    </div>
+  </div>
+</section>
